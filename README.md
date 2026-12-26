@@ -11,7 +11,7 @@
 
 Built purely with OpenType GSUB lookups and parametric geometry, **Tsquare** folds standard Latin words into cohesive square word-blocks as you type in Microsoft Word, macOS, browsers, and design tools.
 
-- **一键下载字体**：前往本仓库 [Releases](https://github.com/TreeYeah/tsquare-font/releases) 下载最新 `Tsquare-v5.4.zip`（含桌面 `.ttf` 与网页 `.woff`）。
+- **一键下载字体**：前往本仓库 [Releases](https://github.com/TreeYeah/tsquare-font/releases) 下载最新 `Tsquare-v5.5.zip`（含桌面 `.ttf` 与网页 `.woff`）。
 - **在线试打体验**：直接在浏览器访问 [在线试打页 (GitHub Pages)](https://treeyeah.github.io/tsquare-font/)（本地也可直接双击根目录 `index.html` 打开）。
 
 ---
@@ -29,8 +29,8 @@ Built purely with OpenType GSUB lookups and parametric geometry, **Tsquare** fol
 
 ## 核心特性 / Features
 
-- **17,120 参数化独立字形，绝非生硬拉伸**：每个字母在不同长宽比槽位（窄长、正方、宽扁、全包围、半包围）均通过参数引擎实时重算笔画粗细与结构比例。
-- **字内字重渐变（可自由切换等粗）**：默认遵循从重到轻的视觉引导，首字母稳重领读、尾字母轻盈收束；同时提供 OpenType 风格集 **`ss04`**，一键切换为全词均等字重。
+- **19,920 参数化独立字形，绝非生硬拉伸**：每个字母在不同长宽比槽位（窄长、正方、宽扁、全包围、半包围）均通过参数引擎实时重算笔画粗细与结构比例。
+- **默认词内均等字重（可选字重递减引导）**：默认采用清爽均衡的词内等粗视觉结构，长文排版灰度统一耐看；同时提供 OpenType 风格集 **`ss04`**，一键切换为从重到轻的渐进阅读引导模式。
 - **智能长词分字**：内置 400+ 条无冲突英语常见词根词缀与高频复合词规则，全面支持**大写驼峰自动分字**（如 `OpenType`、`HeliFoli`、`GitHub`），未命中词表时自动采用“前轻后重”通用算法切分。
 - **保留大小写与缩略词语义**：区分普通词与全大写缩写（如 `us / US`、`it / IT`、`ai / AI`），自然适配 `I'm`、`don't`、`you're`、`'cause` 等常见缩略形式，以及数字与常用标点。
 - **开箱即用**：核心折叠逻辑同时注册在 `ccmp / rclt / liga / calt` 特性中，Word 与现代浏览器无需手动开启高级排版开关即可自动生效。
@@ -72,20 +72,20 @@ Built purely with OpenType GSUB lookups and parametric geometry, **Tsquare** fol
 ```
 
 ### 3. 可选 OpenType 风格集（Stylistic Sets）
-- **默认**：词内字重递减引导、多字长词块间紧致连贯、中式方格标点风格
+- **默认**：词内均等字重（视觉干净均衡）、多字长词块间紧致连贯、中式方格标点风格
 - `ss01`：开启长词块间行楷短挑引带（Calligraphic Flick）
 - `ss02`：开启长词块间底部弧形连线（Under-Tie）
 - `ss03`：切换为紧凑西文标点与词距风格
-- **`ss04`：开启词内等粗模式（Uniform Intra-Word Weight），关闭词内字重递减，保留全大写加粗区分**
+- **`ss04`：开启词内字重递减引导（Progressive Intra-Word Weight Decay），首字重、尾字轻强化读序引导，保留全大写加粗区分**
 
 ```css
-/* 示例：在网页中开启词内等粗模式（关闭字重递减） */
-.tsquare-uniform {
+/* 示例：在网页中开启可选的词内字重递减引导模式 */
+.tsquare-decay {
   font-feature-settings: "ss04" 1;
 }
 ```
 
-> 在 Microsoft Word 中也可通过「字体 → 高级 → 样式集 → 选择样式集 4」开启等粗模式；在 Figma / Illustrator / Photoshop 中可在 OpenType 面板勾选 Stylistic Set 4。
+> 在 Microsoft Word 中也可通过「字体 → 高级 → 样式集 → 选择样式集 4」开启字重递减引导模式；在 Figma / Illustrator / Photoshop 中可在 OpenType 面板勾选 Stylistic Set 4。
 
 ---
 

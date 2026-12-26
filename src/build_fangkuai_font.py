@@ -101,16 +101,15 @@ def build_v30_slots(engine_mode: str = "shu", weight_boost: float = 1.00):
     specs = {}
     is_hei = (engine_mode == "hei")
 
-    # TRUE MONOTONIC CROSS-BLOCK INK DECAY (ZERO Sawtooth Weight Rebound!):
-    # Block 1 (`lead`): 1.38 -> 1.16 -> 0.96 -> 0.84
-    # Block 2+ (`cont`): 0.86 -> 0.79 -> 0.73 -> 0.68  (continues seamlessly, NEVER rebounds bold!)
+    # DEFAULT = Uniform Intra-Word Weight (clean balanced strokes + symmetric slots)!
+    # Optional ss04 = Progressive Intra-Word Weight Decay (heavy leads -> light follows, monotonic across blocks)!
     if is_hei:
         CURVES = {
+            "uni":  {"solo": 0.94, "2a": 0.96, "2b": 0.96, 1: 0.97, 2: 0.97, 3: 0.97, 4: 0.97},
             "std":  {"solo": 0.90, "2a": 1.00, "2b": 0.75, 1: 1.38, 2: 1.15, 3: 0.94, 4: 0.75},
             "lead": {"solo": 1.02, "2a": 1.10, "2b": 0.84, 1: 1.38, 2: 1.16, 3: 0.96, 4: 0.84},
             "cont": {"solo": 0.82, "2a": 0.86, "2b": 0.73, 1: 0.86, 2: 0.79, 3: 0.73, 4: 0.68},
-            "caps": {"solo": 1.08, "2a": 1.16, "2b": 1.16, 1: 1.18, 2: 1.18, 3: 1.18, 4: 1.18},
-            "uni":  {"solo": 0.92, "2a": 0.95, "2b": 0.95, 1: 0.96, 2: 0.96, 3: 0.96, 4: 0.96},
+            "caps": {"solo": 1.12, "2a": 1.24, "2b": 1.24, 1: 1.25, 2: 1.25, 3: 1.25, 4: 1.25},
         }
         # Snug Chinese-proportion Enclosure Cavities (建/起/广/区/同/国 — Bold-700 safe & ZERO floating gaps!)
         CAVS = {
@@ -129,11 +128,11 @@ def build_v30_slots(engine_mode: str = "shu", weight_boost: float = 1.00):
         }
     else:
         CURVES = {
+            "uni":  {"solo": 0.94, "2a": 0.96, "2b": 0.96, 1: 0.97, 2: 0.97, 3: 0.97, 4: 0.97},
             "std":  {"solo": 0.90, "2a": 1.00, "2b": 0.76, 1: 1.36, 2: 1.15, 3: 0.94, 4: 0.76},
             "lead": {"solo": 1.02, "2a": 1.10, "2b": 0.85, 1: 1.36, 2: 1.15, 3: 0.96, 4: 0.84},
             "cont": {"solo": 0.82, "2a": 0.86, "2b": 0.74, 1: 0.86, 2: 0.80, 3: 0.74, 4: 0.69},
-            "caps": {"solo": 1.08, "2a": 1.16, "2b": 1.16, 1: 1.18, 2: 1.18, 3: 1.18, 4: 1.18},
-            "uni":  {"solo": 0.92, "2a": 0.95, "2b": 0.95, 1: 0.96, 2: 0.96, 3: 0.96, 4: 0.96},
+            "caps": {"solo": 1.12, "2a": 1.24, "2b": 1.24, 1: 1.25, 2: 1.25, 3: 1.25, 4: 1.25},
         }
         # Snug Chinese-proportion Enclosure Cavities (建/起/广/区/同/国 — Bold-700 safe & ZERO floating gaps!)
         CAVS = {
@@ -176,12 +175,12 @@ def build_v30_slots(engine_mode: str = "shu", weight_boost: float = 1.00):
         add(f"solo{sfx}", (125, -15, 875, 815), adv_sq, role=role, stage="solo", sx=sx)
         if sfx == "":
             # Contractions & Alphanumeric Clitics (I'm, Mike's, you're, I've, I'll, v3.1, 5G, 4K, H2O, e-mail!)
-            add("apos_pre", (72, -38, 492, 774), 535, role="lead", stage="solo", raw_box=True)
-            add("apos_1",   (32, -38, 432, 774), 480, role="cont", stage="solo", raw_box=True)
-            add("l2_ap",    (32, -38, 336, 774), 0,   role="cont", stage="2a",   raw_box=True)
-            add("r2_ap",    (364, -38, 646, 774), 690, role="cont", stage="2b",   raw_box=True)
+            add("apos_pre", (72, -38, 492, 774), 535, role="uni", stage="solo", raw_box=True)
+            add("apos_1",   (32, -38, 432, 774), 480, role="uni", stage="solo", raw_box=True)
+            add("l2_ap",    (32, -38, 336, 774), 0,   role="uni", stage="2a",   raw_box=True)
+            add("r2_ap",    (364, -38, 646, 774), 690, role="uni", stage="2b",   raw_box=True)
             # Single letter directly paired with digits/hyphens (v3.1, 5G, 4K, 3D, H2O, e-mail): exact Noto digit box!
-            add("alnum_1",  (52, -10, 528, 742), 580, role="std",  stage="2a",   raw_box=True)
+            add("alnum_1",  (52, -10, 528, 742), 580, role="uni", stage="2a",   raw_box=True)
 
         is_sym = role in ("caps", "uni")
         mid_x2 = 480 if is_sym else 508
@@ -277,13 +276,15 @@ def build_v30_slots(engine_mode: str = "shu", weight_boost: float = 1.00):
         add(f"w6_b2{sfx}", (55 + w3 + w3_g, -45, 55 + 2 * w3 + w3_g, 384), 0, role=role, stage=4, sx=sx)
         add(f"w6_b3{sfx}", (55 + 2 * w3 + 2 * w3_g, -45, 1055, 384), adv_w6, role=role, stage=4, sx=sx)
 
-    register_family("", role="std", sx=1.0, adv_sq=ADV_SQ, adv_w6=ADV_W6)
-    register_family("_k1", role="lead", sx=0.84, adv_sq=ADV_K, adv_w6=ADV_K6)
-    register_family("_k2", role="cont", sx=0.84, adv_sq=ADV_K, adv_w6=ADV_K6)
-    register_family("_ac", role="caps", sx=1.0, adv_sq=1010, adv_w6=1120)
-    # Uniform intra-word weight families for Optional Stylistic Set 4 (ss04: disables heavy-to-light decay!)
-    register_family("_u", role="uni", sx=1.0, adv_sq=ADV_SQ, adv_w6=ADV_W6)
-    register_family("_uk", role="uni", sx=0.84, adv_sq=ADV_K, adv_w6=ADV_K6)
+    # DEFAULT: Uniform Intra-Word Weight (clean balanced strokes + symmetric proportions; preserves bold ALL-CAPS!)
+    register_family("",     role="uni",  sx=1.0,  adv_sq=ADV_SQ, adv_w6=ADV_W6)
+    register_family("_k1",  role="uni",  sx=0.84, adv_sq=ADV_K,  adv_w6=ADV_K6)
+    register_family("_k2",  role="uni",  sx=0.84, adv_sq=ADV_K,  adv_w6=ADV_K6)
+    register_family("_ac",  role="caps", sx=1.0,  adv_sq=1010,   adv_w6=1120)
+    # Optional Stylistic Set 4 (ss04): Progressive Intra-Word Weight Decay (heavy leads -> light follows!)
+    register_family("_d",   role="std",  sx=1.0,  adv_sq=ADV_SQ, adv_w6=ADV_W6)
+    register_family("_dk1", role="lead", sx=0.84, adv_sq=ADV_K,  adv_w6=ADV_K6)
+    register_family("_dk2", role="cont", sx=0.84, adv_sq=ADV_K,  adv_w6=ADV_K6)
     return specs
 
 
@@ -307,7 +308,7 @@ def generate_v30_fea(specs: dict) -> str:
     lines.append("")
 
     for sname, (_kind, _rect, _adv, letters, _wm) in specs.items():
-        if sname.endswith("_u") or sname.endswith("_uk"):
+        if sname.endswith(("_d", "_dk1", "_dk2")):
             continue
         if sname.endswith("_k1"):
             src = ".lk1"
@@ -703,22 +704,22 @@ def generate_v30_fea(specs: dict) -> str:
     lines.append("} ss03;")
     lines.append("")
 
-    # Optional Stylistic Set 4 (ss04): Uniform Intra-Word Weight (disables heavy-to-light decay!)
-    # Maps every single-block (std) slot -> _u, and every multi-block (_k1 / _k2) slot -> _uk!
+    # Optional Stylistic Set 4 (ss04): Progressive Intra-Word Weight Decay (heavy leads -> light follows!)
+    # Maps every single-block (std) slot -> _d, first block (_k1) -> _dk1, continuation block (_k2) -> _dk2!
     # Preserves ALL-CAPS (_ac) bold distinction so us/US and ai/AI stay distinguishable!
     lines.append("feature ss04 {")
-    lines.append('  featureNames { name 3 1 0x0409 "Uniform Intra-Word Weight"; };')
+    lines.append('  featureNames { name 3 1 0x0409 "Progressive Intra-Word Weight Decay"; };')
     for sname, (_, _, _, letters, _) in specs.items():
-        if sname.endswith("_u") or sname.endswith("_uk") or sname.endswith("_ac"):
+        if sname.endswith(("_d", "_dk1", "_dk2", "_ac")):
             continue
         if sname in ("apos_pre", "apos_1", "l2_ap", "r2_ap", "alnum_1"):
             continue
         if sname.endswith("_k1"):
-            target_s = sname[:-3] + "_uk"
+            target_s = sname[:-3] + "_dk1"
         elif sname.endswith("_k2"):
-            target_s = sname[:-3] + "_uk"
+            target_s = sname[:-3] + "_dk2"
         else:
-            target_s = sname + "_u"
+            target_s = sname + "_d"
         if target_s in specs:
             for ch in letters:
                 lines.append(f"  sub {ch}.{sname} by {ch}.{target_s};")
@@ -833,11 +834,11 @@ def build_font(
     fb.setupNameTable({
         "familyName": family_name,
         "styleName": style_name,
-        "uniqueFontIdentifier": f"5.100;{tag_id};{ps_name}",
+        "uniqueFontIdentifier": f"5.500;{tag_id};{ps_name}",
         "fullName": f"{family_name} {style_name}",
-        "version": "Version 5.100",
+        "version": "Version 5.500",
         "psName": ps_name,
-        "copyright": f"{family_name} ({zh_desc}, English Squared.) v5.1 — Automated English Square Word Typeface. SIL OFL 1.1.",
+        "copyright": f"{family_name} ({zh_desc}, English Squared.) v5.5 — Automated English Square Word Typeface. SIL OFL 1.1.",
         "licenseDescription": "This Font Software is licensed under the SIL Open Font License, Version 1.1.",
         "licenseInfoURL": "https://scripts.sil.org/OFL",
     })

@@ -101,7 +101,7 @@
       width: 100%; min-height: 290px; padding: 36px 40px;
       background: var(--bg); border: 1.5px solid var(--border); border-radius: 14px;
       font-family: "Tsquare Press", "Noto Serif SC", "Source Han Serif SC", "Songti SC", "SimSun", serif;
-      font-size: 58px; line-height: 1.56;
+      font-size: 46px; line-height: 1.62;
       color: var(--ink); outline: none; white-space: pre-wrap; word-break: break-word;
       box-shadow: 0 6px 24px rgba(0, 0, 0, 0.04);
     }
@@ -130,7 +130,7 @@
         <h1>词方 Tsquare 交互体验台</h1>
         <div class="subtitle">词方刻本 Tsquare Press / 词方尺规 Tsquare Metric — 英文方块字 OpenType 字体系统</div>
       </div>
-      <div class="subtitle">SIL OFL 1.1 / 4 款字体（各 11,520 字形）</div>
+      <div class="subtitle">SIL OFL 1.1 / 4 款字体（各 19,920 参数化字形）</div>
     </header>
 
     <div class="controls">
@@ -164,8 +164,8 @@
       </div>
       <div class="ctrl-group">
         <label>词内字重</label>
-        <button id="btnDecay" class="active">递减引导</button>
-        <button id="btnUniform">ss04 等粗</button>
+        <button id="btnUniform" class="active">默认 等粗</button>
+        <button id="btnDecay">ss04 字重递减</button>
       </div>
       <div class="ctrl-group">
         <label>排版</label>
@@ -173,8 +173,8 @@
         <button id="btnWest">ss03 西式 .“”</button>
       </div>
       <div class="ctrl-group">
-        <label>字号 <span id="szVal">58</span>px</label>
-        <input id="szSlider" type="range" min="24" max="128" value="58" />
+        <label>字号 <span id="szVal">46</span>px</label>
+        <input id="szSlider" type="range" min="24" max="128" value="46" />
       </div>
       <div class="ctrl-group">
         <label>主题</label>
@@ -186,16 +186,21 @@
     </div>
 
     <div class="presets">
+      <button id="btnPresetDefault">默认长文混排</button>
+      <button data-text="Good typography is invisible until it breaks every rule you thought you knew. When twenty-six Latin letters fold into quiet, balanced squares, reading English suddenly gains the steady architectural rhythm of Chinese woodblock printing. Try toggling Bold, Tsquare Metric, or ss04 weight fade to feel how each word breathes across a full paragraph.">纯英文长文段落</button>
       <button data-text="国world门，回design间：以imagination书写modern东方的art哲学。">中西「国/门」等框实测</button>
       <button data-text="LEARN LETTER LIGHT CODE CRAFT FROM GREAT HELLO MUSIC OPEN Tsquare">七大包围 &amp; 等高检验</button>
-      <button data-text="I'm Mike's you're we've I'll don't 'cause Teachers' O'Brien '90s e-mail T-shirt H2O 5G 4K v5.0">英语简写 &amp; 缩写全测</button>
+      <button data-text="I'm Mike's you're we've I'll don't 'cause Teachers' O'Brien '90s e-mail T-shirt H2O 5G 4K v5.5">英语简写 &amp; 缩写全测</button>
       <button data-text="A C E G K R S T Z &amp; @ ( )  0123456789  + = [ ] #">数字符号 &amp; 18° 斜切直检</button>
       <button data-text='"To see a world in a grain of sand, and a heaven in a wild flower; hold infinity in the palm of your hand, and eternity in an hour."'>布莱克诗句（绝配刻本）</button>
       <button data-text='"Simplicity is the ultimate sophistication." Good design is innovative, useful, and timeless.'>极简宣言（绝配尺规）</button>
     </div>
 
-    <div id="editor" class="editor-box" contenteditable="true" spellcheck="false">在方寸之间，无缝嵌入 English 的节奏。
-"The quick brown fox jumps over the lazy dog." — Tsquare v5.4</div>
+    <div id="editor" class="editor-box" contenteditable="true" spellcheck="false">在方寸之间，无缝嵌入 English 的节奏。不必切换字体，也无需任何插件，你打下的每一个 word 都会在屏幕上自然折进汉字般的方格里。
+
+"To see a world in a grain of sand, and a heaven in a wild flower; hold infinity in the palm of your hand, and eternity in an hour."
+
+From OpenType to Imagination, from HeliFoli to Gemini Neon, don't panic, 'cause I'm still English. Whether it's us or US, ai or AI, "The quick brown fox jumps over the lazy dog." — Tsquare Press &amp; Tsquare Metric v5.5</div>
 
     <div class="ref-strip">
       <strong>明文对照（选中上方文字复制粘贴，仍是原汁原味标准中英文）：</strong>
@@ -235,12 +240,13 @@
 
     let activeFam = "Tsquare Press";
     let isWest = false;
-    let isUniform = false;
+    let isDecay = false;
+    const DEFAULT_LONG_TEXT = editor.innerText;
 
     function applyFontStack() {
       const stack = `"${activeFam}", ${CJK_STACKS[cjkPair.value]}`;
       editor.style.fontFamily = stack;
-      const featLine = isUniform ? `\nfont-feature-settings: "ss04" 1; /* 可选：词内等粗模式 */` : "";
+      const featLine = isDecay ? `\nfont-feature-settings: "ss04" 1; /* 可选：开启词内字重递减引导 */` : "";
       cssSnippet.textContent = `/* 推荐中西文混排 CSS 字体栈（无需手动切字体） */\nfont-family: ${stack};${featLine}`;
     }
 
@@ -250,7 +256,7 @@
       const ss01 = m === "ss01" ? 1 : 0;
       const ss02 = m === "ss02" ? 1 : 0;
       const ss03 = isWest ? 1 : 0;
-      const ss04 = isUniform ? 1 : 0;
+      const ss04 = isDecay ? 1 : 0;
       editor.style.fontFeatureSettings = `"ccmp" 1, "rclt" 1, "liga" 1, "calt" 1, "ss01" ${ss01}, "ss02" ${ss02}, "ss03" ${ss03}, "ss04" ${ss04}`;
       applyFontStack();
     }
@@ -293,11 +299,11 @@
     btnWest.addEventListener("click", () => {
       isWest = true; btnWest.classList.add("active"); btnDense.classList.remove("active"); applyFeatures();
     });
-    btnDecay.addEventListener("click", () => {
-      isUniform = false; btnDecay.classList.add("active"); btnUniform.classList.remove("active"); applyFeatures();
-    });
     btnUniform.addEventListener("click", () => {
-      isUniform = true; btnUniform.classList.add("active"); btnDecay.classList.remove("active"); applyFeatures();
+      isDecay = false; btnUniform.classList.add("active"); btnDecay.classList.remove("active"); applyFeatures();
+    });
+    btnDecay.addEventListener("click", () => {
+      isDecay = true; btnDecay.classList.add("active"); btnUniform.classList.remove("active"); applyFeatures();
     });
     document.querySelectorAll(".theme-btn").forEach(btn => {
       btn.addEventListener("click", () => {
@@ -309,7 +315,10 @@
         if (btn.dataset.theme === "seal") document.body.classList.add("theme-seal");
       });
     });
-    document.querySelectorAll(".presets button").forEach(btn => {
+    document.getElementById("btnPresetDefault").addEventListener("click", () => {
+      editor.innerText = DEFAULT_LONG_TEXT; syncRef();
+    });
+    document.querySelectorAll(".presets button[data-text]").forEach(btn => {
       btn.addEventListener("click", () => { editor.innerText = btn.dataset.text; syncRef(); });
     });
   </script>
