@@ -353,7 +353,7 @@
           <button id="btnBold">Bold</button>
         </div>
         <button id="btnDecay" class="toggle-btn" title="OpenType ss01：词内首重尾轻渐进引读">字重递减</button>
-        <button id="btnWest" class="toggle-btn" title="OpenType ss02：西式实心句点、弯引号与宽松词距">西式间距</button>
+        <button id="btnTight" class="toggle-btn" title="OpenType ss02：极小词距，模拟汉字密排矩阵">极密排</button>
       </div>
 
       <div class="toolbar-right">
@@ -400,7 +400,7 @@
     const btnReg = document.getElementById("btnReg");
     const btnBold = document.getElementById("btnBold");
     const btnDecay = document.getElementById("btnDecay");
-    const btnWest = document.getElementById("btnWest");
+    const btnTight = document.getElementById("btnTight");
     const swatches = document.querySelectorAll(".swatch");
 
     const CJK_PAIR = {
@@ -412,14 +412,14 @@
 
     let activeFam = "Tsquare Press";
     let isDecay = false;
-    let isWest = false;
+    let isTight = false;
 
     function applyFont() {
       editor.style.fontFamily = `"${activeFam}", ${CJK_PAIR[activeFam]}`;
     }
 
     function applyFeatures() {
-      editor.style.fontFeatureSettings = `"ccmp" 1, "rclt" 1, "liga" 1, "calt" 1, "ss01" ${isDecay ? 1 : 0}, "ss02" ${isWest ? 1 : 0}`;
+      editor.style.fontFeatureSettings = `"ccmp" 1, "rclt" 1, "liga" 1, "calt" 1, "ss01" ${isDecay ? 1 : 0}, "ss02" ${isTight ? 1 : 0}`;
     }
 
     function setTheme(name) {
@@ -460,9 +460,9 @@
       btnDecay.classList.toggle("active", isDecay);
       applyFeatures();
     });
-    btnWest.addEventListener("click", () => {
-      isWest = !isWest;
-      btnWest.classList.toggle("active", isWest);
+    btnTight.addEventListener("click", () => {
+      isTight = !isTight;
+      btnTight.classList.toggle("active", isTight);
       applyFeatures();
     });
 

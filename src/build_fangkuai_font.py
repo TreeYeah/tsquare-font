@@ -9,7 +9,7 @@ Four contrasting, independently engineered OpenType English Square Word families
 OpenType Modes:
   - Default (ccmp / rclt / liga / calt): Uniform intra-word weight, automatic folding & morpheme/CamelCase splitting
   - ss01: Optional Progressive Intra-Word Weight Decay (heavy leads -> light follows; ALL-CAPS stays bold)
-  - ss02: Optional Western Spacing and Punctuation (solid period, curved quotes, wider word spacing)
+  - ss02: Optional Chinese-Grid Tight Spacing (ultra-compact inter-word spacing matching CJK grid)
 """
 
 import argparse
@@ -714,14 +714,10 @@ def generate_v30_fea(specs: dict) -> str:
     lines.append("} ss01;")
     lines.append("")
 
-    # Optional Stylistic Set 2 (ss02): Western Spacing and Punctuation (solid dot, curved quotes, wider word space)
+    # Optional Stylistic Set 2 (ss02): Chinese-Grid Tight Spacing (ultra-compact inter-word pitch matching CJK!)
     lines.append("feature ss02 {")
-    lines.append('  featureNames { name 3 1 0x0409 "Western Spacing and Punctuation"; };')
-    lines.append("  sub period by period.west;")
-    lines.append("  sub quotedblleft by quotedblleft.west;")
-    lines.append("  sub quotedblright by quotedblright.west;")
-    lines.append("  sub quotedbl by quotedbl.west;")
-    lines.append("  pos space <0 0 300 0>;")
+    lines.append('  featureNames { name 3 1 0x0409 "Chinese-Grid Tight Spacing"; };')
+    lines.append("  sub space by space.tight;")
     lines.append("} ss02;")
     lines.append("")
 
@@ -742,7 +738,7 @@ def build_font(
     is_hei = engine_mode in ("hei", "slab")
     specs = build_v30_slots(engine_mode=engine_mode, weight_boost=weight_boost)
 
-    glyph_order = [".notdef", "space", "_LINK_"]
+    glyph_order = [".notdef", "space", "space.tight", "_LINK_"]
     cmap = {0x20: "space"}
     glyphs = {}
     metrics = {}
@@ -752,6 +748,9 @@ def build_font(
 
     glyphs["space"] = shu_eng.skia_path_to_ttglyph(None)
     metrics["space"] = (ADV_SPACE, 0)
+
+    glyphs["space.tight"] = shu_eng.skia_path_to_ttglyph(None)
+    metrics["space.tight"] = (30, 0)
 
     glyphs["_LINK_"] = shu_eng.skia_path_to_ttglyph(None)
     metrics["_LINK_"] = (ADV_LINK, 0)
@@ -789,8 +788,8 @@ def build_font(
         glyphs[gn] = shu_eng.skia_path_to_ttglyph(p)
         metrics[gn] = (adv, 80)
 
-    # Western punctuation variants (used by `decimal_dot` and optional `ss02` Western Spacing & Punctuation)
-    for ch, gn in [(".", "period.west"), ('"', "quotedbl.west"), ("\u201c", "quotedblleft.west"), ("\u201d", "quotedblright.west")]:
+    # Solid decimal point retained exclusively for `decimal_dot` lookup (e.g., 3.14, v6.0)
+    for ch, gn in [(".", "period.west")]:
         glyph_order.append(gn)
         p, adv = shu_eng.draw_punctuation(ch, weight_boost) if engine_mode == "shu" else eng.draw_punctuation(ch, weight_boost, cjk_mode=False)
         glyphs[gn] = shu_eng.skia_path_to_ttglyph(p)
