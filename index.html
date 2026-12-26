@@ -156,11 +156,16 @@
       <div class="ctrl-group">
         <label>词内连接</label>
         <select id="linkMode">
-          <option value="interlock" selected>默认 · 零连线紧致合体</option>
-          <option value="ss01">ss01 · 行楷短挑引带</option>
-          <option value="ss02">ss02 · 底部连字弧 (◡)</option>
-          <option value="raw">关闭 calt · 独立拉丁字母</option>
+          <option value="interlock" selected>默认 零连线紧致合体</option>
+          <option value="ss01">ss01 行楷短挑引带</option>
+          <option value="ss02">ss02 底部连字弧 (◡)</option>
+          <option value="raw">关闭 calt 独立拉丁字母</option>
         </select>
+      </div>
+      <div class="ctrl-group">
+        <label>词内字重</label>
+        <button id="btnDecay" class="active">递减引导</button>
+        <button id="btnUniform">ss04 等粗</button>
       </div>
       <div class="ctrl-group">
         <label>排版</label>
@@ -189,8 +194,8 @@
       <button data-text='"Simplicity is the ultimate sophistication." Good design is innovative, useful, and timeless.'>极简宣言（绝配尺规）</button>
     </div>
 
-    <div id="editor" class="editor-box" contenteditable="true" spellcheck="false">国world门，回design间：以imagination书写modern东方的art哲学。
-"I'm sure you're going to love Mike's letter &amp; design." — Tsquare v5.0 (2026)</div>
+    <div id="editor" class="editor-box" contenteditable="true" spellcheck="false">在方寸之间，无缝嵌入 English 的节奏。
+"The quick brown fox jumps over the lazy dog." — Tsquare v5.4</div>
 
     <div class="ref-strip">
       <strong>明文对照（选中上方文字复制粘贴，仍是原汁原味标准中英文）：</strong>
@@ -218,6 +223,8 @@
     const btnBold = document.getElementById("btnBold");
     const btnDense = document.getElementById("btnDense");
     const btnWest = document.getElementById("btnWest");
+    const btnDecay = document.getElementById("btnDecay");
+    const btnUniform = document.getElementById("btnUniform");
 
     const CJK_STACKS = {
       serif: '"Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", serif',
@@ -228,11 +235,13 @@
 
     let activeFam = "Tsquare Press";
     let isWest = false;
+    let isUniform = false;
 
     function applyFontStack() {
       const stack = `"${activeFam}", ${CJK_STACKS[cjkPair.value]}`;
       editor.style.fontFamily = stack;
-      cssSnippet.textContent = `/* 推荐中西文混排 CSS 字体栈（无需手动切字体） */\nfont-family: ${stack};`;
+      const featLine = isUniform ? `\nfont-feature-settings: "ss04" 1; /* 可选：词内等粗模式 */` : "";
+      cssSnippet.textContent = `/* 推荐中西文混排 CSS 字体栈（无需手动切字体） */\nfont-family: ${stack};${featLine}`;
     }
 
     function applyFeatures() {
@@ -241,7 +250,9 @@
       const ss01 = m === "ss01" ? 1 : 0;
       const ss02 = m === "ss02" ? 1 : 0;
       const ss03 = isWest ? 1 : 0;
-      editor.style.fontFeatureSettings = `"ccmp" 1, "rclt" 1, "liga" 1, "calt" 1, "ss01" ${ss01}, "ss02" ${ss02}, "ss03" ${ss03}`;
+      const ss04 = isUniform ? 1 : 0;
+      editor.style.fontFeatureSettings = `"ccmp" 1, "rclt" 1, "liga" 1, "calt" 1, "ss01" ${ss01}, "ss02" ${ss02}, "ss03" ${ss03}, "ss04" ${ss04}`;
+      applyFontStack();
     }
 
     function syncRef() { refText.textContent = editor.innerText; }
@@ -281,6 +292,12 @@
     });
     btnWest.addEventListener("click", () => {
       isWest = true; btnWest.classList.add("active"); btnDense.classList.remove("active"); applyFeatures();
+    });
+    btnDecay.addEventListener("click", () => {
+      isUniform = false; btnDecay.classList.add("active"); btnUniform.classList.remove("active"); applyFeatures();
+    });
+    btnUniform.addEventListener("click", () => {
+      isUniform = true; btnUniform.classList.add("active"); btnDecay.classList.remove("active"); applyFeatures();
     });
     document.querySelectorAll(".theme-btn").forEach(btn => {
       btn.addEventListener("click", () => {

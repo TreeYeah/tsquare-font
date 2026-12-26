@@ -110,6 +110,7 @@ def build_v30_slots(engine_mode: str = "shu", weight_boost: float = 1.00):
             "lead": {"solo": 1.02, "2a": 1.10, "2b": 0.84, 1: 1.38, 2: 1.16, 3: 0.96, 4: 0.84},
             "cont": {"solo": 0.82, "2a": 0.86, "2b": 0.73, 1: 0.86, 2: 0.79, 3: 0.73, 4: 0.68},
             "caps": {"solo": 1.08, "2a": 1.16, "2b": 1.16, 1: 1.18, 2: 1.18, 3: 1.18, 4: 1.18},
+            "uni":  {"solo": 0.92, "2a": 0.95, "2b": 0.95, 1: 0.96, 2: 0.96, 3: 0.96, 4: 0.96},
         }
         # Snug Chinese-proportion Enclosure Cavities (建/起/广/区/同/国 — Bold-700 safe & ZERO floating gaps!)
         CAVS = {
@@ -132,6 +133,7 @@ def build_v30_slots(engine_mode: str = "shu", weight_boost: float = 1.00):
             "lead": {"solo": 1.02, "2a": 1.10, "2b": 0.85, 1: 1.36, 2: 1.15, 3: 0.96, 4: 0.84},
             "cont": {"solo": 0.82, "2a": 0.86, "2b": 0.74, 1: 0.86, 2: 0.80, 3: 0.74, 4: 0.69},
             "caps": {"solo": 1.08, "2a": 1.16, "2b": 1.16, 1: 1.18, 2: 1.18, 3: 1.18, 4: 1.18},
+            "uni":  {"solo": 0.92, "2a": 0.95, "2b": 0.95, 1: 0.96, 2: 0.96, 3: 0.96, 4: 0.96},
         }
         # Snug Chinese-proportion Enclosure Cavities (建/起/广/区/同/国 — Bold-700 safe & ZERO floating gaps!)
         CAVS = {
@@ -181,10 +183,11 @@ def build_v30_slots(engine_mode: str = "shu", weight_boost: float = 1.00):
             # Single letter directly paired with digits/hyphens (v3.1, 5G, 4K, 3D, H2O, e-mail): exact Noto digit box!
             add("alnum_1",  (52, -10, 528, 742), 580, role="std",  stage="2a",   raw_box=True)
 
-        mid_x2 = 480 if role == "caps" else 508
+        is_sym = role in ("caps", "uni")
+        mid_x2 = 480 if is_sym else 508
         add(f"l2{sfx}", (55, -45, mid_x2, 845), 0, role=role, stage="2a", sx=sx)
         add(f"r2{sfx}", (mid_x2 + 44, -45, 945, 845), adv_sq, role=role, stage="2b", sx=sx)
-        mid_y2 = 422 if role == "caps" else 402
+        mid_y2 = 422 if is_sym else 402
         add(f"t2{sfx}", (55, mid_y2, 945, 845), 0, role=role, stage="2a", sx=sx)
         add(f"b2{sfx}", (55, -45, 945, mid_y2 - 44), adv_sq, role=role, stage="2b", sx=sx)
 
@@ -225,7 +228,7 @@ def build_v30_slots(engine_mode: str = "shu", weight_boost: float = 1.00):
             add(f"in6_{pfx}_b2{sfx}", (u0 + cw3 + g6, v0, u0 + 2 * cw3 + g6, umy - g6 * 0.5), 0, role=role, stage=4, sx=sx)
             add(f"in6_{pfx}_b3{sfx}", (u0 + 2 * cw3 + 2 * g6, v0, u1, umy - g6 * 0.5), adv_w6, role=role, stage=4, sx=sx)
 
-        lx1 = 382 if role == "caps" else 402
+        lx1 = 382 if is_sym else 402
         rx0 = lx1 + 44
         rmx5 = 0.5 * (rx0 + 945)
         add(f"lr_l{sfx}", (55, -45, lx1, 845), 0, role=role, stage=1, sx=sx)
@@ -253,12 +256,12 @@ def build_v30_slots(engine_mode: str = "shu", weight_boost: float = 1.00):
         add(f"tb_b3m{sfx}", (364, -45, 636, 422), 0, role=role, stage=4, sx=sx)
         add(f"tb_b3r{sfx}", (674, -45, 945, 422), adv_sq, role=role, stage=4, sx=sx)
 
-        t2_split = 480 if role == "caps" else 538
+        t2_split = 480 if is_sym else 538
         add(f"t2l{sfx}", (55, 468, t2_split, 845), 0, role=role, stage=1, sx=sx)
         add(f"t2r{sfx}", (t2_split + 40, 468, 945, 845), 0, role=role, stage=2, sx=sx)
 
         w3_g = 36
-        if role == "caps":
+        if is_sym:
             w3 = (1055 - 55 - 2 * w3_g) / 3.0
             add(f"w6_t1{sfx}", (55, 430, 55 + w3, 845), 0, role=role, stage=1, sx=sx)
             add(f"w6_t2{sfx}", (55 + w3 + w3_g, 430, 55 + 2 * w3 + w3_g, 845), 0, role=role, stage=2, sx=sx)
@@ -278,6 +281,9 @@ def build_v30_slots(engine_mode: str = "shu", weight_boost: float = 1.00):
     register_family("_k1", role="lead", sx=0.84, adv_sq=ADV_K, adv_w6=ADV_K6)
     register_family("_k2", role="cont", sx=0.84, adv_sq=ADV_K, adv_w6=ADV_K6)
     register_family("_ac", role="caps", sx=1.0, adv_sq=1010, adv_w6=1120)
+    # Uniform intra-word weight families for Optional Stylistic Set 4 (ss04: disables heavy-to-light decay!)
+    register_family("_u", role="uni", sx=1.0, adv_sq=ADV_SQ, adv_w6=ADV_W6)
+    register_family("_uk", role="uni", sx=0.84, adv_sq=ADV_K, adv_w6=ADV_K6)
     return specs
 
 
@@ -301,6 +307,8 @@ def generate_v30_fea(specs: dict) -> str:
     lines.append("")
 
     for sname, (_kind, _rect, _adv, letters, _wm) in specs.items():
+        if sname.endswith("_u") or sname.endswith("_uk"):
+            continue
         if sname.endswith("_k1"):
             src = ".lk1"
         elif sname.endswith("_k2"):
@@ -693,6 +701,28 @@ def generate_v30_fea(specs: dict) -> str:
     lines.append("  sub quotedbl by quotedbl.west;")
     lines.append("  pos space <0 0 300 0>;")
     lines.append("} ss03;")
+    lines.append("")
+
+    # Optional Stylistic Set 4 (ss04): Uniform Intra-Word Weight (disables heavy-to-light decay!)
+    # Maps every single-block (std) slot -> _u, and every multi-block (_k1 / _k2) slot -> _uk!
+    # Preserves ALL-CAPS (_ac) bold distinction so us/US and ai/AI stay distinguishable!
+    lines.append("feature ss04 {")
+    lines.append('  featureNames { name 3 1 0x0409 "Uniform Intra-Word Weight"; };')
+    for sname, (_, _, _, letters, _) in specs.items():
+        if sname.endswith("_u") or sname.endswith("_uk") or sname.endswith("_ac"):
+            continue
+        if sname in ("apos_pre", "apos_1", "l2_ap", "r2_ap", "alnum_1"):
+            continue
+        if sname.endswith("_k1"):
+            target_s = sname[:-3] + "_uk"
+        elif sname.endswith("_k2"):
+            target_s = sname[:-3] + "_uk"
+        else:
+            target_s = sname + "_u"
+        if target_s in specs:
+            for ch in letters:
+                lines.append(f"  sub {ch}.{sname} by {ch}.{target_s};")
+    lines.append("} ss04;")
     lines.append("")
 
     return "\n".join(lines)
