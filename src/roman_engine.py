@@ -1,0 +1,1242 @@
+"""
+Tsquare Roman (词方刊本) — High-Contrast Modern Didone Editorial Serif Engine v1.0.
+Didot × Bodoni × Luxury Magazine Display Serif fused with 1:1 Chinese square architecture:
+  - Dramatic vertical-to-horizontal high contrast (~3:1 in hero slots, optically reinforced ~2:1 in tiny slots)
+  - Authentic Classical Roman thick/thin diagonal physics (A, V, W, M, N, X, Y, Z, K)
+  - Razor-crisp bilateral hairline serifs with silky concave Bodoni brackets (ZERO blunt T-bars!)
+  - Flared triangular Roman arm beaks (T, E, F, L, Z) & lush Didone teardrop ball terminal (J, S, C, 2, 3, 5, 6, 9)
+  - Zero-seam embedded Didone bowls (ZERO mid-height stem steps on B, D, P, R!)
+"""
+
+import math
+import skia
+
+from stroke_engine import (
+    _poly_path,
+    sample_quad,
+    sample_cubic,
+    union_paths,
+)
+from heiti_engine import (
+    _dedup_pts,
+    rect_path,
+    clip_box,
+    diff_path,
+    clip_left_of,
+    clip_right_of,
+    _super_arc,
+    super_rect_4c,
+    horiz_slice_w,
+    smooth_ribbon,
+    draw_upright_S_backbone,
+    draw_single_stroke_at,
+)
+
+
+# ---------------------------------------------------------------------------
+# High-Contrast Didone / Bodoni Roman Primitives (Y-up, 1000 UPM)
+# ---------------------------------------------------------------------------
+
+def roman_serif(
+    x_st0: float, x_st1: float, y_edge: float,
+    sh: float, ext_l: float, ext_r: float,
+    side: str = "bot", bracket_h: float | None = None,
+) -> skia.Path:
+    """
+    Classical Modern Didone / Bodoni Hairline Serif with Silky Concave Brackets:
+    - Crisp hairline flat horizontal foot sitting strictly on y_edge
+    - Smooth concave quadratic bracket curving tangentially into stem walls [x_st0, x_st1]
+    """
+    x_l = x_st0 - max(0.0, ext_l)
+    x_r = x_st1 + max(0.0, ext_r)
+    bh = (sh * 1.15) if bracket_h is None else bracket_h
+    bl = min(ext_l * 0.78, bh * 1.35) if ext_l > 1.5 else 0.0
+    br = min(ext_r * 0.78, bh * 1.35) if ext_r > 1.5 else 0.0
+
+    if side == "bot":
+        pts: list[tuple[float, float]] = [(x_l, y_edge), (x_r, y_edge), (x_r, y_edge + sh)]
+        if br > 1.0:
+            pts.extend(sample_quad((x_st1 + br, y_edge + sh), (x_st1, y_edge + sh), (x_st1, y_edge + sh + bh), 7))
+        else:
+            pts.append((x_st1, y_edge + sh))
+            pts.append((x_st1, y_edge + sh + 1.0))
+        if bl > 1.0:
+            pts.extend(sample_quad((x_st0, y_edge + sh + bh), (x_st0, y_edge + sh), (x_st0 - bl, y_edge + sh), 7))
+        else:
+            pts.append((x_st0, y_edge + sh + 1.0))
+            pts.append((x_st0, y_edge + sh))
+        pts.append((x_l, y_edge + sh))
+    else:
+        pts = [(x_l, y_edge), (x_l, y_edge - sh)]
+        if bl > 1.0:
+            pts.extend(sample_quad((x_st0 - bl, y_edge - sh), (x_st0, y_edge - sh), (x_st0, y_edge - sh - bh), 7))
+        else:
+            pts.append((x_st0, y_edge - sh))
+            pts.append((x_st0, y_edge - sh - 1.0))
+        if br > 1.0:
+            pts.extend(sample_quad((x_st1, y_edge - sh - bh), (x_st1, y_edge - sh), (x_st1 + br, y_edge - sh), 7))
+        else:
+            pts.append((x_st1, y_edge - sh - 1.0))
+            pts.append((x_st1, y_edge - sh))
+        pts.append((x_r, y_edge - sh))
+        pts.append((x_r, y_edge))
+    return _poly_path(pts)
+
+
+def roman_beak(
+    x_outer: float, y_edge: float, bar_h: float,
+    beak_w: float, drop_h: float,
+    side: str = "top", align: str = "right",
+) -> skia.Path:
+    """
+    Signature Flared Triangular Didone Beak (Image 2 T, E, F, L, Z!):
+    - Razor-crisp outer vertical/slightly-splayed edge tapering into a sweeping concave inner curve
+      flowing tangentially straight into the hairline horizontal bar!
+    """
+    splay = beak_w * 0.14
+    if side == "top":
+        y_in = y_edge - bar_h
+        y_tip = y_edge - bar_h - drop_h
+        if align == "right":
+            # Outer-right crisp edge dropping slightly outward-inward -> concave inner curve left into arm
+            pts = [
+                (x_outer - beak_w * 1.45, y_edge),
+                (x_outer, y_edge),
+                (x_outer + splay, y_tip),
+                (x_outer + splay - max(8.0, bar_h * 0.62), y_tip),
+            ]
+            pts.extend(sample_cubic(
+                (x_outer + splay - max(8.0, bar_h * 0.62), y_tip),
+                (x_outer - beak_w * 0.28, y_in - drop_h * 0.25),
+                (x_outer - beak_w * 0.72, y_in),
+                (x_outer - beak_w * 1.45, y_in),
+                9,
+            )[1:])
+        else:
+            pts = [
+                (x_outer + beak_w * 1.45, y_edge),
+                (x_outer + beak_w * 1.45, y_in),
+            ]
+            pts.extend(sample_cubic(
+                (x_outer + beak_w * 1.45, y_in),
+                (x_outer + beak_w * 0.72, y_in),
+                (x_outer + beak_w * 0.28, y_in - drop_h * 0.25),
+                (x_outer - splay + max(8.0, bar_h * 0.62), y_tip),
+                9,
+            )[1:])
+            pts.extend([
+                (x_outer - splay, y_tip),
+                (x_outer, y_edge),
+            ])
+    else:
+        y_in = y_edge + bar_h
+        y_tip = y_edge + bar_h + drop_h
+        if align == "right":
+            pts = [
+                (x_outer - beak_w * 1.45, y_edge),
+                (x_outer - beak_w * 1.45, y_in),
+            ]
+            pts.extend(sample_cubic(
+                (x_outer - beak_w * 1.45, y_in),
+                (x_outer - beak_w * 0.72, y_in),
+                (x_outer - beak_w * 0.28, y_in + drop_h * 0.25),
+                (x_outer + splay - max(8.0, bar_h * 0.62), y_tip),
+                9,
+            )[1:])
+            pts.extend([
+                (x_outer + splay, y_tip),
+                (x_outer, y_edge),
+            ])
+        else:
+            pts = [
+                (x_outer + beak_w * 1.45, y_edge),
+                (x_outer, y_edge),
+                (x_outer - splay, y_tip),
+                (x_outer - splay + max(8.0, bar_h * 0.62), y_tip),
+            ]
+            pts.extend(sample_cubic(
+                (x_outer - splay + max(8.0, bar_h * 0.62), y_tip),
+                (x_outer + beak_w * 0.28, y_in + drop_h * 0.25),
+                (x_outer + beak_w * 0.72, y_in),
+                (x_outer + beak_w * 1.45, y_in),
+                9,
+            )[1:])
+    return _poly_path(pts)
+
+
+def roman_ring(
+    x0: float, y0: float, x1: float, y1: float,
+    vw_l: float, vw_r: float, hw_b: float, hw_t: float,
+    rx_l: float, rx_r: float, ry_b: float, ry_t: float,
+    exp: float = 2.08,
+) -> skia.Path:
+    """
+    True High-Contrast Didone Dual-Contour Ring (outer CW + inner CCW, kWinding):
+    - Dramatic vertical thick flanks tapering with silky G2 smoothness into razor-crisp hairline crowns!
+    """
+    def _pts(ax0, ay0, ax1, ay1, arxl, arxr, aryb, aryt, e):
+        w, h = max(0.5, ax1 - ax0), max(0.5, ay1 - ay0)
+        rxl = max(0.0, min(arxl, w * 0.48)); rxr = max(0.0, min(arxr, w * 0.48))
+        if rxl + rxr > w * 0.96:
+            s = (w * 0.96) / (rxl + rxr); rxl *= s; rxr *= s
+        ryb = max(0.0, min(aryb, h * 0.48)); ryt = max(0.0, min(aryt, h * 0.48))
+        if ryb + ryt > h * 0.96:
+            s = (h * 0.96) / (ryb + ryt); ryb *= s; ryt *= s
+        out: list[tuple[float, float]] = []
+        if rxr > 1.2 and ryt > 1.2:
+            out.extend(_super_arc(ax1 - rxr, ay1 - ryt, rxr, ryt, math.pi * 0.5, 0.0, e, 16))
+        else:
+            out.append((ax1, ay1))
+        if rxr > 1.2 and ryb > 1.2:
+            out.extend(_super_arc(ax1 - rxr, ay0 + ryb, rxr, ryb, 0.0, -math.pi * 0.5, e, 16))
+        else:
+            out.append((ax1, ay0))
+        if rxl > 1.2 and ryb > 1.2:
+            out.extend(_super_arc(ax0 + rxl, ay0 + ryb, rxl, ryb, -math.pi * 0.5, -math.pi, e, 16))
+        else:
+            out.append((ax0, ay0))
+        if rxl > 1.2 and ryt > 1.2:
+            out.extend(_super_arc(ax0 + rxl, ay1 - ryt, rxl, ryt, math.pi, math.pi * 0.5, e, 16))
+        else:
+            out.append((ax0, ay1))
+        return _dedup_pts(out)
+
+    outer_pts = _pts(x0, y0, x1, y1, rx_l, rx_r, ry_b, ry_t, exp)
+    ix0, iy0, ix1, iy1 = x0 + vw_l, y0 + hw_b, x1 - vw_r, y1 - hw_t
+    if ix1 <= ix0 + 2.0 or iy1 <= iy0 + 2.0:
+        return _poly_path(outer_pts)
+    # Didone inner counter is slightly more rectangular-elliptical (sharp optical vertical axis!)
+    irx_l = max(0.0, rx_l - vw_l * 0.70) if rx_l > 1.2 else 0.0
+    irx_r = max(0.0, rx_r - vw_r * 0.70) if rx_r > 1.2 else 0.0
+    iry_b = max(0.0, ry_b - hw_b * 0.85) if ry_b > 1.2 else 0.0
+    iry_t = max(0.0, ry_t - hw_t * 0.85) if ry_t > 1.2 else 0.0
+    inner_pts = _pts(ix0, iy0, ix1, iy1, irx_l, irx_r, iry_b, iry_t, max(1.94, exp - 0.14))
+    p = skia.Path()
+    p.setFillType(skia.PathFillType.kWinding)
+    p.addPath(_poly_path(outer_pts))
+    p.addPath(_poly_path(list(reversed(inner_pts))))
+    return p
+
+
+def roman_bowl_attached(
+    x_join: float, y0: float, x1: float, y1: float,
+    vw_r: float, hw_b: float, hw_t: float,
+    rx_r: float, ry_b: float, ry_t: float,
+    exp: float = 2.08,
+) -> skia.Path:
+    """
+    Seamless open right-facing Didone bowl rooted inside stem core at x_join!
+    ZERO duplicate left vertical wall -> ZERO mid-height stem step on B, D, P, R!
+    """
+    w, h = max(1.0, x1 - x_join), max(1.0, y1 - y0)
+    rx = max(0.0, min(rx_r, w * 0.92))
+    ry_t_c = max(0.0, min(ry_t, h * 0.48))
+    ry_b_c = max(0.0, min(ry_b, h * 0.48))
+    if ry_t_c + ry_b_c > h * 0.96:
+        s = (h * 0.96) / (ry_t_c + ry_b_c)
+        ry_t_c *= s
+        ry_b_c *= s
+
+    outer: list[tuple[float, float]] = [(x_join, y1)]
+    if rx > 1.2 and ry_t_c > 1.2:
+        outer.extend(_super_arc(x1 - rx, y1 - ry_t_c, rx, ry_t_c, math.pi * 0.5, 0.0, exp, 15))
+    else:
+        outer.append((x1, y1))
+    if rx > 1.2 and ry_b_c > 1.2:
+        outer.extend(_super_arc(x1 - rx, y0 + ry_b_c, rx, ry_b_c, 0.0, -math.pi * 0.5, exp, 15))
+    else:
+        outer.append((x1, y0))
+    outer.append((x_join, y0))
+
+    ix1, iy0, iy1 = x1 - vw_r, y0 + hw_b, y1 - hw_t
+    if ix1 <= x_join + 1.5 or iy1 <= iy0 + 1.5:
+        return _poly_path(outer)
+
+    iw, ih = ix1 - x_join, iy1 - iy0
+    irx = max(0.0, min(rx - vw_r * 0.70, iw * 0.92)) if rx > 1.2 else 0.0
+    iry_b = max(0.0, min(ry_b_c - hw_b * 0.86, ih * 0.48)) if ry_b_c > 1.2 else 0.0
+    iry_t = max(0.0, min(ry_t_c - hw_t * 0.86, ih * 0.48)) if ry_t_c > 1.2 else 0.0
+    if iry_b + iry_t > ih * 0.96:
+        s = (ih * 0.96) / (iry_b + iry_t)
+        iry_b *= s
+        iry_t *= s
+
+    in_exp = max(1.94, exp - 0.14)
+    inner: list[tuple[float, float]] = [(x_join, iy0)]
+    if irx > 1.2 and iry_b > 1.2:
+        inner.extend(_super_arc(ix1 - irx, iy0 + iry_b, irx, iry_b, -math.pi * 0.5, 0.0, in_exp, 14))
+    else:
+        inner.append((ix1, iy0))
+    if irx > 1.2 and iry_t > 1.2:
+        inner.extend(_super_arc(ix1 - irx, iy1 - iry_t, irx, iry_t, 0.0, math.pi * 0.5, in_exp, 14))
+    else:
+        inner.append((ix1, iy1))
+    inner.append((x_join, iy1))
+    return _poly_path(outer + inner)
+
+
+def _circle_poly(cx: float, cy: float, r: float, steps: int = 24) -> skia.Path:
+    pts = [(cx + r * math.cos(2.0 * math.pi * i / steps), cy + r * math.sin(2.0 * math.pi * i / steps)) for i in range(steps)]
+    return _poly_path(pts)
+
+
+def draw_didone_S(x0: float, y0: float, x1: float, y1: float, vw: float, hw: float) -> skia.Path:
+    """
+    Luxury High-Contrast Didone S:
+    - Dramatic lush central spine, razor-delicate horizontal arches, crisp Didone vertical beaks!
+    """
+    L, R = x0 + 0.50 * vw, x1 - 0.50 * vw
+    B, T = y0 + 0.52 * hw, y1 - 0.52 * hw
+    W, H = max(6.0, R - L), max(6.0, T - B)
+    MX = 0.5 * (L + R)
+    Lu = L + 0.055 * W
+    Ru = R - 0.045 * W
+    mid_y = B + 0.525 * H
+    pts = (
+        sample_cubic((Ru, T - 0.17 * H), (Ru, T), (MX + 0.24 * W, T), (MX - 0.01 * W, T), 12)[:-1]
+        + sample_cubic((MX - 0.01 * W, T), (Lu + 0.14 * W, T), (Lu, T - 0.06 * H), (Lu, B + 0.74 * H), 14)[:-1]
+        + sample_cubic((Lu, B + 0.74 * H), (Lu, B + 0.58 * H), (MX - 0.12 * W, mid_y + 0.03 * H), (MX, mid_y), 14)[:-1]
+        + sample_cubic((MX, mid_y), (MX + 0.14 * W, mid_y - 0.03 * H), (R, B + 0.43 * H), (R, B + 0.26 * H), 14)[:-1]
+        + sample_cubic((R, B + 0.26 * H), (R, B + 0.05 * H), (R - 0.16 * W, B), (MX + 0.01 * W, B), 14)[:-1]
+        + sample_cubic((MX + 0.01 * W, B), (L + 0.22 * W, B), (L, B + 0.02 * H), (L, B + 0.18 * H), 12)
+    )
+    n = len(pts)
+    scales = []
+    for i in range(n):
+        t = i / (n - 1)
+        spine = 0.34 * math.exp(-((t - 0.50) / 0.17) ** 2)
+        scales.append(0.92 + spine)
+    s_rib = clip_box(smooth_ribbon(pts, hw * 1.06, vw * 1.02, width_scales=scales, cap_start="horizontal", cap_end="horizontal"), x0 - 20, y0, x1 + 20, y1)
+    # Crisp Didone terminal serifs seamlessly tangent to S's outer flanks (ZERO outer notch!)
+    bk_t = _poly_path([
+        (Ru + 0.50 * vw, y1), (Ru + 0.50 * vw, T - 0.20 * H),
+        (Ru + 0.50 * vw - hw * 0.98, T - 0.20 * H), (Ru, T - 0.02 * H),
+    ])
+    bk_b = _poly_path([
+        (L - 0.50 * vw, y0), (L - 0.50 * vw, B + 0.20 * H),
+        (L - 0.50 * vw + hw * 0.98, B + 0.20 * H), (L, B + 0.02 * H),
+    ])
+    return clip_box(union_paths([s_rib, bk_t, bk_b]), x0 - 20, y0, x1 + 20, y1)
+
+
+def draw_didone_ampersand(wb: float) -> skia.Path:
+    pts = (
+        sample_cubic((725, -22), (572, 128), (396, 315), (266, 515), 18)[:-1]
+        + sample_cubic((266, 515), (212, 600), (222, 766), (378, 766), 16)[:-1]
+        + sample_cubic((378, 766), (512, 766), (532, 636), (475, 535), 16)[:-1]
+        + sample_cubic((475, 535), (415, 435), (140, 368), (140, 178), 20)[:-1]
+        + sample_cubic((140, 178), (140, -18), (345, -48), (485, 48), 18)[:-1]
+        + sample_cubic((485, 48), (578, 112), (636, 228), (682, 355), 16)
+    )
+    n = len(pts)
+    scales = [0.96 + 0.28 * math.exp(-((i / (n - 1) - 0.10) / 0.14) ** 2) - 0.14 * math.exp(-((i / (n - 1) - 0.50) / 0.11) ** 2) for i in range(n)]
+    return smooth_ribbon(pts, 25.0 * wb, 80.0 * wb, width_scales=scales, cap_start="horizontal", cap_end="horizontal")
+
+
+# ---------------------------------------------------------------------------
+# Optical High-Contrast Didone Weight Calculator (Vogue Magazine Display!)
+# ---------------------------------------------------------------------------
+
+def calc_roman_weights(x0: float, y0: float, x1: float, y1: float, role: str = "normal") -> tuple[float, float]:
+    w = max(40.0, x1 - x0)
+    h = max(40.0, y1 - y0)
+    min_dim = min(w, h)
+    eff = 0.55 * math.sqrt(w * h) + 0.45 * min_dim
+
+    if role == "enclosure":
+        return 26.0, 80.0
+
+    t = max(0.0, min(1.0, (eff - 190.0) / 590.0))
+    vw = 43.0 + 57.0 * (t ** 0.80)
+    hw = 16.5 + 12.5 * (t ** 0.72)  # Razor-crisp Didone hairline floor that NEVER vanishes on screens!
+
+    vw = min(vw, w * 0.275)
+    hw = min(hw, h * 0.130)
+    hw = min(hw, vw / 2.05)
+    return max(15.5, hw), max(30.0, vw)
+
+
+_ROMAN_MAX_ASPECT = {
+    "I": 1.12, "J": 1.40, "P": 1.50, "B": 1.50, "R": 1.55, "F": 1.60,
+    "O": 1.65, "Q": 1.60, "C": 1.65, "G": 1.60, "S": 1.18, "U": 1.60,
+    "A": 1.80, "V": 1.80, "X": 1.80, "Y": 1.80, "Z": 1.85,
+}
+
+
+# ---------------------------------------------------------------------------
+# 26 Tsquare Roman High-Contrast Didone Editorial Latin Letters
+# ---------------------------------------------------------------------------
+
+def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: float = 1.0) -> skia.Path:
+    ch = ch.upper()
+    x0, y0, x1, y1 = box
+    bw, bh = x1 - x0, y1 - y0
+    max_ar = _ROMAN_MAX_ASPECT.get(ch)
+    if max_ar is not None and bh > 1 and (bw / bh) > max_ar:
+        adj_w = 0.22 * bw + 0.78 * (bh * max_ar)
+        mid_x = 0.5 * (x0 + x1)
+        x0, x1 = mid_x - 0.5 * adj_w, mid_x + 0.5 * adj_w
+
+    if ch == "S" and bh > 1 and 0.86 < (x1 - x0) / bh < 1.25:
+        target_w = bh * 0.84
+        mid_x = 0.5 * (x0 + x1)
+        x0, x1 = mid_x - 0.5 * target_w, mid_x + 0.5 * target_w
+
+    hw, vw = calc_roman_weights(x0, y0, x1, y1)
+    max_vw_r = 0.305 if weight_boost > 1.20 else 0.275
+    max_hw_r = 0.165 if weight_boost > 1.20 else 0.145
+    hw = min(hw * (0.75 + 0.25 * weight_boost), max(15.5, (y1 - y0) * max_hw_r))
+    vw = min(vw * weight_boost, max(28.0, (x1 - x0) * max_vw_r))
+    hw = min(hw, vw / 1.95)
+
+    W = max(8.0, x1 - x0)
+    H = max(8.0, y1 - y0)
+    MX = 0.5 * (x0 + x1)
+    MY = 0.5 * (y0 + y1)
+    ovs_r = min(14.0, H * 0.017)
+    ovs_p = min(9.5, H * 0.012)
+
+    # Signature razor-crisp Didone hairline serif metrics!
+    sh = max(13.0, min(hw * 0.92, H * 0.095))
+    ext = min(vw * 0.68, W * 0.155)
+    ext_in = min(vw * 0.56, W * 0.125)
+    bh_br = min(sh * 1.25, H * 0.075)
+    thin_d = max(hw * 1.18, vw * 0.36)  # Classical Didone thin upstroke width!
+    parts: list[skia.Path] = []
+
+    if ch == "A":
+        # Classical Roman A (Image 2 LAZY!): THIN left upstroke, THICK right downstroke, crisp hairline crossbar & feet!
+        y_top = y1 + ovs_p
+        H_a = y_top - y0
+        ax0, ax1 = x0 + ext * 0.65, x1 - ext * 0.65
+        aW = max(vw * 2.2, ax1 - ax0)
+        apex_w = min(vw * 0.72, aW * 0.18)
+        dx_leg = (MX - 0.5 * apex_w) - ax0
+        w_l = max(thin_d, horiz_slice_w(dx_leg, H_a, thin_d * 0.96, aW * 0.22))
+        w_r = max(vw * 0.92, horiz_slice_w(dx_leg, H_a, vw * 0.96, aW * 0.36))
+        leg_l = _poly_path([(MX - 0.5 * apex_w, y_top), (MX - 0.5 * apex_w + w_l, y_top), (ax0 + w_l, y0), (ax0, y0)])
+        leg_r = _poly_path([(MX + 0.5 * apex_w - w_r, y_top), (MX + 0.5 * apex_w, y_top), (ax1, y0), (ax1 - w_r, y0)])
+        leg_l = clip_left_of(leg_l, (MX + 0.5 * apex_w, y_top), (ax1, y0), y0 - 20, y_top + 20, x0 - 80)
+        leg_r = clip_right_of(leg_r, (MX - 0.5 * apex_w, y_top), (ax0, y0), y0 - 20, y_top + 20, x1 + 80)
+        parts.append(clip_box(leg_l, x0, y0, x1, y_top))
+        parts.append(clip_box(leg_r, x0, y0, x1, y_top))
+        in_gap = max(0.0, (ax1 - w_r) - (ax0 + w_l))
+        in_e = min(ext_in * 0.78, in_gap * 0.38)
+        # Authentic Didot unbracketed hairline foot serifs on diagonal legs (ZERO stray bracket spikes!)
+        parts.append(roman_serif(ax0, ax0 + w_l, y0, sh, ext * 0.65, in_e, side="bot", bracket_h=0.0))
+        parts.append(roman_serif(ax1 - w_r, ax1, y0, sh, in_e, ext * 0.65, side="bot", bracket_h=0.0))
+        bar_y0 = y0 + 0.28 * H
+        t_bar = (bar_y0 + 0.5 * hw - y0) / H_a
+        bx_l = ax0 + t_bar * dx_leg + w_l * 0.35
+        bx_r = ax1 - t_bar * dx_leg - w_r * 0.35
+        parts.append(rect_path(bx_l, bar_y0, bx_r, bar_y0 + hw * 0.96))
+
+    elif ch == "B":
+        # High-contrast Didone B (Image 2 BROWN!): thick straight stem + zero-seam high-contrast bowls + hairline serifs!
+        sx = x0 + ext * 0.68
+        x_join = sx + 0.50 * vw
+        mid_y = y0 + 0.53 * H
+        hw_m = hw * 0.96
+        u_y0, l_y1 = mid_y - 0.50 * hw_m, mid_y + 0.50 * hw_m
+        ux1 = x1 - 0.06 * W
+        uh, lh = y1 - u_y0, l_y1 - y0
+        parts.append(rect_path(sx, y0, sx + vw, y1))
+        parts.append(roman_serif(sx, sx + vw, y1, sh, ext * 0.68, 0.0, side="top", bracket_h=bh_br))
+        parts.append(roman_serif(sx, sx + vw, y0, sh, ext * 0.68, 0.0, side="bot", bracket_h=bh_br))
+        parts.append(roman_bowl_attached(x_join, u_y0, ux1, y1, vw * 0.94, hw_m, hw * 1.02, min((ux1 - sx) * 0.56, uh * 0.49), uh * 0.49, uh * 0.49, exp=2.08))
+        parts.append(roman_bowl_attached(x_join, y0, x1, l_y1, vw * 1.02, hw * 1.04, hw_m, min((x1 - sx) * 0.56, lh * 0.49), lh * 0.49, lh * 0.49, exp=2.08))
+
+    elif ch == "C":
+        cy0, cy1 = y0 - ovs_r, y1 + ovs_r
+        cH = cy1 - cy0
+        rx, ry = min(W * 0.47, cH * 0.45), min(cH * 0.45, W * 0.48)
+        ring = roman_ring(x0, cy0, x1, cy1, vw * 1.04, vw * 0.86, hw * 1.05, hw * 1.05, rx, rx, ry, ry, exp=2.08)
+        cut_top = cy1 - max(hw * 1.40, min(ry * 0.80, cH * 0.30))
+        cut_bot = cy0 + max(hw * 1.30, min(ry * 0.78, cH * 0.28))
+        if cut_top <= cut_bot + 10.0:
+            cut_top, cut_bot = MY + 0.14 * cH, MY - 0.14 * cH
+        ring = diff_path(ring, rect_path(MX + 0.04 * W, cut_bot, x1 + 40.0, cut_top))
+        parts.append(ring)
+        # Classical Didone vertical beak on upper-right C terminal!
+        bk_t = _poly_path([
+            (x1, cy1 - ry * 0.14), (x1, cut_top - hw * 0.12),
+            (x1 - max(hw * 1.05, vw * 0.36), cut_top - hw * 0.12),
+            (x1 - vw * 0.78, cy1 - ry * 0.14),
+        ])
+        parts.append(clip_box(bk_t, x0, cut_top - hw * 0.14, x1, cy1))
+
+    elif ch == "D":
+        # High-contrast Didone D (Image 2 DOG!): thick left stem + hairline top/bottom sweeping into thick right arch!
+        sx = x0 + ext * 0.68
+        x_join = sx + 0.50 * vw
+        rx_r, ry = min((x1 - sx) * 0.60, H * 0.47), min(H * 0.46, (x1 - sx) * 0.56)
+        parts.append(rect_path(sx, y0, sx + vw, y1))
+        parts.append(roman_serif(sx, sx + vw, y1, sh, ext * 0.68, 0.0, side="top", bracket_h=bh_br))
+        parts.append(roman_serif(sx, sx + vw, y0, sh, ext * 0.68, 0.0, side="bot", bracket_h=bh_br))
+        parts.append(roman_bowl_attached(x_join, y0, x1, y1, vw * 1.04, hw * 1.04, hw * 1.04, rx_r, ry, ry, exp=2.08))
+
+    elif ch == "E":
+        # Crisp Didone E (Image 2 THE / OVER!): thick stem + hairline bars + dramatic flared triangular beaks!
+        sx = x0 + ext * 0.68
+        parts.append(rect_path(sx, y0, sx + vw, y1))
+        parts.append(roman_serif(sx, sx + vw, y1, sh, ext * 0.68, 0.0, side="top", bracket_h=bh_br))
+        parts.append(roman_serif(sx, sx + vw, y0, sh, ext * 0.68, 0.0, side="bot", bracket_h=bh_br))
+        parts.append(rect_path(sx, y1 - hw * 1.04, x1, y1))
+        drop_e = min(hw * 2.55, H * 0.18)
+        beak_w = min(vw * 0.92, W * 0.24)
+        parts.append(roman_beak(x1, y1, hw * 1.04, beak_w, drop_e, side="top", align="right"))
+        mid_y = y0 + 0.51 * H
+        mx_r = x1 - 0.13 * W
+        parts.append(rect_path(sx + 0.2 * vw, mid_y - 0.48 * hw, mx_r, mid_y + 0.48 * hw))
+        # Refined symmetric Didone cross-serif on E's middle arm!
+        mh_e = min(hw * 1.12, H * 0.072)
+        parts.append(roman_serif(mx_r - hw * 0.92, mx_r, mid_y + 0.48 * hw + mh_e, hw * 0.92, 0.0, 0.0, side="top", bracket_h=0.0))
+        parts.append(rect_path(mx_r - hw * 0.92, mid_y - 0.48 * hw - mh_e, mx_r, mid_y + 0.48 * hw + mh_e))
+        parts.append(rect_path(sx, y0, x1, y0 + hw * 1.04))
+        parts.append(roman_beak(x1, y0, hw * 1.04, beak_w, drop_e * 1.08, side="bot", align="right"))
+
+    elif ch == "F":
+        sx = x0 + ext * 0.72
+        parts.append(rect_path(sx, y0, sx + vw, y1))
+        parts.append(roman_serif(sx, sx + vw, y1, sh, ext * 0.72, 0.0, side="top", bracket_h=bh_br))
+        parts.append(roman_serif(sx, sx + vw, y0, sh, ext * 0.72, min(ext_in * 1.05, W * 0.16), side="bot", bracket_h=bh_br))
+        parts.append(rect_path(sx, y1 - hw * 1.04, x1, y1))
+        drop_f = min(hw * 2.65, H * 0.19)
+        beak_w = min(vw * 0.92, W * 0.24)
+        parts.append(roman_beak(x1, y1, hw * 1.04, beak_w, drop_f, side="top", align="right"))
+        mid_y = y0 + 0.50 * H
+        mx_r = x1 - 0.14 * W
+        parts.append(rect_path(sx + 0.2 * vw, mid_y - 0.48 * hw, mx_r, mid_y + 0.48 * hw))
+        mh_f = min(hw * 1.12, H * 0.072)
+        parts.append(rect_path(mx_r - hw * 0.92, mid_y - 0.48 * hw - mh_f, mx_r, mid_y + 0.48 * hw + mh_f))
+
+    elif ch == "G":
+        # Luxury Didone G (Image 2 DOG!): dramatic thin-to-thick bowl + crisp hairline top spur & horizontal crossbar!
+        gy0, gy1 = y0 - ovs_r, y1 + ovs_r
+        gH = gy1 - gy0
+        rx, ry = min(W * 0.47, gH * 0.45), min(gH * 0.45, W * 0.48)
+        ring = roman_ring(x0, gy0, x1, gy1, vw * 1.04, vw * 0.94, hw * 1.06, hw * 1.05, rx, rx, ry, ry, exp=2.08)
+        mid_y = gy0 + 0.46 * gH
+        cut_top = gy1 - max(hw * 1.40, min(ry * 0.78, gH * 0.29))
+        cut_bot = mid_y + 0.50 * hw
+        if cut_top > cut_bot + 4.0:
+            ring = diff_path(ring, rect_path(MX + 0.04 * W, cut_bot, x1 + 40.0, cut_top))
+        else:
+            ring = diff_path(ring, rect_path(MX + 0.04 * W, mid_y + 0.25 * hw, x1 + 40.0, gy1 - hw * 1.15))
+        parts.append(ring)
+        # Upper Didone vertical beak
+        bk_t = _poly_path([
+            (x1, gy1 - ry * 0.14), (x1, cut_top - hw * 0.10),
+            (x1 - max(hw * 1.05, vw * 0.36), cut_top - hw * 0.10),
+            (x1 - vw * 0.78, gy1 - ry * 0.14),
+        ])
+        parts.append(clip_box(bk_t, x0, cut_top - hw * 0.12, x1, gy1))
+        # Flush Roman horizontal crossbar with crisp bilateral serif cap!
+        parts.append(roman_serif(x1 - vw * 0.94, x1, mid_y + 0.50 * hw, sh, min(W * 0.34, ext * 1.5), min(ext * 0.30, W * 0.05), side="top", bracket_h=bh_br * 0.75))
+
+    elif ch == "H":
+        # Classic Didone H (Image 2 THE!): twin proud thick verticals + razor-crisp hairline crossbar + bracketed serifs!
+        sx_l = x0 + ext * 0.68
+        sx_r = x1 - ext * 0.68 - vw
+        in_e = min(ext_in * 0.90, max(0.0, (sx_r - (sx_l + vw)) * 0.32))
+        parts.append(rect_path(sx_l, y0, sx_l + vw, y1))
+        parts.append(rect_path(sx_r, y0, sx_r + vw, y1))
+        parts.append(roman_serif(sx_l, sx_l + vw, y1, sh, ext * 0.68, in_e, side="top", bracket_h=bh_br))
+        parts.append(roman_serif(sx_l, sx_l + vw, y0, sh, ext * 0.68, in_e, side="bot", bracket_h=bh_br))
+        parts.append(roman_serif(sx_r, sx_r + vw, y1, sh, in_e, ext * 0.68, side="top", bracket_h=bh_br))
+        parts.append(roman_serif(sx_r, sx_r + vw, y0, sh, in_e, ext * 0.68, side="bot", bracket_h=bh_br))
+        mid_y = y0 + 0.515 * H
+        parts.append(rect_path(sx_l + 0.2 * vw, mid_y - 0.50 * hw, sx_r + 0.8 * vw, mid_y + 0.50 * hw))
+
+    elif ch == "I":
+        cap_w = min(W, max(W * 0.76, vw * 2.55))
+        e_i = max(0.0, 0.5 * (cap_w - vw))
+        parts.append(rect_path(MX - 0.5 * vw, y0, MX + 0.5 * vw, y1))
+        parts.append(roman_serif(MX - 0.5 * vw, MX + 0.5 * vw, y1, sh, e_i, e_i, side="top", bracket_h=bh_br))
+        parts.append(roman_serif(MX - 0.5 * vw, MX + 0.5 * vw, y0, sh, e_i, e_i, side="bot", bracket_h=bh_br))
+
+    elif ch == "J":
+        # SIGNATURE IMAGE-2 J (JUMPS!!): proud thick stem sweeping into hairline bottom arch + LUSH TEARDROP BALL!!
+        jy0 = y0 - ovs_r
+        jH = y1 - jy0
+        sx = x1 - ext * 0.70 - vw
+        jx_c = sx + 0.50 * vw
+        parts.append(roman_serif(sx, sx + vw, y1, sh, min(ext * 0.95, W * 0.20), ext * 0.70, side="top", bracket_h=bh_br))
+        ball_r = max(hw * 1.18, min(vw * 0.56, W * 0.145, jH * 0.085))
+        ball_cx = x0 + ball_r * 1.08
+        ball_cy = jy0 + ball_r * 1.38
+        pts_j = (
+            [(jx_c, y1 - 0.4 * sh)]
+            + sample_cubic(
+                (jx_c, jy0 + 0.30 * jH),
+                (jx_c, jy0 + 0.02 * jH),
+                (ball_cx + 0.16 * W, jy0 + 0.01 * jH),
+                (ball_cx, ball_cy),
+                20,
+            )
+        )
+        n_j = len(pts_j)
+        scales_j = [1.0 - 0.16 * ((i / (n_j - 1)) ** 2.2) for i in range(n_j)]
+        parts.append(smooth_ribbon(pts_j, hw * 1.08, vw * 1.00, width_scales=scales_j, cap_start="horizontal", cap_end="flat"))
+        parts.append(_circle_poly(ball_cx, ball_cy, ball_r, steps=24))
+
+    elif ch == "K":
+        # Classical Didone K (Image 2 QUICK!): THICK left stem, THIN upper-right arm, THICK lower-right leg!
+        sx = x0 + ext * 0.68
+        rx_end = x1 - ext * 0.58
+        parts.append(rect_path(sx, y0, sx + vw, y1))
+        parts.append(roman_serif(sx, sx + vw, y1, sh, ext * 0.68, min(ext_in * 0.85, W * 0.12), side="top", bracket_h=bh_br))
+        parts.append(roman_serif(sx, sx + vw, y0, sh, ext * 0.68, min(ext_in * 0.95, W * 0.14), side="bot", bracket_h=bh_br))
+        ky_meet = y0 + 0.40 * H
+        u_h = max(thin_d, horiz_slice_w(rx_end - (sx + vw), y1 - ky_meet, thin_d * 0.96, W * 0.22))
+        upper_arm = _poly_path([
+            (rx_end - u_h, y1), (rx_end, y1),
+            (sx + vw + 0.10 * u_h, ky_meet - 0.45 * hw),
+            (sx + vw * 0.50, ky_meet - 0.45 * hw),
+            (sx + vw * 0.50, ky_meet + 0.50 * hw),
+        ])
+        parts.append(clip_box(upper_arm, x0, y0, x1, y1))
+        t_j = 0.26
+        jx = (sx + vw * 0.88) + t_j * (rx_end - 0.5 * u_h - (sx + vw * 0.88))
+        jy = ky_meet + t_j * (y1 - ky_meet)
+        l_h = max(vw * 0.92, horiz_slice_w(rx_end - jx, jy - y0, vw * 0.98, W * 0.36))
+        lower_leg = _poly_path([(jx - 0.24 * l_h, jy + 0.08 * H), (jx + 0.52 * l_h, jy + 0.03 * H), (rx_end, y0), (rx_end - l_h, y0)])
+        ax0, ay0 = sx + vw * 0.50, ky_meet + 0.50 * hw
+        ax1, ay1 = rx_end - u_h, y1
+        halfplane = _poly_path([(x0 - 50, y0 - 50), (x1 + 50, y0 - 50), (x1 + 50, y1 + 50), (ax1, ay1), (ax0, ay0), (x0 - 50, ay0)])
+        leg_c = skia.Op(lower_leg, halfplane, skia.PathOp.kIntersect_PathOp)
+        parts.append(clip_box(leg_c if leg_c is not None else lower_leg, x0, y0, x1, y1))
+        parts.append(roman_serif(rx_end - u_h, rx_end, y1, sh, min(ext_in * 0.72, W * 0.11), ext * 0.58, side="top", bracket_h=0.0))
+        parts.append(roman_serif(rx_end - l_h, rx_end, y0, sh, min(ext_in * 0.60, W * 0.09), ext * 0.58, side="bot", bracket_h=0.0))
+
+    elif ch == "L":
+        sx = x0 + ext * 0.68
+        parts.append(rect_path(sx, y0, sx + vw, y1))
+        parts.append(roman_serif(sx, sx + vw, y1, sh, ext * 0.68, min(ext_in * 1.05, W * 0.15), side="top", bracket_h=bh_br))
+        parts.append(roman_serif(sx, sx + vw, y0, sh, ext * 0.68, 0.0, side="bot", bracket_h=bh_br))
+        parts.append(rect_path(sx, y0, x1, y0 + hw * 1.06))
+        drop_l = min(hw * 2.95, H * 0.22)
+        beak_w = min(vw * 0.96, W * 0.25)
+        parts.append(roman_beak(x1, y0, hw * 1.06, beak_w, drop_l, side="bot", align="right"))
+
+    elif ch == "M":
+        # Classical Roman M (Image 2 JUMPS!): THIN left stem, THICK left diag, THIN right diag, THICK right stem!
+        vw_r = min(vw * 0.96, W * 0.24)
+        vw_l = max(thin_d * 1.06, vw_r * 0.38)
+        e_m = min(ext * 0.62, W * 0.085)
+        sx_l = x0 + e_m
+        sx_r = x1 - e_m - vw_r
+        parts.append(rect_path(sx_l, y0, sx_l + vw_l, y1))
+        parts.append(rect_path(sx_r, y0, sx_r + vw_r, y1))
+        in_m = min(ext_in * 0.68, W * 0.085)
+        parts.append(roman_serif(sx_l, sx_l + vw_l, y1, sh, e_m, 0.0, side="top", bracket_h=bh_br * 0.85))
+        parts.append(roman_serif(sx_l, sx_l + vw_l, y0, sh, e_m, in_m, side="bot", bracket_h=bh_br * 0.90))
+        parts.append(roman_serif(sx_r, sx_r + vw_r, y1, sh, 0.0, e_m, side="top", bracket_h=bh_br * 0.85))
+        parts.append(roman_serif(sx_r, sx_r + vw_r, y0, sh, in_m, e_m, side="bot", bracket_h=bh_br * 0.90))
+        vy = y0 + 0.14 * H
+        apex_w = min(vw_r * 0.62, W * 0.14)
+        dx_m = (MX - 0.5 * apex_w) - sx_l
+        dl_w = max(vw_r * 0.86, horiz_slice_w(dx_m, y1 - vy, vw_r * 0.90, W * 0.27))
+        dr_w = max(thin_d, horiz_slice_w(dx_m, y1 - vy, thin_d * 0.94, W * 0.18))
+        dl_p = _poly_path([(sx_l, y1), (sx_l + dl_w, y1), (MX - 0.5 * apex_w + dl_w * 0.86, vy), (MX - 0.5 * apex_w, vy)])
+        dr_p = _poly_path([(sx_r + vw_r - dr_w, y1), (sx_r + vw_r, y1), (MX + 0.5 * apex_w, vy), (MX + 0.5 * apex_w - dr_w * 0.90, vy)])
+        dl_p = clip_left_of(dl_p, (sx_r + vw_r, y1), (MX + 0.5 * apex_w, vy), vy - 20, y1 + 20, x0 - 80)
+        dr_p = clip_right_of(dr_p, (sx_l, y1), (MX - 0.5 * apex_w, vy), vy - 20, y1 + 20, x1 + 80)
+        parts.append(clip_box(dl_p, sx_l, vy, sx_r + vw_r, y1))
+        parts.append(clip_box(dr_p, sx_l, vy, sx_r + vw_r, y1))
+
+    elif ch == "N":
+        # Classical Roman N (Image 2 BROWN!): THIN left & right vertical stems + THICK center diagonal!
+        vw_s = max(thin_d * 1.08, vw * 0.38)
+        e_n = min(ext * 0.65, W * 0.095)
+        sx_l = x0 + e_n
+        sx_r = x1 - e_n - vw_s
+        in_n = min(ext_in * 0.80, max(0.0, (sx_r - (sx_l + vw_s)) * 0.32))
+        parts.append(rect_path(sx_l, y0, sx_l + vw_s, y1))
+        parts.append(rect_path(sx_r, y0, sx_r + vw_s, y1))
+        parts.append(roman_serif(sx_l, sx_l + vw_s, y1, sh, e_n, 0.0, side="top", bracket_h=bh_br * 0.85))
+        parts.append(roman_serif(sx_l, sx_l + vw_s, y0, sh, e_n, in_n, side="bot", bracket_h=bh_br * 0.95))
+        parts.append(roman_serif(sx_r, sx_r + vw_s, y1, sh, in_n, e_n, side="top", bracket_h=bh_br * 0.95))
+        dn_h = max(vw * 0.94, horiz_slice_w(sx_r - sx_l, H, vw * 0.96, W * 0.36))
+        parts.append(clip_box(_poly_path([(sx_l, y1), (sx_l + dn_h, y1), (sx_r + vw_s, y0), (sx_r + vw_s - dn_h, y0)]), sx_l, y0, sx_r + vw_s, y1))
+
+    elif ch == "O":
+        # Pure Didone High-Contrast O (Image 2 BROWN / FOX / DOG!)
+        oy0, oy1 = y0 - ovs_r, y1 + ovs_r
+        oH = oy1 - oy0
+        rx, ry = min(W * 0.48, oH * 0.47), min(oH * 0.47, W * 0.48)
+        parts.append(roman_ring(x0, oy0, x1, oy1, vw * 1.04, vw * 1.04, hw * 1.06, hw * 1.06, rx, rx, ry, ry, exp=2.04))
+
+    elif ch == "P":
+        sx = x0 + ext * 0.68
+        x_join = sx + 0.50 * vw
+        py0 = y0 + 0.39 * H
+        bh_p = y1 - py0
+        parts.append(rect_path(sx, y0, sx + vw, y1))
+        parts.append(roman_serif(sx, sx + vw, y1, sh, ext * 0.68, 0.0, side="top", bracket_h=bh_br))
+        parts.append(roman_serif(sx, sx + vw, y0, sh, ext * 0.68, min(ext_in * 1.05, W * 0.15), side="bot", bracket_h=bh_br))
+        parts.append(roman_bowl_attached(x_join, py0, x1, y1, vw * 1.00, hw * 1.02, hw * 1.04, min((x1 - sx) * 0.56, bh_p * 0.49), bh_p * 0.49, bh_p * 0.49, exp=2.08))
+
+    elif ch == "Q":
+        # Image-2 QUICK Q: tall dramatic Didone oval + sinuous sweeping calligraphic tail!
+        parts.append(draw_letter("O", (x0, y0, x1, y1), weight_boost=weight_boost))
+        pts_q = sample_cubic(
+            (MX - 0.02 * W, y0 + 0.14 * H),
+            (MX + 0.10 * W, y0 - 0.07 * H),
+            (MX + 0.24 * W, y0 - 0.10 * H),
+            (min(x1 - 0.04 * W, MX + 0.40 * W), y0 - 0.05 * H),
+            18,
+        )
+        n_q = len(pts_q)
+        scales_q = [0.60 + 0.55 * math.sin(math.pi * i / (n_q - 1)) for i in range(n_q)]
+        parts.append(smooth_ribbon(pts_q, hw * 1.35, vw * 0.82, width_scales=scales_q, cap_start="flat", cap_end="point"))
+
+    elif ch == "R":
+        sx = x0 + ext * 0.68
+        x_join = sx + 0.50 * vw
+        py0 = y0 + 0.43 * H
+        bh_r = y1 - py0
+        parts.append(rect_path(sx, y0, sx + vw, y1))
+        parts.append(roman_serif(sx, sx + vw, y1, sh, ext * 0.68, 0.0, side="top", bracket_h=bh_br))
+        parts.append(roman_serif(sx, sx + vw, y0, sh, ext * 0.68, min(ext_in * 0.92, W * 0.12), side="bot", bracket_h=bh_br))
+        parts.append(roman_bowl_attached(x_join, py0, x1 - 0.04 * W, y1, vw * 0.96, hw * 1.02, hw * 1.04, min((x1 - sx) * 0.55, bh_r * 0.49), bh_r * 0.49, bh_r * 0.49, exp=2.08))
+        # Sweeping Didone curved R leg with crisp bottom-right hairline serif!
+        leg_x0 = sx + 0.48 * (x1 - sx)
+        leg_x1 = x1 - 0.50 * vw - ext * 0.42
+        leg_top = py0 + 0.50 * hw
+        pts_r = sample_cubic(
+            (leg_x0, leg_top),
+            (min(leg_x1, leg_x0 + 0.25 * W), leg_top - 0.03 * H),
+            (leg_x1, y0 + 0.26 * H),
+            (leg_x1, y0),
+            16,
+        )
+        parts.append(clip_box(smooth_ribbon(pts_r, hw * 1.05, vw * 0.96, cap_start="flat", cap_end="horizontal"), x0, y0, x1 + 30.0, py0 + hw))
+        parts.append(roman_serif(leg_x1 - 0.48 * vw, leg_x1 + 0.48 * vw, y0, sh, min(ext_in * 0.40, W * 0.06), ext * 0.48, side="bot", bracket_h=bh_br * 0.85))
+
+    elif ch == "S":
+        sy0, sy1 = y0 - ovs_r, y1 + ovs_r
+        parts.append(draw_didone_S(x0, sy0, x1, sy1, vw, hw))
+
+    elif ch == "T":
+        # Iconic Image-2 THE T: razor-crisp hairline top bar + twin dramatic downward flared Roman beaks + thick stem + bilateral foot!
+        parts.append(rect_path(x0, y1 - hw * 1.06, x1, y1))
+        drop_t = min(hw * 2.90, H * 0.22)
+        beak_w = min(vw * 0.94, W * 0.21)
+        parts.append(roman_beak(x0, y1, hw * 1.06, beak_w, drop_t, side="top", align="left"))
+        parts.append(roman_beak(x1, y1, hw * 1.06, beak_w, drop_t, side="top", align="right"))
+        parts.append(rect_path(MX - 0.50 * vw, y0, MX + 0.50 * vw, y1 - 0.2 * hw))
+        e_t = min(ext * 1.25, W * 0.22)
+        parts.append(roman_serif(MX - 0.50 * vw, MX + 0.50 * vw, y0, sh, e_t, e_t, side="bot", bracket_h=bh_br * 1.05))
+
+    elif ch == "U":
+        # Classical Didone U: THICK left stem sweeping into hairline bottom arch rising into THIN right stem (Image 2 QUICK/JUMPS!)
+        uy0 = y0 - ovs_r
+        uH = y1 - uy0
+        e_u = min(ext * 0.65, W * 0.10)
+        ux0, ux1 = x0 + e_u, x1 - e_u
+        uW = max(vw * 2.2, ux1 - ux0)
+        vw_r = max(thin_d * 1.15, vw * 0.42)
+        rx, ry = min(uW * 0.48, uH * 0.45), min(uH * 0.44, uW * 0.48)
+        outer = super_rect_4c(ux0, uy0, ux1, y1, 0.0, 0.0, (rx, ry), (rx, ry), exp=2.08)
+        ix0, iy0, ix1 = ux0 + vw, uy0 + hw * 1.06, ux1 - vw_r
+        if ix1 > ix0 + 1.5:
+            inner = super_rect_4c(ix0, iy0, ix1, y1 + 30.0, 0.0, 0.0, (max(0.0, rx - vw * 0.72), max(0.0, ry - hw * 0.86)), (max(0.0, rx - vw_r * 0.72), max(0.0, ry - hw * 0.86)), exp=1.96)
+            parts.append(diff_path(outer, inner))
+        else:
+            parts.append(outer)
+        in_u = min(ext_in * 0.78, max(0.0, (ix1 - ix0) * 0.30))
+        parts.append(roman_serif(ux0, ux0 + vw, y1, sh, e_u, in_u, side="top", bracket_h=bh_br))
+        parts.append(roman_serif(ux1 - vw_r, ux1, y1, sh, in_u, e_u, side="top", bracket_h=bh_br * 0.90))
+
+    elif ch == "V":
+        # Classical Roman V (Image 2 OVER!): THICK left downstroke, THIN right upstroke, razor-sharp apex & bilateral top serifs!
+        y_bot = y0 - ovs_p
+        H_v = y1 - y_bot
+        vx0, vx1 = x0 + ext * 0.65, x1 - ext * 0.65
+        vW = max(vw * 2.2, vx1 - vx0)
+        apex_w = min(vw * 0.70, vW * 0.18)
+        dx_leg = (MX - 0.5 * apex_w) - vx0
+        w_l = max(vw * 0.92, horiz_slice_w(dx_leg, H_v, vw * 0.98, vW * 0.36))
+        w_r = max(thin_d, horiz_slice_w(dx_leg, H_v, thin_d * 0.96, vW * 0.22))
+        vl = _poly_path([(vx0, y1), (vx0 + w_l, y1), (MX - 0.5 * apex_w + w_l * 0.88, y_bot), (MX - 0.5 * apex_w, y_bot)])
+        vr = _poly_path([(vx1 - w_r, y1), (vx1, y1), (MX + 0.5 * apex_w, y_bot), (MX + 0.5 * apex_w - w_r * 0.90, y_bot)])
+        vl = clip_left_of(vl, (vx1, y1), (MX + 0.5 * apex_w, y_bot), y_bot - 20, y1 + 20, x0 - 80)
+        vr = clip_right_of(vr, (vx0, y1), (MX - 0.5 * apex_w, y_bot), y_bot - 20, y1 + 20, x1 + 80)
+        parts.append(clip_box(vl, x0, y_bot, x1, y1))
+        parts.append(clip_box(vr, x0, y_bot, x1, y1))
+        in_gap = max(0.0, (vx1 - w_r) - (vx0 + w_l))
+        in_e = min(ext_in * 0.78, in_gap * 0.36)
+        parts.append(roman_serif(vx0, vx0 + w_l, y1, sh, ext * 0.65, in_e, side="top", bracket_h=0.0))
+        parts.append(roman_serif(vx1 - w_r, vx1, y1, sh, in_e, ext * 0.65, side="top", bracket_h=0.0))
+
+    elif ch == "W":
+        # Classical Roman W (Image 2 BROWN!): THICK - thin - THICK - thin alternation!
+        y_bot = y0 - ovs_p
+        H_w = y1 - y_bot
+        e_w = min(ext * 0.55, W * 0.08)
+        wx0, wx1 = x0 + e_w, x1 - e_w
+        wW = max(vw * 3.0, wx1 - wx0)
+        apex_w = min(vw * 0.62, wW * 0.13)
+        xa, xb = wx0 + 0.26 * wW, wx0 + 0.74 * wW
+        ym = y_bot + 0.84 * H_w
+        w_dn1 = max(vw * 0.84, horiz_slice_w((xa - 0.5 * apex_w) - wx0, H_w, vw * 0.90, wW * 0.25))
+        w_up1 = max(thin_d, horiz_slice_w((MX - 0.5 * apex_w) - (xa - 0.5 * apex_w), ym - y_bot, thin_d * 0.92, wW * 0.16))
+        w_dn2 = max(vw * 0.80, horiz_slice_w((MX - 0.5 * apex_w) - (xa - 0.5 * apex_w), ym - y_bot, vw * 0.86, wW * 0.23))
+        s1 = _poly_path([(wx0, y1), (wx0 + w_dn1, y1), (xa - 0.5 * apex_w + w_dn1 * 0.88, y_bot), (xa - 0.5 * apex_w, y_bot)])
+        s2 = _poly_path([(MX - 0.5 * apex_w, ym), (MX - 0.5 * apex_w + w_up1 * 0.90, ym), (xa + 0.5 * apex_w, y_bot), (xa + 0.5 * apex_w - w_up1 * 0.90, y_bot)])
+        s3 = _poly_path([(MX + 0.5 * apex_w - w_dn2 * 0.88, ym), (MX + 0.5 * apex_w, ym), (xb - 0.5 * apex_w + w_dn2 * 0.88, y_bot), (xb - 0.5 * apex_w, y_bot)])
+        s4 = _poly_path([(wx1 - w_up1, y1), (wx1, y1), (xb + 0.5 * apex_w, y_bot), (xb + 0.5 * apex_w - w_up1 * 0.90, y_bot)])
+        s1 = clip_left_of(s1, (MX + 0.5 * apex_w, ym), (xa + 0.5 * apex_w, y_bot), y_bot - 20, y1 + 20, x0 - 80)
+        s2 = clip_right_of(s2, (wx0, y1), (xa - 0.5 * apex_w, y_bot), y_bot - 20, y1 + 20, x1 + 80)
+        s2 = clip_left_of(s2, (MX + 0.5 * apex_w, ym), (xb + 0.5 * apex_w, y_bot), y_bot - 20, y1 + 20, x0 - 80)
+        s3 = clip_left_of(s3, (wx1, y1), (xb + 0.5 * apex_w, y_bot), y_bot - 20, y1 + 20, x0 - 80)
+        s3 = clip_right_of(s3, (MX - 0.5 * apex_w, ym), (xa - 0.5 * apex_w, y_bot), y_bot - 20, y1 + 20, x1 + 80)
+        s4 = clip_right_of(s4, (MX - 0.5 * apex_w, ym), (xb - 0.5 * apex_w, y_bot), y_bot - 20, y1 + 20, x1 + 80)
+        for s in (s1, s2, s3, s4):
+            parts.append(clip_box(s, x0, y_bot, x1, y1))
+        parts.append(roman_serif(wx0, wx0 + w_dn1, y1, sh, e_w, min(e_w * 0.80, wW * 0.08), side="top", bracket_h=0.0))
+        parts.append(roman_serif(wx1 - w_up1, wx1, y1, sh, min(e_w * 0.80, wW * 0.08), e_w, side="top", bracket_h=0.0))
+
+    elif ch == "X":
+        # Classical Roman X (Image 2 FOX!): THICK main diagonal + THIN cross diagonal + 4 crisp hairline serifs!
+        xx0, xx1 = x0 + ext * 0.62, x1 - ext * 0.62
+        xW = max(vw * 2.2, xx1 - xx0)
+        xh_thick = max(vw * 0.92, horiz_slice_w(xW * 0.78, H, vw * 0.98, xW * 0.36))
+        xh_thin  = max(thin_d, horiz_slice_w(xW * 0.78, H, thin_d * 0.98, xW * 0.22))
+        parts.append(clip_box(_poly_path([(xx0, y1), (xx0 + xh_thick, y1), (xx1, y0), (xx1 - xh_thick, y0)]), x0, y0, x1, y1))
+        parts.append(clip_box(_poly_path([(xx1 - xh_thin, y1), (xx1, y1), (xx0 + xh_thin, y0), (xx0, y0)]), x0, y0, x1, y1))
+        in_x = min(ext_in * 0.68, max(0.0, (xx1 - xh_thick - (xx0 + xh_thin)) * 0.32))
+        parts.append(roman_serif(xx0, xx0 + xh_thick, y1, sh, ext * 0.62, in_x, side="top", bracket_h=0.0))
+        parts.append(roman_serif(xx1 - xh_thin, xx1, y1, sh, in_x, ext * 0.62, side="top", bracket_h=0.0))
+        parts.append(roman_serif(xx0, xx0 + xh_thin, y0, sh, ext * 0.62, in_x, side="bot", bracket_h=0.0))
+        parts.append(roman_serif(xx1 - xh_thick, xx1, y0, sh, in_x, ext * 0.62, side="bot", bracket_h=0.0))
+
+    elif ch == "Y":
+        # Classical Roman Y (Image 2 LAZY!): THICK left arm, THIN right arm, THICK vertical stem + crisp bilateral foot!
+        jy = y0 + 0.43 * H
+        yx0, yx1 = x0 + ext * 0.62, x1 - ext * 0.62
+        yW = max(vw * 2.2, yx1 - yx0)
+        stem_w = vw
+        wl = max(stem_w * 0.60, horiz_slice_w((MX - 0.5 * stem_w) - yx0, y1 - jy, vw * 0.96, yW * 0.36))
+        wr = max(thin_d, horiz_slice_w((MX - 0.5 * stem_w) - yx0, y1 - jy, thin_d * 0.96, yW * 0.22))
+        al = _poly_path([(yx0, y1), (yx0 + wl, y1), (MX - 0.5 * stem_w + wl * 0.92, jy), (MX - 0.5 * stem_w, jy)])
+        ar = _poly_path([(yx1 - wr, y1), (yx1, y1), (MX + 0.5 * stem_w, jy), (MX + 0.5 * stem_w - wr * 0.92, jy)])
+        al = clip_left_of(al, (yx1, y1), (MX + 0.5 * stem_w, jy), jy - 20, y1 + 20, x0 - 80)
+        ar = clip_right_of(ar, (yx0, y1), (MX - 0.5 * stem_w, jy), jy - 20, y1 + 20, x1 + 80)
+        parts.append(clip_box(al, x0, jy, x1, y1))
+        parts.append(clip_box(ar, x0, jy, x1, y1))
+        parts.append(rect_path(MX - 0.5 * stem_w, y0, MX + 0.5 * stem_w, jy + 0.08 * H))
+        in_y = min(ext_in * 0.70, max(0.0, (yx1 - wr - (yx0 + wl)) * 0.32))
+        parts.append(roman_serif(yx0, yx0 + wl, y1, sh, ext * 0.62, in_y, side="top", bracket_h=0.0))
+        parts.append(roman_serif(yx1 - wr, yx1, y1, sh, in_y, ext * 0.62, side="top", bracket_h=0.0))
+        e_yb = min(ext * 1.15, W * 0.22)
+        parts.append(roman_serif(MX - 0.5 * stem_w, MX + 0.5 * stem_w, y0, sh, e_yb, e_yb, side="bot", bracket_h=bh_br))
+
+    elif ch == "Z":
+        # Classical Roman Z (Image 2 LAZY!): hairline top & bottom bars with dramatic flared Roman beaks + THICK diagonal!
+        zh = max(vw * 0.92, horiz_slice_w(W * 0.82, H, vw * 0.98, W * 0.36))
+        diag = _poly_path([(x1 - zh, y1), (x1, y1), (x0 + zh, y0), (x0, y0)])
+        parts.append(rect_path(x0, y1 - hw * 1.06, x1, y1))
+        parts.append(rect_path(x0, y0, x1, y0 + hw * 1.06))
+        drop_z = min(hw * 2.85, H * 0.22)
+        beak_w = min(vw * 0.94, W * 0.24)
+        parts.append(roman_beak(x0, y1, hw * 1.06, beak_w, drop_z, side="top", align="left"))
+        parts.append(roman_beak(x1, y0, hw * 1.06, beak_w, drop_z * 1.08, side="bot", align="right"))
+        parts.append(clip_box(diag, x0, y0, x1, y1))
+
+    return union_paths(parts)
+
+
+# ---------------------------------------------------------------------------
+# 7 High-Contrast Didone Enclosures (C, F, G, L, H, M, O — Image 2 FOX/OVER/LAZY!)
+# ---------------------------------------------------------------------------
+
+def draw_enclosure(ch: str, frame: tuple[float, float, float, float] = (80, -52, 920, 788), weight_boost: float = 1.0) -> skia.Path:
+    ch = ch.upper()
+    x0, y0, x1, y1 = frame
+    hw, vw = calc_roman_weights(x0, y0, x1, y1, role="enclosure")
+    hw = min(hw * (0.75 + 0.25 * weight_boost), 42.0)
+    vw = min(vw * weight_boost, 98.0)
+    W, H = x1 - x0, y1 - y0
+    MX = 0.5 * (x0 + x1)
+    sh = hw * 0.94
+    bh_br = sh * 1.35
+    ext_e = min(vw * 0.58, W * 0.065)
+    parts: list[skia.Path] = []
+
+    if ch == "C":
+        rx, ry = min(W * 0.24, H * 0.26), min(H * 0.25, W * 0.26)
+        ring = roman_ring(x0, y0, x1, y1, vw * 1.04, vw, hw * 1.08, hw * 1.06, rx, 0.0, ry, ry, exp=2.22)
+        ring = diff_path(ring, rect_path(x1 - vw - 4.0, y0 + hw * 1.08, x1 + 20.0, y1 - hw * 1.06))
+        parts.append(ring)
+        parts.append(roman_beak(x1, y1, hw * 1.06, vw * 0.90, hw * 2.55, side="top", align="right"))
+        parts.append(roman_beak(x1, y0, hw * 1.08, vw * 0.90, hw * 2.55, side="bot", align="right"))
+
+    elif ch == "F":
+        # Iconic Image-2 FOX frame: proud thick left stem + hairline top beam + sharp downward Roman beak!
+        sx = x0 + ext_e * 0.55
+        parts.append(rect_path(sx, y0, sx + vw, y1))
+        parts.append(roman_serif(sx, sx + vw, y1, sh, ext_e * 0.55, 0.0, side="top", bracket_h=bh_br))
+        parts.append(roman_serif(sx, sx + vw, y0, sh, ext_e * 0.55, ext_e * 1.15, side="bot", bracket_h=bh_br))
+        parts.append(rect_path(sx, y1 - hw * 1.08, x1, y1))
+        parts.append(roman_beak(x1, y1, hw * 1.08, vw * 0.92, hw * 2.80, side="top", align="right"))
+        ty = y0 + 0.50 * H
+        parts.append(rect_path(sx + 0.2 * vw, ty - 0.48 * hw, sx + vw + 0.062 * W, ty + 0.48 * hw))
+
+    elif ch == "G":
+        rx, ry = min(W * 0.24, H * 0.26), min(H * 0.25, W * 0.26)
+        ring = roman_ring(x0, y0, x1, y1, vw * 1.04, vw * 0.96, hw * 1.08, hw * 1.06, rx, 0.0, ry, ry, exp=2.22)
+        gy = y0 + 0.38 * H
+        ring = diff_path(ring, rect_path(x1 - vw - 4.0, gy, x1 + 20.0, y1 - hw * 1.06))
+        parts.append(ring)
+        parts.append(roman_beak(x1, y1, hw * 1.06, vw * 0.90, hw * 2.50, side="top", align="right"))
+        parts.append(roman_serif(x1 - vw * 0.96, x1, gy, sh, 0.115 * W, ext_e * 0.25, side="top", bracket_h=bh_br * 0.75))
+
+    elif ch == "L":
+        # Iconic Image-2 LAZY frame: proud thick left stem + hairline bottom beam + dramatic rising Roman beak!
+        sx = x0 + ext_e * 0.55
+        parts.append(rect_path(sx, y0, sx + vw, y1))
+        parts.append(roman_serif(sx, sx + vw, y1, sh, ext_e * 0.55, ext_e * 1.15, side="top", bracket_h=bh_br))
+        parts.append(roman_serif(sx, sx + vw, y0, sh, ext_e * 0.55, 0.0, side="bot", bracket_h=bh_br))
+        parts.append(rect_path(sx, y0, x1, y0 + hw * 1.10))
+        parts.append(roman_beak(x1, y0, hw * 1.10, vw * 0.95, hw * 3.10, side="bot", align="right"))
+
+    elif ch == "H":
+        sx_l, sx_r = x0 + ext_e * 0.55, x1 - ext_e * 0.55 - vw
+        beam_y = y0 + 0.76 * H
+        parts.append(rect_path(sx_l, y0, sx_l + vw, y1))
+        parts.append(rect_path(sx_r, y0, sx_r + vw, y1))
+        parts.append(roman_serif(sx_l, sx_l + vw, y1, sh, ext_e * 0.55, ext_e * 0.85, side="top", bracket_h=bh_br))
+        parts.append(roman_serif(sx_l, sx_l + vw, y0, sh, ext_e * 0.55, ext_e * 0.85, side="bot", bracket_h=bh_br))
+        parts.append(roman_serif(sx_r, sx_r + vw, y1, sh, ext_e * 0.85, ext_e * 0.55, side="top", bracket_h=bh_br))
+        parts.append(roman_serif(sx_r, sx_r + vw, y0, sh, ext_e * 0.85, ext_e * 0.55, side="bot", bracket_h=bh_br))
+        parts.append(rect_path(sx_l + 0.2 * vw, beam_y - 0.52 * hw, sx_r + 0.8 * vw, beam_y + 0.52 * hw))
+
+    elif ch == "M":
+        # Classical Roman M-gate: thin left vertical, thick left-inner diag, thin right-inner diag, thick right vertical!
+        vw_r = vw * 0.98
+        vw_l = max(hw * 1.45, vw_r * 0.42)
+        sx_l, sx_r = x0 + ext_e * 0.55, x1 - ext_e * 0.55 - vw_r
+        vy = y0 + 0.71 * H
+        parts.append(rect_path(sx_l, y0, sx_l + vw_l, y1))
+        parts.append(rect_path(sx_r, y0, sx_r + vw_r, y1))
+        parts.append(roman_serif(sx_l, sx_l + vw_l, y1, sh, ext_e * 0.55, 0.0, side="top", bracket_h=bh_br * 0.85))
+        parts.append(roman_serif(sx_l, sx_l + vw_l, y0, sh, ext_e * 0.55, ext_e * 0.90, side="bot", bracket_h=bh_br))
+        parts.append(roman_serif(sx_r, sx_r + vw_r, y1, sh, 0.0, ext_e * 0.55, side="top", bracket_h=bh_br * 0.85))
+        parts.append(roman_serif(sx_r, sx_r + vw_r, y0, sh, ext_e * 0.90, ext_e * 0.55, side="bot", bracket_h=bh_br))
+        apex_w = min(vw * 0.84, W * 0.13)
+        dl_h = min(W * 0.19, max(vw * 0.96, horiz_slice_w((MX - 0.5 * apex_w) - sx_l, y1 - vy, hw * 1.35, W * 0.19)))
+        dr_h = min(W * 0.13, max(hw * 1.40, horiz_slice_w((MX - 0.5 * apex_w) - sx_l, y1 - vy, hw * 0.95, W * 0.13)))
+        dl_e = _poly_path([(sx_l, y1), (sx_l + dl_h, y1), (MX - 0.5 * apex_w + dl_h * 0.74, vy), (MX - 0.5 * apex_w, vy)])
+        dr_e = _poly_path([(sx_r + vw_r - dr_h, y1), (sx_r + vw_r, y1), (MX + 0.5 * apex_w, vy), (MX + 0.5 * apex_w - dr_h * 0.74, vy)])
+        dl_e = clip_left_of(dl_e, (sx_r + vw_r, y1), (MX + 0.5 * apex_w, vy), vy - 20, y1 + 20, x0 - 80)
+        dr_e = clip_right_of(dr_e, (sx_l, y1), (MX - 0.5 * apex_w, vy), vy - 20, y1 + 20, x1 + 80)
+        parts.append(clip_box(dl_e, sx_l, vy, sx_r + vw_r, y1))
+        parts.append(clip_box(dr_e, sx_l, vy, sx_r + vw_r, y1))
+
+    elif ch == "O":
+        # Iconic Image-2 OVER Didone squircle frame (thick vertical walls + razor hairline top & bottom arches!)
+        rx, ry = min(W * 0.25, H * 0.25), min(H * 0.25, W * 0.25)
+        parts.append(roman_ring(x0, y0, x1, y1, vw * 1.04, vw * 1.04, hw * 1.12, hw * 1.12, rx, rx, ry, ry, exp=2.34))
+
+    return union_paths(parts)
+
+
+# ---------------------------------------------------------------------------
+# High-Contrast Didone Digits 0-9 & Editorial Punctuation
+# ---------------------------------------------------------------------------
+
+def draw_digit(ch: str, box: tuple[float, float, float, float] = (52, -10, 528, 742), weight_boost: float = 1.0) -> skia.Path:
+    x0, y0, x1, y1 = box
+    hw, vw = calc_roman_weights(x0, y0, x1, y1)
+    hw *= (0.75 + 0.25 * weight_boost)
+    vw *= weight_boost
+    W, H = x1 - x0, y1 - y0
+    MX, MY = 0.5 * (x0 + x1), 0.5 * (y0 + y1)
+    ovs = min(14.0, H * 0.018)
+    sh = hw * 0.92
+    bh_br = sh * 1.25
+    ball_r = max(hw * 1.15, vw * 0.48)
+    parts: list[skia.Path] = []
+
+    if ch == "0":
+        return draw_letter("O", box, weight_boost=weight_boost)
+    elif ch == "1":
+        sx = MX + 0.04 * W
+        parts.append(rect_path(sx - 0.5 * vw, y0, sx + 0.5 * vw, y1))
+        parts.append(roman_serif(sx - 0.5 * vw, sx + 0.5 * vw, y0, sh, W * 0.32, W * 0.28, side="bot", bracket_h=bh_br))
+        pts_1 = sample_quad((sx, y1 - 0.35 * hw), (x0 + 0.28 * W, y1 - 0.14 * H), (x0 + 0.10 * W, y1 - 0.20 * H), 10)
+        parts.append(clip_box(smooth_ribbon(pts_1, hw * 1.05, hw * 1.25, cap_start="flat", cap_end="horizontal"), x0, y0, sx + 0.5 * vw, y1))
+    elif ch == "2":
+        L, R = x0 + 0.50 * vw, x1 - 0.50 * vw
+        T = y1 + ovs - 0.50 * hw
+        pts = (
+            sample_cubic((L + 0.05 * W, T - 0.18 * H), (L + 0.14 * W, T + 0.03 * H), (R, T + 0.03 * H), (R, T - 0.24 * H), 16)[:-1]
+            + sample_cubic((R, T - 0.24 * H), (R, MY - 0.02 * H), (L + 0.22 * W, y0 + 0.24 * H), (x0 + 0.32 * vw, y0), 18)
+        )
+        parts.append(clip_box(smooth_ribbon(pts, hw * 1.06, vw * 0.98, cap_start="flat", cap_end="horizontal"), x0, y0, x1 + 30, y1 + ovs + 15))
+        parts.append(_circle_poly(L + 0.06 * W, T - 0.18 * H, ball_r * 0.96, 20))
+        parts.append(rect_path(x0, y0, x1, y0 + hw * 1.15))
+        parts.append(roman_beak(x1, y0, hw * 1.15, vw * 0.88, hw * 2.50, side="bot", align="right"))
+    elif ch == "3":
+        L, R = x0 + 0.50 * vw, x1 - 0.50 * vw
+        B, T = y0 - ovs + 0.50 * hw, y1 + ovs - 0.50 * hw
+        mid_y = y0 + 0.53 * H
+        Ru = R - 0.045 * W
+        pts_u = (
+            sample_cubic((L + 0.08 * W, T - 0.15 * H), (L + 0.14 * W, T + 0.02 * H), (Ru, T + 0.02 * H), (Ru, y0 + 0.75 * H), 16)[:-1]
+            + sample_cubic((Ru, y0 + 0.75 * H), (Ru, mid_y), (MX + 0.06 * W, mid_y), (MX - 0.10 * W, mid_y), 12)
+        )
+        pts_d = (
+            sample_cubic((MX - 0.10 * W, mid_y), (R, mid_y), (R, y0 + 0.28 * H), (R, y0 + 0.25 * H), 14)[:-1]
+            + sample_cubic((R, y0 + 0.25 * H), (R, B - 0.02 * H), (L + 0.12 * W, B - 0.02 * H), (L + 0.05 * W, B + 0.14 * H), 18)
+        )
+        parts.append(smooth_ribbon(pts_u, hw * 1.04, vw * 0.94, cap_start="flat", cap_end="vertical"))
+        parts.append(smooth_ribbon(pts_d, hw * 1.06, vw * 1.02, cap_start="vertical", cap_end="flat"))
+        parts.append(_circle_poly(L + 0.09 * W, T - 0.15 * H, ball_r * 0.88, 18))
+        parts.append(_circle_poly(L + 0.06 * W, B + 0.15 * H, ball_r * 0.96, 20))
+    elif ch == "4":
+        sx = x0 + 0.63 * W
+        jy = y0 + 0.27 * H
+        parts.append(rect_path(sx, y0, sx + vw, y1))
+        parts.append(roman_serif(sx, sx + vw, y0, sh, vw * 0.62, vw * 0.56, side="bot", bracket_h=bh_br))
+        d4_h = max(hw * 1.25, horiz_slice_w(sx - x0, y1 - jy, hw * 1.18, W * 0.22))
+        diag = _poly_path([(sx, y1), (sx + d4_h, y1), (x0 + d4_h, jy), (x0, jy)])
+        parts.append(clip_box(diag, x0, jy, sx + vw, y1))
+        parts.append(rect_path(x0, jy, x1, jy + hw * 1.06))
+    elif ch == "5":
+        x_st = x0 + 0.08 * W
+        mid_top = y0 + 0.58 * H
+        by0 = y0 - ovs
+        bh = mid_top - by0
+        rx, ry = min(W * 0.47, bh * 0.48), bh * 0.46
+        bowl = roman_ring(x0, by0, x1, mid_top, vw * 0.94, vw * 1.02, hw * 1.06, hw * 1.04, rx, rx, ry, ry, exp=2.08)
+        cut_y_top = mid_top - hw * 1.04
+        cut_y_bot = by0 + ry * 0.66
+        bowl = diff_path(bowl, rect_path(x0 - 20.0, cut_y_bot, MX, cut_y_top))
+        if x_st > x0 + 0.5:
+            bowl = diff_path(bowl, rect_path(x0 - 20.0, cut_y_top - 2.0, x_st, mid_top + 20.0))
+        parts.append(rect_path(x_st, y1 - hw * 1.35, x1 - 0.04 * W, y1))
+        parts.append(roman_beak(x1 - 0.04 * W, y1, hw * 1.35, vw * 0.72, hw * 1.95, side="top", align="right"))
+        parts.append(rect_path(x_st, cut_y_top, x_st + hw * 1.35, y1))
+        parts.append(bowl)
+        parts.append(_circle_poly(x0 + 0.52 * vw, cut_y_bot, ball_r * 0.82, 22))
+    elif ch == "6":
+        by0 = y0 - ovs
+        by1 = y0 + 0.60 * H
+        rx, ry = min(W * 0.47, (by1 - by0) * 0.47), (by1 - by0) * 0.46
+        parts.append(roman_ring(x0, by0, x1, by1, vw * 1.00, vw * 0.98, hw * 1.06, hw * 1.04, rx, rx, ry, ry, exp=2.08))
+        L = x0 + 0.50 * vw
+        T = y1 + ovs - 0.50 * hw
+        pts = sample_cubic((L, by0 + ry), (L, y0 + 0.78 * H), (x0 + 0.22 * W, T + 0.01 * H), (x1 - 0.14 * W, T - 0.06 * H), 20)
+        parts.append(smooth_ribbon(pts, hw * 1.06, vw * 1.00, cap_start="flat", cap_end="flat"))
+        parts.append(_circle_poly(pts[-1][0] - 0.18 * ball_r, pts[-1][1] - 0.20 * ball_r, ball_r * 0.88, 22))
+    elif ch == "7":
+        x_foot = x0 + 0.18 * W
+        parts.append(rect_path(x0, y1 - hw * 1.25, x1, y1))
+        parts.append(roman_beak(x0, y1, hw * 1.25, vw * 0.88, hw * 2.65, side="top", align="left"))
+        d7_h = max(vw * 0.92, horiz_slice_w(x1 - x_foot, H, vw * 0.96, W * 0.34))
+        diag = _poly_path([(x1 - d7_h, y1), (x1, y1), (x_foot + d7_h * 0.85, y0), (x_foot, y0)])
+        parts.append(clip_box(diag, x0, y0, x1, y1))
+    elif ch == "8":
+        y0_o, y1_o = y0 - ovs, y1 + ovs
+        mid_y = y0 + 0.525 * H
+        hw_m = hw * 1.00
+        ux0, ux1 = x0 + 0.055 * W, x1 - 0.055 * W
+        u_y0, l_y1 = mid_y - 0.50 * hw_m, mid_y + 0.50 * hw_m
+        uh, lh = y1_o - u_y0, l_y1 - y0_o
+        parts.append(roman_ring(ux0, u_y0, ux1, y1_o, vw * 0.94, vw * 0.94, hw_m, hw * 1.04, min((ux1 - ux0) * 0.47, uh * 0.48), min((ux1 - ux0) * 0.47, uh * 0.48), uh * 0.48, uh * 0.48, exp=2.06))
+        parts.append(roman_ring(x0, y0_o, x1, l_y1, vw * 1.00, vw * 1.00, hw * 1.06, hw_m, min(W * 0.47, lh * 0.48), min(W * 0.47, lh * 0.48), lh * 0.48, lh * 0.48, exp=2.06))
+    elif ch == "9":
+        ty1 = y1 + ovs
+        ty0 = y0 + 0.40 * H
+        rx, ry = min(W * 0.47, (ty1 - ty0) * 0.47), (ty1 - ty0) * 0.46
+        parts.append(roman_ring(x0, ty0, x1, ty1, vw * 0.98, vw * 1.00, hw * 1.04, hw * 1.06, rx, rx, ry, ry, exp=2.08))
+        R = x1 - 0.50 * vw
+        B = y0 - ovs + 0.50 * hw
+        pts = sample_cubic((R, ty1 - ry), (R, y0 + 0.22 * H), (x1 - 0.22 * W, B - 0.01 * H), (x0 + 0.14 * W, B + 0.06 * H), 20)
+        parts.append(smooth_ribbon(pts, hw * 1.06, vw * 1.00, cap_start="flat", cap_end="flat"))
+        parts.append(_circle_poly(pts[-1][0] + 0.18 * ball_r, pts[-1][1] + 0.20 * ball_r, ball_r * 0.88, 22))
+    return union_paths(parts)
+
+
+def draw_punctuation(ch: str, weight_boost: float = 1.0, cjk_mode: bool = True) -> tuple[skia.Path, int]:
+    wb = weight_boost
+    hw_p = 26.0 * (0.75 + 0.25 * wb)
+    vw_p = 68.0 * wb
+    parts: list[skia.Path] = []
+    if ch == ".":
+        if cjk_mode:
+            # Iconic Image-2 crisp thin editorial CJK circle `。`!
+            outer = _circle_poly(225, 62, 98, 28)
+            inner = _circle_poly(225, 62, max(36.0, 98 - 28 * (0.75 + 0.25 * wb)), 28)
+            return diff_path(outer, inner), 490
+        return _circle_poly(145, 36, 48 * math.sqrt(wb), 22), 290
+    elif ch == ",":
+        pts = sample_cubic((205, 102), (244, 38), (204, -44), (138, -100), 12)
+        scales = [1.14 - 0.86 * (i / (len(pts) - 1)) for i in range(len(pts))]
+        return union_paths([_circle_poly(205, 96, 46 * math.sqrt(wb), 20), smooth_ribbon(pts, 36 * wb, 52 * wb, width_scales=scales, cap_start="flat", cap_end="point")]), 450
+    elif ch == "!":
+        # Classical tapered Didone exclamation mark + crisp round dot!
+        pts_ex = [(235 - 38 * wb, 758), (235 + 38 * wb, 758), (235 + 14 * wb, 200), (235 - 14 * wb, 200)]
+        parts.append(_poly_path(pts_ex))
+        parts.append(_circle_poly(235, 38, 48 * math.sqrt(wb), 22))
+        return union_paths(parts), 470
+    elif ch == "?":
+        pts = sample_cubic((132, 625), (140, 785), (402, 785), (402, 610), 16)[:-1] + sample_cubic((402, 610), (402, 480), (252, 460), (252, 215), 14)
+        parts.append(smooth_ribbon(pts, 28 * wb, 70 * wb, cap_start="flat", cap_end="horizontal"))
+        parts.append(_circle_poly(145, 628, 42 * math.sqrt(wb), 20))
+        parts.append(_circle_poly(252, 38, 48 * math.sqrt(wb), 22))
+        return union_paths(parts), 520
+    elif ch == "-":
+        return rect_path(75, 362 - 0.5 * hw_p, 425, 362 + 0.5 * hw_p), 500
+    elif ch == "\u2013":
+        return rect_path(75, 362 - 0.5 * hw_p, 605, 362 + 0.5 * hw_p), 680
+    elif ch == "\u2014":
+        return rect_path(55, 362 - 0.5 * hw_p, 945, 362 + 0.5 * hw_p), 1000
+    elif ch == "\u2026":
+        for cx in (155, 425, 695):
+            parts.append(_circle_poly(cx, 40, 44 * math.sqrt(wb), 20))
+        return union_paths(parts), 850
+    elif ch == "\u00b7":
+        return _circle_poly(235, 372, 48 * math.sqrt(wb), 20), 470
+    elif ch == "\u2022":
+        return _circle_poly(275, 372, 82 * math.sqrt(wb), 24), 550
+    elif ch == ":":
+        return union_paths([_circle_poly(225, 455, 46 * math.sqrt(wb), 20), _circle_poly(225, 48, 46 * math.sqrt(wb), 20)]), 450
+    elif ch == ";":
+        c1 = _circle_poly(225, 455, 46 * math.sqrt(wb), 20)
+        pts = sample_cubic((225, 74), (260, 18), (222, -56), (156, -110), 12)
+        scales = [1.14 - 0.86 * (i / (len(pts) - 1)) for i in range(len(pts))]
+        return union_paths([c1, _circle_poly(225, 70, 42 * math.sqrt(wb), 20), smooth_ribbon(pts, 34 * wb, 48 * wb, width_scales=scales, cap_start="flat", cap_end="point")]), 450
+    elif ch in ("'", "\u2019"):
+        pts = sample_cubic((96, 748), (120, 694), (90, 610), (48, 562), 10)
+        scales = [1.12 - 0.82 * (i / (len(pts) - 1)) for i in range(len(pts))]
+        return union_paths([_circle_poly(96, 742, 34 * math.sqrt(wb), 18), smooth_ribbon(pts, 26 * wb, 42 * wb, width_scales=scales, cap_start="flat", cap_end="point")]), 175
+    elif ch == "`":
+        pts = sample_cubic((112, 758), (150, 706), (186, 648), (215, 592), 10)
+        scales = [1.12 - 0.80 * (i / (len(pts) - 1)) for i in range(len(pts))]
+        return smooth_ribbon(pts, 26 * wb, 44 * wb, width_scales=scales, cap_start="flat", cap_end="point"), 310
+    elif ch == "\u2018":
+        pts = sample_cubic((144, 562), (118, 618), (148, 702), (192, 748), 10)
+        scales = [1.12 - 0.82 * (i / (len(pts) - 1)) for i in range(len(pts))]
+        return union_paths([_circle_poly(144, 568, 34 * math.sqrt(wb), 18), smooth_ribbon(pts, 26 * wb, 42 * wb, width_scales=scales, cap_start="flat", cap_end="point")]), 230
+    elif ch == '"':
+        p1 = _poly_path([(145 - 24 * wb, 765), (145 + 24 * wb, 765), (145 + 10 * wb, 525), (145 - 10 * wb, 525)])
+        p2 = _poly_path([(285 - 24 * wb, 765), (285 + 24 * wb, 765), (285 + 10 * wb, 525), (285 - 10 * wb, 525)])
+        return union_paths([p1, p2]), 430
+    elif ch == "\u201c":
+        if cjk_mode:
+            # Iconic Image-2 razor-crisp hairline CJK corner bracket `「`!
+            w = 34 * (0.75 + 0.25 * wb)
+            h = 26 * (0.75 + 0.25 * wb)
+            return union_paths([rect_path(185, 435, 185 + w, 785), rect_path(185, 785 - h, 455, 785)]), 475
+        p1, _ = draw_punctuation("\u2018", wb, cjk_mode=False)
+        p2 = skia.Path(p1); p2.offset(135, 0)
+        return union_paths([p1, p2]), 400
+    elif ch == "\u201d":
+        if cjk_mode:
+            # Iconic Image-2 razor-crisp hairline CJK corner bracket `」`!
+            w = 34 * (0.75 + 0.25 * wb)
+            h = 26 * (0.75 + 0.25 * wb)
+            return union_paths([rect_path(295 - w, -48, 295, 305), rect_path(20, -48, 295, -48 + h)]), 450
+        p1, _ = draw_punctuation("\u2019", wb, cjk_mode=False)
+        p2 = skia.Path(p1); p2.offset(135, 0)
+        return union_paths([p1, p2]), 380
+    elif ch == "(":
+        pts = sample_cubic((332, 785), (146, 588), (146, 127), (332, -70), 22)
+        n = len(pts)
+        scales = [0.42 + 0.62 * math.sin(math.pi * i / (n - 1)) for i in range(n)]
+        return smooth_ribbon(pts, hw_p, 62 * wb, width_scales=scales, cap_start="flat", cap_end="flat"), 430
+    elif ch == ")":
+        pts = sample_cubic((98, 785), (284, 588), (284, 127), (98, -70), 22)
+        n = len(pts)
+        scales = [0.42 + 0.62 * math.sin(math.pi * i / (n - 1)) for i in range(n)]
+        return smooth_ribbon(pts, hw_p, 62 * wb, width_scales=scales, cap_start="flat", cap_end="flat"), 430
+    elif ch == "[":
+        return union_paths([rect_path(150, -68, 150 + 48 * wb, 775), rect_path(150, 775 - hw_p, 345, 775), rect_path(150, -68, 345, -68 + hw_p)]), 420
+    elif ch == "]":
+        return union_paths([rect_path(270 - 48 * wb, -68, 270, 775), rect_path(75, 775 - hw_p, 270, 775), rect_path(75, -68, 270, -68 + hw_p)]), 420
+    elif ch == "{":
+        pts1 = sample_cubic((340, 775), (195, 775), (218, 560), (218, 465), 14)[:-1] + sample_cubic((218, 465), (218, 385), (175, 362), (105, 355), 10)
+        pts2 = sample_cubic((105, 355), (175, 348), (218, 325), (218, 245), 10)[:-1] + sample_cubic((218, 245), (218, 150), (195, -68), (340, -68), 14)
+        tip = _poly_path([(100, 355), (155, 372), (155, 338)])
+        return union_paths([smooth_ribbon(pts1, hw_p, 52 * wb), smooth_ribbon(pts2, hw_p, 52 * wb), tip]), 420
+    elif ch == "}":
+        pts1 = sample_cubic((80, 775), (225, 775), (202, 560), (202, 465), 14)[:-1] + sample_cubic((202, 465), (202, 385), (245, 362), (315, 355), 10)
+        pts2 = sample_cubic((315, 355), (245, 348), (202, 325), (202, 245), 10)[:-1] + sample_cubic((202, 245), (202, 150), (225, -68), (80, -68), 14)
+        tip = _poly_path([(320, 355), (265, 372), (265, 338)])
+        return union_paths([smooth_ribbon(pts1, hw_p, 52 * wb), smooth_ribbon(pts2, hw_p, 52 * wb), tip]), 420
+    elif ch == "/":
+        sh_s = horiz_slice_w(360, 855, 34 * wb, 64.0)
+        return _poly_path([(455 - sh_s, 785), (455, 785), (95 + sh_s, -70), (95, -70)]), 540
+    elif ch == "\\":
+        sh_s = horiz_slice_w(360, 855, 58 * wb, 98.0)
+        return _poly_path([(95, 785), (95 + sh_s, 785), (455, -70), (455 - sh_s, -70)]), 540
+    elif ch == "|":
+        return rect_path(210 - 24 * wb, -80, 210 + 24 * wb, 795), 420
+    elif ch == "_":
+        return rect_path(40, -65 - 0.5 * hw_p, 600, -65 + 0.5 * hw_p), 640
+    elif ch == "+":
+        return union_paths([rect_path(110, 370 - 0.55 * hw_p, 610, 370 + 0.55 * hw_p), rect_path(360 - 24 * wb, 120, 360 + 24 * wb, 620)]), 720
+    elif ch == "=":
+        return union_paths([rect_path(110, 470 - 0.55 * hw_p, 610, 470 + 0.55 * hw_p), rect_path(110, 270 - 0.55 * hw_p, 610, 270 + 0.55 * hw_p)]), 720
+    elif ch == "<":
+        from heiti_engine import miter_chevron
+        return miter_chevron((575, 615), (145, 370), (575, 125), 34 * wb), 720
+    elif ch == ">":
+        from heiti_engine import miter_chevron
+        return miter_chevron((145, 615), (575, 370), (145, 125), 34 * wb), 720
+    elif ch == "~":
+        pts = sample_cubic((90, 355), (240, 500), (460, 230), (620, 385), 18)
+        return smooth_ribbon(pts, hw_p * 1.1, 46 * wb, cap_start="vertical", cap_end="vertical"), 710
+    elif ch == "^":
+        from heiti_engine import miter_chevron
+        return miter_chevron((130, 505), (350, 785), (570, 505), 34 * wb), 700
+    elif ch == "*":
+        from heiti_engine import diag_strip
+        cx, cy, r = 300.0, 540.0, 172.0
+        for k in range(3):
+            ang = math.pi / 2 + k * math.pi / 3
+            parts.append(diag_strip((cx + r * math.cos(ang), cy + r * math.sin(ang)), (cx - r * math.cos(ang), cy - r * math.sin(ang)), 32 * wb))
+        return union_paths(parts), 600
+    elif ch == "$":
+        parts.append(draw_letter("S", (135, 38, 635, 702), weight_boost=wb))
+        parts.append(rect_path(385 - 16 * wb, -68, 385 + 16 * wb, 795))
+        return union_paths(parts), 770
+    elif ch == "%":
+        sh_p = horiz_slice_w(450, 820, 30 * wb, 56.0)
+        parts.append(_poly_path([(650 - sh_p, 775), (650, 775), (200 + sh_p, -45), (200, -45)]))
+        parts.append(draw_letter("O", (110, 455, 355, 765), weight_boost=wb * 0.90))
+        parts.append(draw_letter("O", (495, -40, 740, 270), weight_boost=wb * 0.90))
+        return union_paths(parts), 850
+    elif ch == "&":
+        return draw_didone_ampersand(wb), 820
+    elif ch == "#":
+        return union_paths([
+            rect_path(255 - 24 * wb, -35, 255 + 24 * wb, 755),
+            rect_path(525 - 24 * wb, -35, 525 + 24 * wb, 755),
+            rect_path(100, 495 - 0.55 * hw_p, 680, 495 + 0.55 * hw_p),
+            rect_path(100, 225 - 0.55 * hw_p, 680, 225 + 0.55 * hw_p),
+        ]), 780
+    elif ch == "@":
+        return draw_single_stroke_at(wb, 24.0, 56.0, is_hei=True), 875
+    return skia.Path(), 500
+
+
+def draw_link_variant(style: str, weight_boost: float = 1.0) -> skia.Path:
+    wb = weight_boost
+    if style == "none":
+        return skia.Path()
+    elif style == "flick":
+        pts = sample_cubic((-45, 12), (-8, 22), (22, 112), (52, 144), 14)
+        n = len(pts)
+        scales = [0.22 + 0.72 * math.sin(math.pi * i / (n - 1)) for i in range(n)]
+        return smooth_ribbon(pts, 14 * wb, 22 * wb, width_scales=scales)
+    elif style == "undertie":
+        pts = sample_cubic((-150, -78), (-48, -118), (58, -118), (160, -78), 16)
+        n = len(pts)
+        scales = [0.18 + 0.86 * (math.sin(math.pi * i / (n - 1)) ** 0.85) for i in range(n)]
+        return smooth_ribbon(pts, 14 * wb, 22 * wb, width_scales=scales)
+    return skia.Path()

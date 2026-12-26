@@ -11,27 +11,31 @@
 
 Built purely with OpenType GSUB lookups and parametric geometry, **Tsquare** folds standard Latin words into cohesive square word-blocks as you type in Microsoft Word, macOS, browsers, and design tools.
 
-- **一键下载字体**：前往本仓库 [Releases](https://github.com/TreeYeah/tsquare-font/releases) 下载最新 `Tsquare-v5.5.zip`（含桌面 `.ttf` 与网页 `.woff`）。
+- **一键下载字体**：前往本仓库 [Releases](https://github.com/TreeYeah/tsquare-font/releases) 下载最新 **`Tsquare-v6.0.zip`**（完整包含 4 字族 8 款桌面 `.ttf` 与网页 `.woff`）。
 - **在线试打体验**：直接在浏览器访问 [在线试打页 (GitHub Pages)](https://treeyeah.github.io/tsquare-font/)（本地也可直接双击根目录 `index.html` 打开）。
 
 ---
 
-## 字族与字重 / Families & Weights
+## 四大字族与字重 / Families & Weights
 
-全系列包含两套风格截然不同、独立参数化绘制的字族，各含 `Regular (400)` 与 `Bold (700)` 两个字重：
+`v6.0` 全系列包含 **4 套**风格截然不同、独立参数化绘制的字族，各含 `Regular (400)` 与 `Bold (700)` 两个字重（共 8 款字体）：
 
 | 字族名称 | 英文名 | 风格特征 | 推荐搭配中文字体 |
 | :--- | :--- | :--- | :--- |
 | **词方刻本** | `Tsquare Press` | 雕版书卷感，有机笔锋对比与温润起收笔 | 思源宋体 `Noto Serif SC` / 霞鹜文楷 |
 | **词方尺规** | `Tsquare Metric` | 现代无衬线，标志性 18° / 14° 尺规斜切终端 | 思源黑体 `Noto Sans SC` / 苹方 / 微软雅黑 |
+| **词方圆衬** | `Tsquare Slab` | 温润圆角木刻粗衬线，圆融饱满、自带手作温度 | 幼圆 / 思源柔黑 / 苹方 |
+| **词方刊本** | `Tsquare Roman` | 极高反差现代 Didone 衬线，发丝横笔与优雅水滴终端 | 思源宋体 `Noto Serif SC` / 宋体 |
+
+![词方 Tsquare 四字族对比](./assets/specimen_4families.png)
 
 ---
 
 ## 核心特性 / Features
 
-- **19,920 参数化独立字形，绝非生硬拉伸**：每个字母在不同长宽比槽位（窄长、正方、宽扁、全包围、半包围）均通过参数引擎实时重算笔画粗细与结构比例。
-- **默认词内均等字重（可选字重递减引导）**：默认采用清爽均衡的词内等粗视觉结构，长文排版灰度统一耐看；同时提供 OpenType 风格集 **`ss04`**，一键切换为从重到轻的渐进阅读引导模式。
-- **智能长词分字**：内置 400+ 条无冲突英语常见词根词缀与高频复合词规则，全面支持**大写驼峰自动分字**（如 `OpenType`、`HeliFoli`、`GitHub`），未命中词表时自动采用“前轻后重”通用算法切分。
+- **19,915 参数化独立字形，绝非生硬拉伸**：每个字母在不同长宽比槽位（窄长、正方、宽扁、全包围、半包围）均通过参数引擎实时重算笔画粗细与结构比例。
+- **默认词内等粗 + 精简 `ss01` 字重递减引导**：默认采用清爽均衡的词内均等字重，长文排版灰度统一耐看；同时保留唯一精简的 OpenType 风格集 **`ss01`**，一键切换为从重到轻的渐进阅读引导模式。
+- **智能长词分字**：内置 400+ 条无冲突英语常见词根词缀与高频复合词规则，全面支持**大写驼峰自动分字**（如 `OpenType`、`HeliFoli`、`GitHub`），未命中词表时自动采用「前轻后重」通用算法切分。
 - **保留大小写与缩略词语义**：区分普通词与全大写缩写（如 `us / US`、`it / IT`、`ai / AI`），自然适配 `I'm`、`don't`、`you're`、`'cause` 等常见缩略形式，以及数字与常用标点。
 - **开箱即用**：核心折叠逻辑同时注册在 `ccmp / rclt / liga / calt` 特性中，Word 与现代浏览器无需手动开启高级排版开关即可自动生效。
 
@@ -40,9 +44,9 @@ Built purely with OpenType GSUB lookups and parametric geometry, **Tsquare** fol
 ## 安装与使用 / Installation & Usage
 
 ### 1. 桌面端安装（Windows / macOS）
-1. 下载 [Releases](https://github.com/TreeYeah/tsquare-font/releases) 压缩包，或进入 `fonts/ttf/` 目录获取 4 个 `.ttf` 文件。
-2. **Windows**：全选 4 个 `.ttf` 文件 → 右键 → 选择「为所有用户安装」（或「安装」）。安装后重启 Word / WPS / 设计软件即可在字体列表中找到 `Tsquare Press` 与 `Tsquare Metric`。
-3. **macOS**：双击 4 个 `.ttf` 文件，在「字体册」中点击安装即可。
+1. 下载 [Releases](https://github.com/TreeYeah/tsquare-font/releases) 中的 `Tsquare-v6.0.zip`，或进入 `fonts/ttf/` 目录获取 8 个 `.ttf` 文件。
+2. **Windows**：全选 8 个 `.ttf` 文件 → 右键 → 选择「为所有用户安装」（或「安装」）。安装后重启 Word / WPS / 设计软件即可在字体列表中找到 `Tsquare Press`、`Tsquare Metric`、`Tsquare Slab` 与 `Tsquare Roman`。
+3. **macOS**：双击 `.ttf` 文件，在「字体册」中点击安装即可。
 
 ### 2. 网页嵌入（CSS `@font-face`）
 直接引入 `fonts/webfonts/` 下的 `.woff` 文件（所有现代浏览器默认开启 OpenType 自动折叠）：
@@ -62,30 +66,38 @@ Built purely with OpenType GSUB lookups and parametric geometry, **Tsquare** fol
   font-display: swap;
 }
 
-.tsquare-serif {
-  font-family: "Tsquare Press", "Noto Serif SC", serif;
+@font-face {
+  font-family: "Tsquare Slab";
+  src: url("./fonts/webfonts/TsquareSlab-Regular.woff") format("woff");
+  font-weight: 400;
+  font-display: swap;
 }
 
-.tsquare-sans {
-  font-family: "Tsquare Metric", "Noto Sans SC", sans-serif;
+@font-face {
+  font-family: "Tsquare Roman";
+  src: url("./fonts/webfonts/TsquareRoman-Regular.woff") format("woff");
+  font-weight: 400;
+  font-display: swap;
 }
+
+.tsquare-press  { font-family: "Tsquare Press",  "Noto Serif SC", serif; }
+.tsquare-metric { font-family: "Tsquare Metric", "Noto Sans SC",  sans-serif; }
+.tsquare-slab   { font-family: "Tsquare Slab",   "Noto Sans SC",  sans-serif; }
+.tsquare-roman  { font-family: "Tsquare Roman",  "Noto Serif SC", serif; }
 ```
 
-### 3. 可选 OpenType 风格集（Stylistic Sets）
-- **默认**：词内均等字重（视觉干净均衡）、多字长词块间紧致连贯、中式方格标点风格
-- `ss01`：开启长词块间行楷短挑引带（Calligraphic Flick）
-- `ss02`：开启长词块间底部弧形连线（Under-Tie）
-- `ss03`：切换为紧凑西文标点与词距风格
-- **`ss04`：开启词内字重递减引导（Progressive Intra-Word Weight Decay），首字重、尾字轻强化读序引导，保留全大写加粗区分**
+### 3. 可选 OpenType 风格集（Stylistic Set `ss01`）
+- **默认**：词内均等字重（视觉干净均衡，长词块间紧致连贯）
+- **`ss01`**：开启词内字重递减引导（Progressive Intra-Word Weight Decay），首字重、尾字轻强化读序引导，保留全大写加粗区分
 
 ```css
 /* 示例：在网页中开启可选的词内字重递减引导模式 */
 .tsquare-decay {
-  font-feature-settings: "ss04" 1;
+  font-feature-settings: "ss01" 1;
 }
 ```
 
-> 在 Microsoft Word 中也可通过「字体 → 高级 → 样式集 → 选择样式集 4」开启字重递减引导模式；在 Figma / Illustrator / Photoshop 中可在 OpenType 面板勾选 Stylistic Set 4。
+> 在 Microsoft Word 中可通过「字体 → 高级 → 样式集 → 选择样式集 1」开启字重递减引导模式；在 Figma / Illustrator / Photoshop 中可在 OpenType 面板勾选 **Stylistic Set 1**。
 
 ---
 
@@ -93,12 +105,12 @@ Built purely with OpenType GSUB lookups and parametric geometry, **Tsquare** fol
 
 ```text
 .
-├── assets/             # 项目展示封面图
+├── assets/             # 封面与四字族对比海报
 ├── fonts/
-│   ├── ttf/            # 桌面端字体（Word / WPS / PPT / 设计软件）
-│   └── webfonts/       # 网页端字体（.woff）
-├── src/                # 字体参数化生成与 OpenType 编译源码（Python）
-├── index.html          # 零依赖交互试打网页（支持 GitHub Pages）
+│   ├── ttf/            # 8 款桌面端字体（Word / WPS / PPT / 设计软件）
+│   └── webfonts/       # 8 款网页端字体（.woff）
+├── src/                # 4 套字形参数引擎与 OpenType 编译源码（Python）
+├── index.html          # 零依赖四字族交互试打网页（支持 GitHub Pages）
 ├── OFL.txt             # SIL Open Font License 1.1 协议全文
 └── README.md
 ```
@@ -111,10 +123,10 @@ Built purely with OpenType GSUB lookups and parametric geometry, **Tsquare** fol
 
 ```bash
 pip install -r src/requirements.txt
-python src/build_fangkuai_font.py
+python src/build_fangkuai_font.py --families all
 ```
 
-编译完成后，4 款 `.ttf` 与 `.woff` 文件将自动输出至 `fonts/ttf/` 与 `fonts/webfonts/`。
+也可以通过 `--families press,metric,slab,roman` 仅编译指定字族。编译完成后，`.ttf` 与 `.woff` 文件将自动输出至 `fonts/ttf/` 与 `fonts/webfonts/`。
 
 ---
 

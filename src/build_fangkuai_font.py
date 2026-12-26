@@ -1,10 +1,17 @@
 """
-Tsquare Type System v5.1 — 词方字族 (Word², English Squared.)
-Two contrasting, independently engineered OpenType English Square Word families (SIL OFL 1.1):
-  1. Tsquare Press  (词方刻本 — Woodblock Calligraphic Serif): Regular 400 & Bold 700 (.ttf + .woff)
-  2. Tsquare Metric (词方尺规 — 18°/14° Chisel-Bevel Sans):    Regular 400 & Bold 700 (.ttf + .woff)
+Tsquare Type System v6.0 — 词方字族 (Word², English Squared.)
+Four contrasting, independently engineered OpenType English Square Word families (SIL OFL 1.1):
+  1. Tsquare Press  (词方刻本 — Woodblock Calligraphic Serif):     Regular 400 & Bold 700 (.ttf + .woff)
+  2. Tsquare Metric (词方尺规 — 18°/14° Chisel-Bevel Sans):        Regular 400 & Bold 700 (.ttf + .woff)
+  3. Tsquare Slab   (词方圆衬 — Warm Rounded Woodblock Slab):      Regular 400 & Bold 700 (.ttf + .woff)
+  4. Tsquare Roman  (词方刊本 — High-Contrast Didone Serif):       Regular 400 & Bold 700 (.ttf + .woff)
+
+OpenType Modes:
+  - Default (ccmp / rclt / liga / calt): Uniform intra-word weight, automatic folding & morpheme/CamelCase splitting
+  - ss01: Optional Progressive Intra-Word Weight Decay (heavy leads -> light follows; ALL-CAPS stays bold)
 """
 
+import argparse
 import math
 import time
 from pathlib import Path
@@ -17,6 +24,8 @@ from fontTools.ttLib.tables import otTables
 
 import stroke_engine as shu_eng
 import heiti_engine as hei_eng
+import slab_engine as slab_eng
+import roman_engine as roman_eng
 
 OUT_DIR = Path(__file__).resolve().parent.parent / "fonts" / "ttf"
 WOFF_DIR = Path(__file__).resolve().parent.parent / "fonts" / "webfonts"
@@ -99,7 +108,7 @@ def _draw_shu_link(style: str, wb: float) -> skia.Path:
 
 def build_v30_slots(engine_mode: str = "shu", weight_boost: float = 1.00):
     specs = {}
-    is_hei = (engine_mode == "hei")
+    is_hei = engine_mode in ("hei", "slab")
 
     # DEFAULT = Uniform Intra-Word Weight (clean balanced strokes + symmetric slots)!
     # Optional ss04 = Progressive Intra-Word Weight Decay (heavy leads -> light follows, monotonic across blocks)!
@@ -682,32 +691,10 @@ def generate_v30_fea(specs: dict) -> str:
         lines.append(f"}} {feat_tag};")
         lines.append("")
 
-    lines.append("feature ss01 {")
-    lines.append('  featureNames { name 3 1 0x0409 "Calligraphic Flick Word Link"; };')
-    lines.append("  sub _LINK_ by _LINK_FLICK_;")
-    lines.append("} ss01;")
-    lines.append("")
-
-    lines.append("feature ss02 {")
-    lines.append('  featureNames { name 3 1 0x0409 "Calligraphic Under-Tie Word Link"; };')
-    lines.append("  sub _LINK_ by _LINK_TIE_;")
-    lines.append("} ss02;")
-    lines.append("")
-
-    lines.append("feature ss03 {")
-    lines.append('  featureNames { name 3 1 0x0409 "Western Spacing and Punctuation"; };')
-    lines.append("  sub period by period.west;")
-    lines.append("  sub quotedblleft by quotedblleft.west;")
-    lines.append("  sub quotedblright by quotedblright.west;")
-    lines.append("  sub quotedbl by quotedbl.west;")
-    lines.append("  pos space <0 0 300 0>;")
-    lines.append("} ss03;")
-    lines.append("")
-
-    # Optional Stylistic Set 4 (ss04): Progressive Intra-Word Weight Decay (heavy leads -> light follows!)
+    # Optional Stylistic Set 1 (ss01): Progressive Intra-Word Weight Decay (heavy leads -> light follows!)
     # Maps every single-block (std) slot -> _d, first block (_k1) -> _dk1, continuation block (_k2) -> _dk2!
     # Preserves ALL-CAPS (_ac) bold distinction so us/US and ai/AI stay distinguishable!
-    lines.append("feature ss04 {")
+    lines.append("feature ss01 {")
     lines.append('  featureNames { name 3 1 0x0409 "Progressive Intra-Word Weight Decay"; };')
     for sname, (_, _, _, letters, _) in specs.items():
         if sname.endswith(("_d", "_dk1", "_dk2", "_ac")):
@@ -723,7 +710,7 @@ def generate_v30_fea(specs: dict) -> str:
         if target_s in specs:
             for ch in letters:
                 lines.append(f"  sub {ch}.{sname} by {ch}.{target_s};")
-    lines.append("} ss04;")
+    lines.append("} ss01;")
     lines.append("")
 
     return "\n".join(lines)
@@ -738,11 +725,12 @@ def build_font(
     weight_boost: float = 1.04,
 ):
     t0 = time.time()
-    is_hei = (engine_mode == "hei")
-    eng = hei_eng if is_hei else shu_eng
+    eng_map = {"shu": shu_eng, "hei": hei_eng, "slab": slab_eng, "roman": roman_eng}
+    eng = eng_map[engine_mode]
+    is_hei = engine_mode in ("hei", "slab")
     specs = build_v30_slots(engine_mode=engine_mode, weight_boost=weight_boost)
 
-    glyph_order = [".notdef", "space", "_LINK_", "_LINK_FLICK_", "_LINK_TIE_"]
+    glyph_order = [".notdef", "space", "_LINK_"]
     cmap = {0x20: "space"}
     glyphs = {}
     metrics = {}
@@ -753,13 +741,8 @@ def build_font(
     glyphs["space"] = shu_eng.skia_path_to_ttglyph(None)
     metrics["space"] = (ADV_SPACE, 0)
 
-    link_fn = hei_eng.draw_link_variant if is_hei else _draw_shu_link
-    glyphs["_LINK_"] = shu_eng.skia_path_to_ttglyph(link_fn("none", weight_boost))
+    glyphs["_LINK_"] = shu_eng.skia_path_to_ttglyph(None)
     metrics["_LINK_"] = (ADV_LINK, 0)
-    glyphs["_LINK_FLICK_"] = shu_eng.skia_path_to_ttglyph(link_fn("flick", weight_boost))
-    metrics["_LINK_FLICK_"] = (45, 0)
-    glyphs["_LINK_TIE_"] = shu_eng.skia_path_to_ttglyph(link_fn("undertie", weight_boost))
-    metrics["_LINK_TIE_"] = (45, 0)
 
     for ch in ALPHA:
         glyph_order.append(ch)
@@ -790,13 +773,14 @@ def build_font(
     for ch, gn in PUNCT_SPECS:
         glyph_order.append(gn)
         cmap[ord(ch)] = gn
-        p, adv = hei_eng.draw_punctuation(ch, weight_boost, cjk_mode=True) if is_hei else _draw_shu_cjk_punct(ch, weight_boost)
+        p, adv = _draw_shu_cjk_punct(ch, weight_boost) if engine_mode == "shu" else eng.draw_punctuation(ch, weight_boost, cjk_mode=True)
         glyphs[gn] = shu_eng.skia_path_to_ttglyph(p)
         metrics[gn] = (adv, 80)
 
-    for ch, gn in [(".", "period.west"), ('"', "quotedbl.west"), ("\u201c", "quotedblleft.west"), ("\u201d", "quotedblright.west")]:
+    # Solid decimal point retained exclusively for `decimal_dot` lookup (e.g., 3.14, v6.0)
+    for ch, gn in [(".", "period.west")]:
         glyph_order.append(gn)
-        p, adv = hei_eng.draw_punctuation(ch, weight_boost, cjk_mode=False) if is_hei else shu_eng.draw_punctuation(ch, weight_boost)
+        p, adv = shu_eng.draw_punctuation(ch, weight_boost) if engine_mode == "shu" else eng.draw_punctuation(ch, weight_boost, cjk_mode=False)
         glyphs[gn] = shu_eng.skia_path_to_ttglyph(p)
         metrics[gn] = (adv, 80)
 
@@ -829,16 +813,16 @@ def build_font(
 
     is_bold = weight_class >= 700
     ps_name = f"{family_name.replace(' ', '')}-{style_name}"
-    tag_id = "TSMT" if is_hei else "TSPR"
-    zh_desc = "词方尺规" if is_hei else "词方刻本"
+    tag_map = {"shu": ("TSPR", "词方刻本"), "hei": ("TSMT", "词方尺规"), "slab": ("TSSL", "词方圆衬"), "roman": ("TSRM", "词方刊本")}
+    tag_id, zh_desc = tag_map[engine_mode]
     fb.setupNameTable({
         "familyName": family_name,
         "styleName": style_name,
-        "uniqueFontIdentifier": f"5.500;{tag_id};{ps_name}",
+        "uniqueFontIdentifier": f"6.000;{tag_id};{ps_name}",
         "fullName": f"{family_name} {style_name}",
-        "version": "Version 5.500",
+        "version": "Version 6.000",
         "psName": ps_name,
-        "copyright": f"{family_name} ({zh_desc}, English Squared.) v5.5 — Automated English Square Word Typeface. SIL OFL 1.1.",
+        "copyright": f"{family_name} ({zh_desc}, English Squared.) v6.0 — Automated English Square Word Typeface. SIL OFL 1.1.",
         "licenseDescription": "This Font Software is licensed under the SIL Open Font License, Version 1.1.",
         "licenseInfoURL": "https://scripts.sil.org/OFL",
     })
@@ -876,7 +860,7 @@ def build_font(
     fb.font["DSIG"] = dsig
 
     fea = generate_v30_fea(specs)
-    if not is_hei and style_name == "Regular":
+    if engine_mode == "shu" and style_name == "Regular":
         (Path(__file__).resolve().parent / "tsquare_grammar.fea").write_text(fea, encoding="utf-8")
     addOpenTypeFeaturesFromString(fb.font, fea)
 
@@ -898,9 +882,24 @@ def build_font(
 
 
 if __name__ == "__main__":
-    # 1. Tsquare Press (词平方·刻本 · Woodblock Calligraphic Serif) Regular 400 & Bold 700
-    build_font(OUT_DIR / "TsquarePress-Regular.ttf",  engine_mode="shu", family_name="Tsquare Press",  style_name="Regular", weight_class=400, weight_boost=1.00)
-    build_font(OUT_DIR / "TsquarePress-Bold.ttf",     engine_mode="shu", family_name="Tsquare Press",  style_name="Bold",    weight_class=700, weight_boost=1.28)
-    # 2. Tsquare Metric (词平方·尺规 · 18°/14° Chisel-Bevel Sans) Regular 400 & Bold 700
-    build_font(OUT_DIR / "TsquareMetric-Regular.ttf", engine_mode="hei", family_name="Tsquare Metric", style_name="Regular", weight_class=400, weight_boost=1.00)
-    build_font(OUT_DIR / "TsquareMetric-Bold.ttf",    engine_mode="hei", family_name="Tsquare Metric", style_name="Bold",    weight_class=700, weight_boost=1.28)
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--families", default="all", help="Comma-separated subset: press,metric,slab,roman or all")
+    args = ap.parse_args()
+    sel = {"press", "metric", "slab", "roman"} if args.families == "all" else {s.strip().lower() for s in args.families.split(",")}
+
+    if "press" in sel:
+        # 1. Tsquare Press (词方刻本 · Woodblock Calligraphic Serif) Regular 400 & Bold 700
+        build_font(OUT_DIR / "TsquarePress-Regular.ttf",  engine_mode="shu",   family_name="Tsquare Press",  style_name="Regular", weight_class=400, weight_boost=1.00)
+        build_font(OUT_DIR / "TsquarePress-Bold.ttf",     engine_mode="shu",   family_name="Tsquare Press",  style_name="Bold",    weight_class=700, weight_boost=1.28)
+    if "metric" in sel:
+        # 2. Tsquare Metric (词方尺规 · 18°/14° Chisel-Bevel Sans) Regular 400 & Bold 700
+        build_font(OUT_DIR / "TsquareMetric-Regular.ttf", engine_mode="hei",   family_name="Tsquare Metric", style_name="Regular", weight_class=400, weight_boost=1.00)
+        build_font(OUT_DIR / "TsquareMetric-Bold.ttf",    engine_mode="hei",   family_name="Tsquare Metric", style_name="Bold",    weight_class=700, weight_boost=1.28)
+    if "slab" in sel:
+        # 3. Tsquare Slab (词方圆衬 · Warm Rounded Woodblock Slab-Serif) Regular 400 & Bold 700
+        build_font(OUT_DIR / "TsquareSlab-Regular.ttf",   engine_mode="slab",  family_name="Tsquare Slab",   style_name="Regular", weight_class=400, weight_boost=1.00)
+        build_font(OUT_DIR / "TsquareSlab-Bold.ttf",      engine_mode="slab",  family_name="Tsquare Slab",   style_name="Bold",    weight_class=700, weight_boost=1.22)
+    if "roman" in sel:
+        # 4. Tsquare Roman (词方刊本 · High-Contrast Modern Didone Editorial Serif) Regular 400 & Bold 700
+        build_font(OUT_DIR / "TsquareRoman-Regular.ttf",  engine_mode="roman", family_name="Tsquare Roman",  style_name="Regular", weight_class=400, weight_boost=1.00)
+        build_font(OUT_DIR / "TsquareRoman-Bold.ttf",     engine_mode="roman", family_name="Tsquare Roman",  style_name="Bold",    weight_class=700, weight_boost=1.26)

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>词方 Tsquare — 词方刻本 &amp; 词方尺规交互体验台</title>
+  <title>词方 Tsquare — 四字族交互体验台</title>
   <style>
     @font-face {
       font-family: "Tsquare Press";
@@ -29,38 +29,62 @@
            url("./fonts/ttf/TsquareMetric-Bold.ttf") format("truetype");
       font-weight: 700; font-style: normal; font-display: swap;
     }
+    @font-face {
+      font-family: "Tsquare Slab";
+      src: url("./fonts/webfonts/TsquareSlab-Regular.woff") format("woff"),
+           url("./fonts/ttf/TsquareSlab-Regular.ttf") format("truetype");
+      font-weight: 400; font-style: normal; font-display: swap;
+    }
+    @font-face {
+      font-family: "Tsquare Slab";
+      src: url("./fonts/webfonts/TsquareSlab-Bold.woff") format("woff"),
+           url("./fonts/ttf/TsquareSlab-Bold.ttf") format("truetype");
+      font-weight: 700; font-style: normal; font-display: swap;
+    }
+    @font-face {
+      font-family: "Tsquare Roman";
+      src: url("./fonts/webfonts/TsquareRoman-Regular.woff") format("woff"),
+           url("./fonts/ttf/TsquareRoman-Regular.ttf") format("truetype");
+      font-weight: 400; font-style: normal; font-display: swap;
+    }
+    @font-face {
+      font-family: "Tsquare Roman";
+      src: url("./fonts/webfonts/TsquareRoman-Bold.woff") format("woff"),
+           url("./fonts/ttf/TsquareRoman-Bold.ttf") format("truetype");
+      font-weight: 700; font-style: normal; font-display: swap;
+    }
 
     :root {
-      --bg: #faf8f3;
-      --surface: #f2eee5;
-      --border: #ddd6c7;
-      --ink: #18191e;
+      --bg: #f6f3eb;
+      --surface: #eee9dd;
+      --border: #dad2c2;
+      --ink: #14161b;
       --muted: #6e6a62;
-      --accent: #a82822;
+      --accent: #c23024;
     }
-    body.theme-dark {
-      --bg: #14151a;
-      --surface: #1e2027;
-      --border: #30333e;
-      --ink: #f4f0e5;
-      --muted: #989ba8;
-      --accent: #e4bc72;
-    }
-    body.theme-cyber {
-      --bg: #0e1118;
-      --surface: #171c27;
-      --border: #2a3244;
-      --ink: #f2f6fc;
+    body.theme-obsidian {
+      --bg: #0c0f16;
+      --surface: #151a25;
+      --border: #273044;
+      --ink: #f4f7fc;
       --muted: #8f9bb3;
-      --accent: #5cd0e8;
+      --accent: #5cd4ee;
     }
-    body.theme-seal {
-      --bg: #fbf6ec;
-      --surface: #f4ead8;
-      --border: #dfcfb5;
-      --ink: #aa241e;
-      --muted: #7e5a4d;
-      --accent: #8c1a15;
+    body.theme-sage {
+      --bg: #dae2d3;
+      --surface: #ced8c6;
+      --border: #b7c4ad;
+      --ink: #1b2a22;
+      --muted: #4f6356;
+      --accent: #b64e27;
+    }
+    body.theme-burgundy {
+      --bg: #38111b;
+      --surface: #471824;
+      --border: #642636;
+      --ink: #f8f2e6;
+      --muted: #cfb4a8;
+      --accent: #e2c189;
     }
 
     * { box-sizing: border-box; }
@@ -127,24 +151,27 @@
   <div class="wrap">
     <header>
       <div>
-        <h1>词方 Tsquare 交互体验台</h1>
-        <div class="subtitle">词方刻本 Tsquare Press / 词方尺规 Tsquare Metric — 英文方块字 OpenType 字体系统</div>
+        <h1>词方 Tsquare 四字族交互体验台</h1>
+        <div class="subtitle">刻本 Press / 尺规 Metric / 圆衬 Slab / 刊本 Roman — 英文方块字 OpenType 字体系统</div>
       </div>
-      <div class="subtitle">SIL OFL 1.1 / 4 款字体（各 19,920 参数化字形）</div>
+      <div class="subtitle">v6.0 / SIL OFL 1.1 / 4 字族 8 款字体</div>
     </header>
 
     <div class="controls">
       <div class="ctrl-group">
         <label>字族</label>
-        <button id="btnPress" class="active">词方刻本 Tsquare Press</button>
-        <button id="btnMetric">词方尺规 Tsquare Metric</button>
+        <button id="btnPress" class="active">词方刻本 Press</button>
+        <button id="btnMetric">词方尺规 Metric</button>
+        <button id="btnSlab">词方圆衬 Slab</button>
+        <button id="btnRoman">词方刊本 Roman</button>
       </div>
       <div class="ctrl-group">
         <label>中文字体配对</label>
         <select id="cjkPair">
-          <option value="serif" selected>思源宋体 / 宋体（绝配刻本）</option>
+          <option value="serif" selected>思源宋体 / 宋体（绝配刻本 / 刊本）</option>
           <option value="kai">霞鹜文楷 / 楷体（温润书卷）</option>
           <option value="sans">思源黑体 / 苹方（绝配尺规）</option>
+          <option value="round">幼圆 / 思源柔黑（绝配圆衬）</option>
           <option value="yahei">微软雅黑 / 等线（现代屏显）</option>
         </select>
       </div>
@@ -154,23 +181,14 @@
         <button id="btnBold">Bold 700</button>
       </div>
       <div class="ctrl-group">
-        <label>词内连接</label>
-        <select id="linkMode">
-          <option value="interlock" selected>默认 零连线紧致合体</option>
-          <option value="ss01">ss01 行楷短挑引带</option>
-          <option value="ss02">ss02 底部连字弧 (◡)</option>
-          <option value="raw">关闭 calt 独立拉丁字母</option>
-        </select>
-      </div>
-      <div class="ctrl-group">
         <label>词内字重</label>
         <button id="btnUniform" class="active">默认 等粗</button>
-        <button id="btnDecay">ss04 字重递减</button>
+        <button id="btnDecay">ss01 字重递减</button>
       </div>
       <div class="ctrl-group">
-        <label>排版</label>
-        <button id="btnDense" class="active">中式密排 。「」</button>
-        <button id="btnWest">ss03 西式 .“”</button>
+        <label>折叠</label>
+        <button id="btnFoldOn" class="active">自动折叠</button>
+        <button id="btnFoldOff">关闭折叠</button>
       </div>
       <div class="ctrl-group">
         <label>字号 <span id="szVal">46</span>px</label>
@@ -179,28 +197,28 @@
       <div class="ctrl-group">
         <label>主题</label>
         <button data-theme="paper" class="active theme-btn">宣纸</button>
-        <button data-theme="dark" class="theme-btn">玄墨</button>
-        <button data-theme="cyber" class="theme-btn">深青</button>
-        <button data-theme="seal" class="theme-btn">朱砂</button>
+        <button data-theme="obsidian" class="theme-btn">玄墨</button>
+        <button data-theme="sage" class="theme-btn">松雾</button>
+        <button data-theme="burgundy" class="theme-btn">酒红</button>
       </div>
     </div>
 
     <div class="presets">
       <button id="btnPresetDefault">默认长文混排</button>
-      <button data-text="Good typography is invisible until it breaks every rule you thought you knew. When twenty-six Latin letters fold into quiet, balanced squares, reading English suddenly gains the steady architectural rhythm of Chinese woodblock printing. Try toggling Bold, Tsquare Metric, or ss04 weight fade to feel how each word breathes across a full paragraph.">纯英文长文段落</button>
+      <button data-text="Good typography is invisible until it breaks every rule you thought you knew. When twenty-six Latin letters fold into quiet, balanced squares, reading English suddenly gains the steady architectural rhythm of Chinese woodblock printing. Try toggling Bold, Tsquare Slab, Tsquare Roman, or ss01 weight fade to feel how each word breathes across a full paragraph.">纯英文长文段落</button>
       <button data-text="国world门，回design间：以imagination书写modern东方的art哲学。">中西「国/门」等框实测</button>
-      <button data-text="LEARN LETTER LIGHT CODE CRAFT FROM GREAT HELLO MUSIC OPEN Tsquare">七大包围 &amp; 等高检验</button>
-      <button data-text="I'm Mike's you're we've I'll don't 'cause Teachers' O'Brien '90s e-mail T-shirt H2O 5G 4K v5.5">英语简写 &amp; 缩写全测</button>
-      <button data-text="A C E G K R S T Z &amp; @ ( )  0123456789  + = [ ] #">数字符号 &amp; 18° 斜切直检</button>
-      <button data-text='"To see a world in a grain of sand, and a heaven in a wild flower; hold infinity in the palm of your hand, and eternity in an hour."'>布莱克诗句（绝配刻本）</button>
-      <button data-text='"Simplicity is the ultimate sophistication." Good design is innovative, useful, and timeless.'>极简宣言（绝配尺规）</button>
+      <button data-text='"The quick brown fox jumps over the lazy dog."'>经典全字母句（26 字母全览）</button>
+      <button data-text='"Life is too short for boring letters."'>手作趣味宣言（绝配圆衬 Slab）</button>
+      <button data-text='"Great craft needs no loud voice."'>现代刊本宣言（绝配刊本 Roman）</button>
+      <button data-text="I'm Mike's you're we've I'll don't 'cause Teachers' O'Brien '90s e-mail T-shirt H2O 5G 4K v6.0">英语简写 &amp; 缩写全测</button>
+      <button data-text='"To see a world in a grain of sand, and a heaven in a wild flower; hold infinity in the palm of your hand, and eternity in an hour."'>布莱克诗句（绝配刻本 Press）</button>
     </div>
 
     <div id="editor" class="editor-box" contenteditable="true" spellcheck="false">在方寸之间，无缝嵌入 English 的节奏。不必切换字体，也无需任何插件，你打下的每一个 word 都会在屏幕上自然折进汉字般的方格里。
 
 "To see a world in a grain of sand, and a heaven in a wild flower; hold infinity in the palm of your hand, and eternity in an hour."
 
-From OpenType to Imagination, from HeliFoli to Gemini Neon, don't panic, 'cause I'm still English. Whether it's us or US, ai or AI, "The quick brown fox jumps over the lazy dog." — Tsquare Press &amp; Tsquare Metric v5.5</div>
+From OpenType to Imagination, from HeliFoli to Gemini Neon, don't panic, 'cause I'm still English. Whether it's us or US, ai or AI, "The quick brown fox jumps over the lazy dog." — Tsquare Press / Metric / Slab / Roman v6.0</div>
 
     <div class="ref-strip">
       <strong>明文对照（选中上方文字复制粘贴，仍是原汁原味标准中英文）：</strong>
@@ -210,7 +228,7 @@ From OpenType to Imagination, from HeliFoli to Gemini Neon, don't panic, 'cause 
     <div class="css-box" id="cssSnippet"></div>
 
     <div class="tip">
-      <strong>词方 Tsquare</strong> 包含两套互补字族：<strong>词方刻本（Tsquare Press）</strong> 承继东方雕版高反差与手写扛肩鳞角；<strong>词方尺规（Tsquare Metric）</strong> 承继建筑丁字尺与鲜明 <code>18° / 14°</code> 斜切。直接在上方输入任意英文、简写或中英混排即可实时预览，复制出来的仍是原汁原味的标准英文文本。
+      <strong>词方 Tsquare v6.0</strong> 包含四套独立参数化绘制的字族：<strong>词方刻本（Tsquare Press）</strong> 雕版书卷衬线；<strong>词方尺规（Tsquare Metric）</strong> 18°/14° 斜切几何无衬线；<strong>词方圆衬（Tsquare Slab）</strong> 温润手作木刻圆角衬线；<strong>词方刊本（Tsquare Roman）</strong> 极高反差现代 Didone 杂志衬线。默认词内等粗，开启 <code>ss01</code> 可一键切换为首重尾轻渐进字重引导。
     </div>
   </div>
 
@@ -220,45 +238,55 @@ From OpenType to Imagination, from HeliFoli to Gemini Neon, don't panic, 'cause 
     const cssSnippet = document.getElementById("cssSnippet");
     const szSlider = document.getElementById("szSlider");
     const szVal = document.getElementById("szVal");
-    const linkMode = document.getElementById("linkMode");
     const cjkPair = document.getElementById("cjkPair");
     const btnPress = document.getElementById("btnPress");
     const btnMetric = document.getElementById("btnMetric");
+    const btnSlab = document.getElementById("btnSlab");
+    const btnRoman = document.getElementById("btnRoman");
+    const famBtns = [btnPress, btnMetric, btnSlab, btnRoman];
     const btnReg = document.getElementById("btnReg");
     const btnBold = document.getElementById("btnBold");
-    const btnDense = document.getElementById("btnDense");
-    const btnWest = document.getElementById("btnWest");
     const btnDecay = document.getElementById("btnDecay");
     const btnUniform = document.getElementById("btnUniform");
+    const btnFoldOn = document.getElementById("btnFoldOn");
+    const btnFoldOff = document.getElementById("btnFoldOff");
+    const themeBtns = document.querySelectorAll(".theme-btn");
 
     const CJK_STACKS = {
       serif: '"Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", serif',
       kai:   '"LXGW WenKai", "Kaiti SC", "STKaiti", "KaiTi", "Noto Serif SC", serif',
       sans:  '"Noto Sans SC", "Source Han Sans SC", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", sans-serif',
+      round: '"YouYuan", "Hiragino Maru Gothic ProN", "PingFang SC", "Noto Sans SC", sans-serif',
       yahei: '"Microsoft YaHei", "DengXian", "PingFang SC", "Noto Sans SC", sans-serif',
     };
 
     let activeFam = "Tsquare Press";
-    let isWest = false;
     let isDecay = false;
+    let isFold = true;
     const DEFAULT_LONG_TEXT = editor.innerText;
 
     function applyFontStack() {
       const stack = `"${activeFam}", ${CJK_STACKS[cjkPair.value]}`;
       editor.style.fontFamily = stack;
-      const featLine = isDecay ? `\nfont-feature-settings: "ss04" 1; /* 可选：开启词内字重递减引导 */` : "";
+      const featLine = isDecay ? `\nfont-feature-settings: "ss01" 1; /* 可选：开启词内字重递减引导 */` : "";
       cssSnippet.textContent = `/* 推荐中西文混排 CSS 字体栈（无需手动切字体） */\nfont-family: ${stack};${featLine}`;
     }
 
     function applyFeatures() {
-      const m = linkMode.value;
-      if (m === "raw") { editor.style.fontFeatureSettings = '"ccmp" 0, "rclt" 0, "liga" 0, "calt" 0'; return; }
-      const ss01 = m === "ss01" ? 1 : 0;
-      const ss02 = m === "ss02" ? 1 : 0;
-      const ss03 = isWest ? 1 : 0;
-      const ss04 = isDecay ? 1 : 0;
-      editor.style.fontFeatureSettings = `"ccmp" 1, "rclt" 1, "liga" 1, "calt" 1, "ss01" ${ss01}, "ss02" ${ss02}, "ss03" ${ss03}, "ss04" ${ss04}`;
+      if (!isFold) {
+        editor.style.fontFeatureSettings = '"ccmp" 0, "rclt" 0, "liga" 0, "calt" 0, "ss01" 0';
+      } else {
+        editor.style.fontFeatureSettings = `"ccmp" 1, "rclt" 1, "liga" 1, "calt" 1, "ss01" ${isDecay ? 1 : 0}`;
+      }
       applyFontStack();
+    }
+
+    function setTheme(name) {
+      themeBtns.forEach(b => b.classList.toggle("active", b.dataset.theme === name));
+      document.body.classList.remove("theme-obsidian", "theme-sage", "theme-burgundy");
+      if (name === "obsidian") document.body.classList.add("theme-obsidian");
+      if (name === "sage")     document.body.classList.add("theme-sage");
+      if (name === "burgundy") document.body.classList.add("theme-burgundy");
     }
 
     function syncRef() { refText.textContent = editor.innerText; }
@@ -267,18 +295,18 @@ From OpenType to Imagination, from HeliFoli to Gemini Neon, don't panic, 'cause 
     applyFontStack();
     applyFeatures();
 
-    btnPress.addEventListener("click", () => {
-      activeFam = "Tsquare Press";
-      cjkPair.value = "serif";
-      btnPress.classList.add("active"); btnMetric.classList.remove("active");
+    function selectFamily(fam, btn, pairKey, themeKey) {
+      activeFam = fam;
+      cjkPair.value = pairKey;
+      famBtns.forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      if (themeKey) setTheme(themeKey);
       applyFontStack();
-    });
-    btnMetric.addEventListener("click", () => {
-      activeFam = "Tsquare Metric";
-      cjkPair.value = "sans";
-      btnMetric.classList.add("active"); btnPress.classList.remove("active");
-      applyFontStack();
-    });
+    }
+    btnPress.addEventListener("click",  () => selectFamily("Tsquare Press",  btnPress,  "serif", "paper"));
+    btnMetric.addEventListener("click", () => selectFamily("Tsquare Metric", btnMetric, "sans",  "obsidian"));
+    btnSlab.addEventListener("click",   () => selectFamily("Tsquare Slab",   btnSlab,   "round", "sage"));
+    btnRoman.addEventListener("click",  () => selectFamily("Tsquare Roman",  btnRoman,  "serif", "burgundy"));
     cjkPair.addEventListener("change", applyFontStack);
     szSlider.addEventListener("input", () => {
       szVal.textContent = szSlider.value;
@@ -292,29 +320,19 @@ From OpenType to Imagination, from HeliFoli to Gemini Neon, don't panic, 'cause 
       editor.style.fontWeight = "700";
       btnBold.classList.add("active"); btnReg.classList.remove("active");
     });
-    linkMode.addEventListener("change", applyFeatures);
-    btnDense.addEventListener("click", () => {
-      isWest = false; btnDense.classList.add("active"); btnWest.classList.remove("active"); applyFeatures();
-    });
-    btnWest.addEventListener("click", () => {
-      isWest = true; btnWest.classList.add("active"); btnDense.classList.remove("active"); applyFeatures();
-    });
     btnUniform.addEventListener("click", () => {
       isDecay = false; btnUniform.classList.add("active"); btnDecay.classList.remove("active"); applyFeatures();
     });
     btnDecay.addEventListener("click", () => {
       isDecay = true; btnDecay.classList.add("active"); btnUniform.classList.remove("active"); applyFeatures();
     });
-    document.querySelectorAll(".theme-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".theme-btn").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        document.body.classList.remove("theme-dark", "theme-cyber", "theme-seal");
-        if (btn.dataset.theme === "dark") document.body.classList.add("theme-dark");
-        if (btn.dataset.theme === "cyber") document.body.classList.add("theme-cyber");
-        if (btn.dataset.theme === "seal") document.body.classList.add("theme-seal");
-      });
+    btnFoldOn.addEventListener("click", () => {
+      isFold = true; btnFoldOn.classList.add("active"); btnFoldOff.classList.remove("active"); applyFeatures();
     });
+    btnFoldOff.addEventListener("click", () => {
+      isFold = false; btnFoldOff.classList.add("active"); btnFoldOn.classList.remove("active"); applyFeatures();
+    });
+    themeBtns.forEach(btn => btn.addEventListener("click", () => setTheme(btn.dataset.theme)));
     document.getElementById("btnPresetDefault").addEventListener("click", () => {
       editor.innerText = DEFAULT_LONG_TEXT; syncRef();
     });
