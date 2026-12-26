@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>词方 Tsquare — 四字族交互体验台</title>
+  <title>词方 Tsquare</title>
   <style>
     @font-face {
       font-family: "Tsquare Press";
@@ -56,189 +56,342 @@
 
     :root {
       --bg: #f6f3eb;
-      --surface: #eee9dd;
-      --border: #dad2c2;
+      --pill-bg: rgba(20, 22, 27, 0.05);
+      --pill-active: #ffffff;
+      --line: rgba(20, 22, 27, 0.11);
       --ink: #14161b;
-      --muted: #6e6a62;
+      --muted: rgba(20, 22, 27, 0.48);
       --accent: #c23024;
     }
     body.theme-obsidian {
       --bg: #0c0f16;
-      --surface: #151a25;
-      --border: #273044;
+      --pill-bg: rgba(244, 247, 252, 0.07);
+      --pill-active: rgba(244, 247, 252, 0.14);
+      --line: rgba(244, 247, 252, 0.12);
       --ink: #f4f7fc;
-      --muted: #8f9bb3;
+      --muted: rgba(244, 247, 252, 0.46);
       --accent: #5cd4ee;
     }
     body.theme-sage {
       --bg: #dae2d3;
-      --surface: #ced8c6;
-      --border: #b7c4ad;
+      --pill-bg: rgba(27, 42, 34, 0.06);
+      --pill-active: rgba(255, 255, 255, 0.62);
+      --line: rgba(27, 42, 34, 0.13);
       --ink: #1b2a22;
-      --muted: #4f6356;
+      --muted: rgba(27, 42, 34, 0.50);
       --accent: #b64e27;
     }
     body.theme-burgundy {
       --bg: #38111b;
-      --surface: #471824;
-      --border: #642636;
+      --pill-bg: rgba(248, 242, 230, 0.08);
+      --pill-active: rgba(248, 242, 230, 0.16);
+      --line: rgba(248, 242, 230, 0.14);
       --ink: #f8f2e6;
-      --muted: #cfb4a8;
+      --muted: rgba(248, 242, 230, 0.50);
       --accent: #e2c189;
     }
 
     * { box-sizing: border-box; }
+    html, body { height: 100%; }
     body {
       margin: 0;
-      padding: 28px 24px 64px;
       background: var(--bg);
       color: var(--ink);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
-      transition: background 0.25s, color 0.25s;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans SC", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      transition: background 0.35s ease, color 0.35s ease;
+      display: flex;
+      flex-direction: column;
     }
-    .wrap { max-width: 1200px; margin: 0 auto; }
+
+    .page {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 34px 28px 40px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
     header {
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline;
-      gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--border); margin-bottom: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding-bottom: 22px;
+      border-bottom: 1px solid var(--line);
     }
-    h1 { margin: 0; font-size: 24px; letter-spacing: 0.02em; }
-    .subtitle { color: var(--muted); font-size: 14px; }
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+    .ver {
+      font-size: 12px;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+    }
+    .nav-links {
+      display: flex;
+      gap: 20px;
+      font-size: 13px;
+    }
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+    .nav-links a:hover { color: var(--ink); }
 
-    .controls {
-      display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center;
-      padding: 14px 18px; background: var(--surface); border: 1px solid var(--border);
-      border-radius: 12px; margin-bottom: 14px; font-size: 13px;
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px 18px;
+      padding: 20px 0;
+      border-bottom: 1px solid var(--line);
     }
-    .ctrl-group { display: flex; align-items: center; gap: 7px; }
-    .ctrl-group label { color: var(--muted); white-space: nowrap; }
-    select, button {
-      background: var(--bg); color: var(--ink); border: 1px solid var(--border);
-      border-radius: 7px; padding: 6px 10px; font-size: 13px; cursor: pointer;
+    .toolbar-left, .toolbar-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 14px;
     }
-    button.active { border-color: var(--accent); color: var(--accent); font-weight: 600; }
-    input[type="range"] { accent-color: var(--accent); cursor: pointer; }
 
-    .presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
-    .presets button { font-size: 12px; padding: 5px 10px; }
+    .seg {
+      display: inline-flex;
+      background: var(--pill-bg);
+      padding: 3px;
+      border-radius: 9px;
+      gap: 2px;
+    }
+    .seg button {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 13px;
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s;
+      white-space: nowrap;
+    }
+    .seg button:hover { color: var(--ink); }
+    .seg button.active {
+      background: var(--pill-active);
+      color: var(--ink);
+      font-weight: 500;
+    }
 
-    .editor-box {
-      width: 100%; min-height: 290px; padding: 36px 40px;
-      background: var(--bg); border: 1.5px solid var(--border); border-radius: 14px;
-      font-family: "Tsquare Press", "Noto Serif SC", "Source Han Serif SC", "Songti SC", "SimSun", serif;
-      font-size: 46px; line-height: 1.62;
-      color: var(--ink); outline: none; white-space: pre-wrap; word-break: break-word;
-      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.04);
+    .toggle-btn {
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 13px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: border-color 0.2s, color 0.2s, background 0.2s;
+      white-space: nowrap;
     }
-    .editor-box:focus { border-color: var(--accent); }
+    .toggle-btn:hover { color: var(--ink); border-color: var(--muted); }
+    .toggle-btn.active {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--pill-bg);
+      font-weight: 500;
+    }
 
-    .ref-strip {
-      margin-top: 14px; padding: 12px 16px; background: var(--surface);
-      border: 1px solid var(--border); border-radius: 10px;
-      font-size: 14px; color: var(--muted); line-height: 1.6;
+    .size-ctrl {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
     }
-    .ref-strip strong { color: var(--ink); font-weight: 600; }
-    .css-box {
-      margin-top: 12px; padding: 12px 16px; background: var(--surface);
-      border: 1px solid var(--border); border-radius: 10px;
-      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-      font-size: 12.5px; color: var(--ink); line-height: 1.6;
-      overflow-x: auto;
+    .size-ctrl input[type="range"] {
+      width: 86px;
+      accent-color: var(--accent);
+      cursor: pointer;
     }
-    .tip { margin-top: 16px; font-size: 13px; color: var(--muted); line-height: 1.78; }
+    .size-val {
+      min-width: 34px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .swatches {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      margin-left: 2px;
+    }
+    .swatch {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      border: 1.5px solid var(--line);
+      padding: 0;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .swatch:hover { transform: scale(1.16); }
+    .swatch.active {
+      box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--accent);
+    }
+
+    .stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 56px 0 48px;
+      min-height: 360px;
+    }
+    .editor {
+      width: 100%;
+      font-family: "Tsquare Press", "Noto Serif SC", "Songti SC", serif;
+      font-size: 64px;
+      line-height: 1.56;
+      color: var(--ink);
+      outline: none;
+      white-space: pre-wrap;
+      word-break: break-word;
+      caret-color: var(--accent);
+      min-height: 140px;
+    }
+    .editor:empty::before {
+      content: attr(data-placeholder);
+      color: var(--muted);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
+      font-size: 28px;
+      letter-spacing: 0.02em;
+    }
+
+    .subbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 14px 28px;
+      padding-top: 20px;
+      border-top: 1px solid var(--line);
+    }
+    .plain-mirror {
+      flex: 1;
+      min-width: 240px;
+      font-size: 13px;
+      line-height: 1.65;
+      color: var(--muted);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .samples {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-shrink: 0;
+    }
+    .samples button {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 13px;
+      padding: 2px 0;
+      cursor: pointer;
+      transition: color 0.2s;
+    }
+    .samples button:hover { color: var(--ink); }
+
+    footer {
+      margin-top: 32px;
+      font-size: 12px;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+    }
+
+    @media (max-width: 720px) {
+      .page { padding: 24px 18px 32px; }
+      .editor { font-size: 42px; }
+      .stage { padding: 36px 0 32px; min-height: 260px; }
+    }
   </style>
 </head>
 <body>
-  <div class="wrap">
+  <div class="page">
     <header>
-      <div>
-        <h1>词方 Tsquare 四字族交互体验台</h1>
-        <div class="subtitle">刻本 Press / 尺规 Metric / 圆衬 Slab / 刊本 Roman — 英文方块字 OpenType 字体系统</div>
+      <div class="brand">
+        <h1>词方 Tsquare</h1>
+        <span class="ver">v6.0</span>
       </div>
-      <div class="subtitle">v6.0 / SIL OFL 1.1 / 4 字族 8 款字体</div>
+      <nav class="nav-links">
+        <a href="https://github.com/TreeYeah/tsquare-font/releases/latest" target="_blank" rel="noopener">下载字体 ↗</a>
+        <a href="https://github.com/TreeYeah/tsquare-font" target="_blank" rel="noopener">GitHub ↗</a>
+      </nav>
     </header>
 
-    <div class="controls">
-      <div class="ctrl-group">
-        <label>字族</label>
-        <button id="btnPress" class="active">词方刻本 Press</button>
-        <button id="btnMetric">词方尺规 Metric</button>
-        <button id="btnSlab">词方圆衬 Slab</button>
-        <button id="btnRoman">词方刊本 Roman</button>
+    <div class="toolbar">
+      <div class="toolbar-left">
+        <div class="seg" role="group">
+          <button id="btnPress" class="active">刻本 Press</button>
+          <button id="btnMetric">尺规 Metric</button>
+          <button id="btnSlab">圆衬 Slab</button>
+          <button id="btnRoman">刊本 Roman</button>
+        </div>
+        <div class="seg" role="group">
+          <button id="btnReg" class="active">Regular</button>
+          <button id="btnBold">Bold</button>
+        </div>
+        <button id="btnDecay" class="toggle-btn" title="OpenType ss01：词内首重尾轻渐进引读">字重递减</button>
+        <button id="btnWest" class="toggle-btn" title="OpenType ss02：西式实心句点、弯引号与宽松词距">西式间距</button>
       </div>
-      <div class="ctrl-group">
-        <label>中文字体配对</label>
-        <select id="cjkPair">
-          <option value="serif" selected>思源宋体 / 宋体（绝配刻本 / 刊本）</option>
-          <option value="kai">霞鹜文楷 / 楷体（温润书卷）</option>
-          <option value="sans">思源黑体 / 苹方（绝配尺规）</option>
-          <option value="round">幼圆 / 思源柔黑（绝配圆衬）</option>
-          <option value="yahei">微软雅黑 / 等线（现代屏显）</option>
-        </select>
-      </div>
-      <div class="ctrl-group">
-        <label>字重</label>
-        <button id="btnReg" class="active">Regular 400</button>
-        <button id="btnBold">Bold 700</button>
-      </div>
-      <div class="ctrl-group">
-        <label>词内字重</label>
-        <button id="btnUniform" class="active">默认 等粗</button>
-        <button id="btnDecay">ss01 字重递减</button>
-      </div>
-      <div class="ctrl-group">
-        <label>折叠</label>
-        <button id="btnFoldOn" class="active">自动折叠</button>
-        <button id="btnFoldOff">关闭折叠</button>
-      </div>
-      <div class="ctrl-group">
-        <label>字号 <span id="szVal">46</span>px</label>
-        <input id="szSlider" type="range" min="24" max="128" value="46" />
-      </div>
-      <div class="ctrl-group">
-        <label>主题</label>
-        <button data-theme="paper" class="active theme-btn">宣纸</button>
-        <button data-theme="obsidian" class="theme-btn">玄墨</button>
-        <button data-theme="sage" class="theme-btn">松雾</button>
-        <button data-theme="burgundy" class="theme-btn">酒红</button>
+
+      <div class="toolbar-right">
+        <div class="size-ctrl">
+          <input id="szSlider" type="range" min="28" max="136" value="64" />
+          <span class="size-val"><span id="szVal">64</span>px</span>
+        </div>
+        <div class="swatches">
+          <button class="swatch active" data-theme="paper" style="background:#f6f3eb" title="宣纸"></button>
+          <button class="swatch" data-theme="obsidian" style="background:#141925" title="玄墨"></button>
+          <button class="swatch" data-theme="sage" style="background:#dae2d3" title="松雾"></button>
+          <button class="swatch" data-theme="burgundy" style="background:#561a29" title="酒红"></button>
+        </div>
       </div>
     </div>
 
-    <div class="presets">
-      <button id="btnPresetDefault">默认长文混排</button>
-      <button data-text="Good typography is invisible until it breaks every rule you thought you knew. When twenty-six Latin letters fold into quiet, balanced squares, reading English suddenly gains the steady architectural rhythm of Chinese woodblock printing. Try toggling Bold, Tsquare Slab, Tsquare Roman, or ss01 weight fade to feel how each word breathes across a full paragraph.">纯英文长文段落</button>
-      <button data-text="国world门，回design间：以imagination书写modern东方的art哲学。">中西「国/门」等框实测</button>
-      <button data-text='"The quick brown fox jumps over the lazy dog."'>经典全字母句（26 字母全览）</button>
-      <button data-text='"Life is too short for boring letters."'>手作趣味宣言（绝配圆衬 Slab）</button>
-      <button data-text='"Great craft needs no loud voice."'>现代刊本宣言（绝配刊本 Roman）</button>
-      <button data-text="I'm Mike's you're we've I'll don't 'cause Teachers' O'Brien '90s e-mail T-shirt H2O 5G 4K v6.0">英语简写 &amp; 缩写全测</button>
-      <button data-text='"To see a world in a grain of sand, and a heaven in a wild flower; hold infinity in the palm of your hand, and eternity in an hour."'>布莱克诗句（绝配刻本 Press）</button>
+    <main class="stage">
+      <div id="editor" class="editor" contenteditable="true" spellcheck="false" data-placeholder="输入任意英文或中英混排...">"The quick brown fox jumps over the lazy dog."</div>
+    </main>
+
+    <div class="subbar">
+      <div id="plainMirror" class="plain-mirror"></div>
+      <div class="samples">
+        <button data-text='"The quick brown fox jumps over the lazy dog."'>全字母句</button>
+        <button data-text="在方寸之间，无缝嵌入 English 的节奏。">中英混排</button>
+        <button data-text='"To see a world in a grain of sand, and a heaven in a wild flower; hold infinity in the palm of your hand, and eternity in an hour."'>长文</button>
+        <button id="btnClear">清空</button>
+      </div>
     </div>
 
-    <div id="editor" class="editor-box" contenteditable="true" spellcheck="false">在方寸之间，无缝嵌入 English 的节奏。不必切换字体，也无需任何插件，你打下的每一个 word 都会在屏幕上自然折进汉字般的方格里。
-
-"To see a world in a grain of sand, and a heaven in a wild flower; hold infinity in the palm of your hand, and eternity in an hour."
-
-From OpenType to Imagination, from HeliFoli to Gemini Neon, don't panic, 'cause I'm still English. Whether it's us or US, ai or AI, "The quick brown fox jumps over the lazy dog." — Tsquare Press / Metric / Slab / Roman v6.0</div>
-
-    <div class="ref-strip">
-      <strong>明文对照（选中上方文字复制粘贴，仍是原汁原味标准中英文）：</strong>
-      <div id="refText" style="margin-top:4px; white-space:pre-wrap;"></div>
-    </div>
-
-    <div class="css-box" id="cssSnippet"></div>
-
-    <div class="tip">
-      <strong>词方 Tsquare v6.0</strong> 包含四套独立参数化绘制的字族：<strong>词方刻本（Tsquare Press）</strong> 雕版书卷衬线；<strong>词方尺规（Tsquare Metric）</strong> 18°/14° 斜切几何无衬线；<strong>词方圆衬（Tsquare Slab）</strong> 温润手作木刻圆角衬线；<strong>词方刊本（Tsquare Roman）</strong> 极高反差现代 Didone 杂志衬线。默认词内等粗，开启 <code>ss01</code> 可一键切换为首重尾轻渐进字重引导。
-    </div>
+    <footer>输入即折叠   /   复制仍为标准英文   /   SIL OFL 1.1</footer>
   </div>
 
   <script>
     const editor = document.getElementById("editor");
-    const refText = document.getElementById("refText");
-    const cssSnippet = document.getElementById("cssSnippet");
+    const plainMirror = document.getElementById("plainMirror");
     const szSlider = document.getElementById("szSlider");
     const szVal = document.getElementById("szVal");
-    const cjkPair = document.getElementById("cjkPair");
     const btnPress = document.getElementById("btnPress");
     const btnMetric = document.getElementById("btnMetric");
     const btnSlab = document.getElementById("btnSlab");
@@ -247,71 +400,52 @@ From OpenType to Imagination, from HeliFoli to Gemini Neon, don't panic, 'cause 
     const btnReg = document.getElementById("btnReg");
     const btnBold = document.getElementById("btnBold");
     const btnDecay = document.getElementById("btnDecay");
-    const btnUniform = document.getElementById("btnUniform");
-    const btnFoldOn = document.getElementById("btnFoldOn");
-    const btnFoldOff = document.getElementById("btnFoldOff");
-    const themeBtns = document.querySelectorAll(".theme-btn");
+    const btnWest = document.getElementById("btnWest");
+    const swatches = document.querySelectorAll(".swatch");
 
-    const CJK_STACKS = {
-      serif: '"Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", serif',
-      kai:   '"LXGW WenKai", "Kaiti SC", "STKaiti", "KaiTi", "Noto Serif SC", serif',
-      sans:  '"Noto Sans SC", "Source Han Sans SC", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", sans-serif',
-      round: '"YouYuan", "Hiragino Maru Gothic ProN", "PingFang SC", "Noto Sans SC", sans-serif',
-      yahei: '"Microsoft YaHei", "DengXian", "PingFang SC", "Noto Sans SC", sans-serif',
+    const CJK_PAIR = {
+      "Tsquare Press":  '"Noto Serif SC", "Source Han Serif SC", "Songti SC", serif',
+      "Tsquare Metric": '"Noto Sans SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif',
+      "Tsquare Slab":   '"YouYuan", "Hiragino Maru Gothic ProN", "PingFang SC", "Noto Sans SC", sans-serif',
+      "Tsquare Roman":  '"Noto Serif SC", "Source Han Serif SC", "Songti SC", serif',
     };
 
     let activeFam = "Tsquare Press";
     let isDecay = false;
-    let isFold = true;
-    const DEFAULT_LONG_TEXT = editor.innerText;
+    let isWest = false;
 
-    function applyFontStack() {
-      const stack = `"${activeFam}", ${CJK_STACKS[cjkPair.value]}`;
-      editor.style.fontFamily = stack;
-      const featLine = isDecay ? `\nfont-feature-settings: "ss01" 1; /* 可选：开启词内字重递减引导 */` : "";
-      cssSnippet.textContent = `/* 推荐中西文混排 CSS 字体栈（无需手动切字体） */\nfont-family: ${stack};${featLine}`;
+    function applyFont() {
+      editor.style.fontFamily = `"${activeFam}", ${CJK_PAIR[activeFam]}`;
     }
 
     function applyFeatures() {
-      if (!isFold) {
-        editor.style.fontFeatureSettings = '"ccmp" 0, "rclt" 0, "liga" 0, "calt" 0, "ss01" 0';
-      } else {
-        editor.style.fontFeatureSettings = `"ccmp" 1, "rclt" 1, "liga" 1, "calt" 1, "ss01" ${isDecay ? 1 : 0}`;
-      }
-      applyFontStack();
+      editor.style.fontFeatureSettings = `"ccmp" 1, "rclt" 1, "liga" 1, "calt" 1, "ss01" ${isDecay ? 1 : 0}, "ss02" ${isWest ? 1 : 0}`;
     }
 
     function setTheme(name) {
-      themeBtns.forEach(b => b.classList.toggle("active", b.dataset.theme === name));
+      swatches.forEach(s => s.classList.toggle("active", s.dataset.theme === name));
       document.body.classList.remove("theme-obsidian", "theme-sage", "theme-burgundy");
-      if (name === "obsidian") document.body.classList.add("theme-obsidian");
-      if (name === "sage")     document.body.classList.add("theme-sage");
-      if (name === "burgundy") document.body.classList.add("theme-burgundy");
+      if (name !== "paper") document.body.classList.add(`theme-${name}`);
     }
 
-    function syncRef() { refText.textContent = editor.innerText; }
-    editor.addEventListener("input", syncRef);
-    syncRef();
-    applyFontStack();
-    applyFeatures();
+    function syncMirror() {
+      const txt = editor.innerText.replace(/\n$/, "");
+      plainMirror.textContent = txt;
+    }
 
-    function selectFamily(fam, btn, pairKey, themeKey) {
+    function selectFamily(fam, btn, themeName) {
       activeFam = fam;
-      cjkPair.value = pairKey;
       famBtns.forEach(b => b.classList.remove("active"));
       btn.classList.add("active");
-      if (themeKey) setTheme(themeKey);
-      applyFontStack();
+      setTheme(themeName);
+      applyFont();
     }
-    btnPress.addEventListener("click",  () => selectFamily("Tsquare Press",  btnPress,  "serif", "paper"));
-    btnMetric.addEventListener("click", () => selectFamily("Tsquare Metric", btnMetric, "sans",  "obsidian"));
-    btnSlab.addEventListener("click",   () => selectFamily("Tsquare Slab",   btnSlab,   "round", "sage"));
-    btnRoman.addEventListener("click",  () => selectFamily("Tsquare Roman",  btnRoman,  "serif", "burgundy"));
-    cjkPair.addEventListener("change", applyFontStack);
-    szSlider.addEventListener("input", () => {
-      szVal.textContent = szSlider.value;
-      editor.style.fontSize = szSlider.value + "px";
-    });
+
+    btnPress.addEventListener("click",  () => selectFamily("Tsquare Press",  btnPress,  "paper"));
+    btnMetric.addEventListener("click", () => selectFamily("Tsquare Metric", btnMetric, "obsidian"));
+    btnSlab.addEventListener("click",   () => selectFamily("Tsquare Slab",   btnSlab,   "sage"));
+    btnRoman.addEventListener("click",  () => selectFamily("Tsquare Roman",  btnRoman,  "burgundy"));
+
     btnReg.addEventListener("click", () => {
       editor.style.fontWeight = "400";
       btnReg.classList.add("active"); btnBold.classList.remove("active");
@@ -320,25 +454,42 @@ From OpenType to Imagination, from HeliFoli to Gemini Neon, don't panic, 'cause 
       editor.style.fontWeight = "700";
       btnBold.classList.add("active"); btnReg.classList.remove("active");
     });
-    btnUniform.addEventListener("click", () => {
-      isDecay = false; btnUniform.classList.add("active"); btnDecay.classList.remove("active"); applyFeatures();
-    });
+
     btnDecay.addEventListener("click", () => {
-      isDecay = true; btnDecay.classList.add("active"); btnUniform.classList.remove("active"); applyFeatures();
+      isDecay = !isDecay;
+      btnDecay.classList.toggle("active", isDecay);
+      applyFeatures();
     });
-    btnFoldOn.addEventListener("click", () => {
-      isFold = true; btnFoldOn.classList.add("active"); btnFoldOff.classList.remove("active"); applyFeatures();
+    btnWest.addEventListener("click", () => {
+      isWest = !isWest;
+      btnWest.classList.toggle("active", isWest);
+      applyFeatures();
     });
-    btnFoldOff.addEventListener("click", () => {
-      isFold = false; btnFoldOff.classList.add("active"); btnFoldOn.classList.remove("active"); applyFeatures();
+
+    szSlider.addEventListener("input", () => {
+      szVal.textContent = szSlider.value;
+      editor.style.fontSize = szSlider.value + "px";
     });
-    themeBtns.forEach(btn => btn.addEventListener("click", () => setTheme(btn.dataset.theme)));
-    document.getElementById("btnPresetDefault").addEventListener("click", () => {
-      editor.innerText = DEFAULT_LONG_TEXT; syncRef();
+
+    swatches.forEach(s => s.addEventListener("click", () => setTheme(s.dataset.theme)));
+
+    document.querySelectorAll(".samples button[data-text]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        editor.innerText = btn.dataset.text;
+        syncMirror();
+      });
     });
-    document.querySelectorAll(".presets button[data-text]").forEach(btn => {
-      btn.addEventListener("click", () => { editor.innerText = btn.dataset.text; syncRef(); });
+
+    document.getElementById("btnClear").addEventListener("click", () => {
+      editor.innerText = "";
+      syncMirror();
+      editor.focus();
     });
+
+    editor.addEventListener("input", syncMirror);
+    applyFont();
+    applyFeatures();
+    syncMirror();
   </script>
 </body>
 </html>

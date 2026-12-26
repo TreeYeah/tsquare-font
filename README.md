@@ -33,8 +33,8 @@ Built purely with OpenType GSUB lookups and parametric geometry, **Tsquare** fol
 
 ## 核心特性 / Features
 
-- **19,915 参数化独立字形，绝非生硬拉伸**：每个字母在不同长宽比槽位（窄长、正方、宽扁、全包围、半包围）均通过参数引擎实时重算笔画粗细与结构比例。
-- **默认词内等粗 + 精简 `ss01` 字重递减引导**：默认采用清爽均衡的词内均等字重，长文排版灰度统一耐看；同时保留唯一精简的 OpenType 风格集 **`ss01`**，一键切换为从重到轻的渐进阅读引导模式。
+- **19,918 参数化独立字形，绝非生硬拉伸**：每个字母在不同长宽比槽位（窄长、正方、宽扁、全包围、半包围）均通过参数引擎实时重算笔画粗细与结构比例。
+- **默认词内等粗 + 两大实用风格集（`ss01` / `ss02`）**：默认采用清爽均衡的词内均等字重与中式方格标点，长文排版灰度统一耐看；提供 `ss01`（首重尾轻渐进字重引导）与 `ss02`（西式标点与宽松词距）按需切换。
 - **智能长词分字**：内置 400+ 条无冲突英语常见词根词缀与高频复合词规则，全面支持**大写驼峰自动分字**（如 `OpenType`、`HeliFoli`、`GitHub`），未命中词表时自动采用「前轻后重」通用算法切分。
 - **保留大小写与缩略词语义**：区分普通词与全大写缩写（如 `us / US`、`it / IT`、`ai / AI`），自然适配 `I'm`、`don't`、`you're`、`'cause` 等常见缩略形式，以及数字与常用标点。
 - **开箱即用**：核心折叠逻辑同时注册在 `ccmp / rclt / liga / calt` 特性中，Word 与现代浏览器无需手动开启高级排版开关即可自动生效。
@@ -86,18 +86,18 @@ Built purely with OpenType GSUB lookups and parametric geometry, **Tsquare** fol
 .tsquare-roman  { font-family: "Tsquare Roman",  "Noto Serif SC", serif; }
 ```
 
-### 3. 可选 OpenType 风格集（Stylistic Set `ss01`）
-- **默认**：词内均等字重（视觉干净均衡，长词块间紧致连贯）
+### 3. 可选 OpenType 风格集（Stylistic Sets）
+- **默认**：词内均等字重、多字长词块间紧致连贯、中式方格标点（`。「」`）
 - **`ss01`**：开启词内字重递减引导（Progressive Intra-Word Weight Decay），首字重、尾字轻强化读序引导，保留全大写加粗区分
+- **`ss02`**：切换为西式标点与宽松词距（Western Spacing and Punctuation），实心句点 `.`、西式引号 `“”` 与更舒展的词间距
 
 ```css
-/* 示例：在网页中开启可选的词内字重递减引导模式 */
-.tsquare-decay {
-  font-feature-settings: "ss01" 1;
-}
+/* 示例：按需开启字重递减（ss01）或西式标点词距（ss02） */
+.tsquare-decay { font-feature-settings: "ss01" 1; }
+.tsquare-west  { font-feature-settings: "ss02" 1; }
 ```
 
-> 在 Microsoft Word 中可通过「字体 → 高级 → 样式集 → 选择样式集 1」开启字重递减引导模式；在 Figma / Illustrator / Photoshop 中可在 OpenType 面板勾选 **Stylistic Set 1**。
+> 在 Microsoft Word 中可通过「字体 → 高级 → 样式集」选择样式集 1（字重递减）或样式集 2（西式排版）；在 Figma / Illustrator / Photoshop 中可在 OpenType 面板勾选对应 Stylistic Set。
 
 ---
 

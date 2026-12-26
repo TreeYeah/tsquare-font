@@ -9,6 +9,7 @@ Four contrasting, independently engineered OpenType English Square Word families
 OpenType Modes:
   - Default (ccmp / rclt / liga / calt): Uniform intra-word weight, automatic folding & morpheme/CamelCase splitting
   - ss01: Optional Progressive Intra-Word Weight Decay (heavy leads -> light follows; ALL-CAPS stays bold)
+  - ss02: Optional Western Spacing and Punctuation (solid period, curved quotes, wider word spacing)
 """
 
 import argparse
@@ -713,6 +714,17 @@ def generate_v30_fea(specs: dict) -> str:
     lines.append("} ss01;")
     lines.append("")
 
+    # Optional Stylistic Set 2 (ss02): Western Spacing and Punctuation (solid dot, curved quotes, wider word space)
+    lines.append("feature ss02 {")
+    lines.append('  featureNames { name 3 1 0x0409 "Western Spacing and Punctuation"; };')
+    lines.append("  sub period by period.west;")
+    lines.append("  sub quotedblleft by quotedblleft.west;")
+    lines.append("  sub quotedblright by quotedblright.west;")
+    lines.append("  sub quotedbl by quotedbl.west;")
+    lines.append("  pos space <0 0 300 0>;")
+    lines.append("} ss02;")
+    lines.append("")
+
     return "\n".join(lines)
 
 
@@ -777,8 +789,8 @@ def build_font(
         glyphs[gn] = shu_eng.skia_path_to_ttglyph(p)
         metrics[gn] = (adv, 80)
 
-    # Solid decimal point retained exclusively for `decimal_dot` lookup (e.g., 3.14, v6.0)
-    for ch, gn in [(".", "period.west")]:
+    # Western punctuation variants (used by `decimal_dot` and optional `ss02` Western Spacing & Punctuation)
+    for ch, gn in [(".", "period.west"), ('"', "quotedbl.west"), ("\u201c", "quotedblleft.west"), ("\u201d", "quotedblright.west")]:
         glyph_order.append(gn)
         p, adv = shu_eng.draw_punctuation(ch, weight_boost) if engine_mode == "shu" else eng.draw_punctuation(ch, weight_boost, cjk_mode=False)
         glyphs[gn] = shu_eng.skia_path_to_ttglyph(p)
