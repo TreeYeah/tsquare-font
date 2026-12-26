@@ -1,0 +1,2 @@
+skia-python>=87.5
+fonttools>=4.50.0

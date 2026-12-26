@@ -1,0 +1,24 @@
+# Python caches
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Scratch renders & heavy media (upload videos to Bilibili/Releases instead of Git)
+*.mp4
+*.wav
+*.log
+_iterations/
+_segs/
+experiments/
+audit_*.png
+kf*.png
+preview_*.png

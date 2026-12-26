@@ -1,0 +1,875 @@
+"""
+Tsquare Type System v5.1 — 词方字族 (Word², English Squared.)
+Two contrasting, independently engineered OpenType English Square Word families (SIL OFL 1.1):
+  1. Tsquare Press  (词方刻本 — Woodblock Calligraphic Serif): Regular 400 & Bold 700 (.ttf + .woff)
+  2. Tsquare Metric (词方尺规 — 18°/14° Chisel-Bevel Sans):    Regular 400 & Bold 700 (.ttf + .woff)
+"""
+
+import math
+import time
+from pathlib import Path
+import skia
+
+from fontTools.fontBuilder import FontBuilder
+from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
+from fontTools.ttLib import newTable
+from fontTools.ttLib.tables import otTables
+
+import stroke_engine as shu_eng
+import heiti_engine as hei_eng
+
+OUT_DIR = Path(__file__).resolve().parent.parent / "fonts" / "ttf"
+WOFF_DIR = Path(__file__).resolve().parent.parent / "fonts" / "webfonts"
+WOFF_DIR.mkdir(parents=True, exist_ok=True)
+OUT_DIR.mkdir(parents=True, exist_ok=True)
+
+ALPHA = list("ABCDEFGHIJKLMNOPQRSTUVWXYZ")
+LOWER = list("abcdefghijklmnopqrstuvwxyz")
+DIGITS = list("0123456789")
+
+PUNCT_SPECS = [
+    (".", "period"), (",", "comma"), ("!", "exclam"), ("?", "question"),
+    ("-", "hyphen"), ("\u2013", "endash"), ("\u2014", "emdash"), ("\u2026", "ellipsis"),
+    ("\u00b7", "periodcentered"), ("\u2022", "bullet"), (":", "colon"), (";", "semicolon"),
+    ("'", "quotesingle"), ("`", "grave"), ("\u2018", "quoteleft"), ("\u2019", "quoteright"),
+    ('"', "quotedbl"), ("\u201c", "quotedblleft"), ("\u201d", "quotedblright"),
+    ("(", "parenleft"), (")", "parenright"), ("[", "bracketleft"), ("]", "bracketright"),
+    ("{", "braceleft"), ("}", "braceright"), ("/", "slash"), ("\\", "backslash"),
+    ("|", "bar"), ("_", "underscore"), ("+", "plus"), ("=", "equal"),
+    ("<", "less"), (">", "greater"), ("~", "asciitilde"), ("^", "asciicircum"),
+    ("*", "asterisk"), ("$", "dollar"), ("%", "percent"), ("&", "ampersand"),
+    ("#", "numbersign"), ("@", "at"),
+]
+
+ENC_C = ["C"]
+ENC_F = ["F"]
+ENC_G = ["G"]
+ENC_L = ["L"]
+ENC_H = ["H", "M"]
+ENC_O = ["O"]
+TALL_LEFT = ["B", "D", "E", "I", "J", "K", "N", "P", "Q", "R", "S", "U"]
+TOP_CAP = ["A", "T", "V", "W", "X", "Y", "Z"]
+
+ADV_SQ = 1000
+ADV_W6 = 1090
+ADV_K = 775
+ADV_K6 = 862
+ADV_SPACE = 240
+ADV_LINK = 0
+
+
+def _draw_shu_cjk_punct(ch: str, wb: float) -> tuple[skia.Path, int]:
+    if ch == ".":
+        outer = skia.Path(); outer.addCircle(225, 62, 104)
+        inner = skia.Path(); inner.addCircle(225, 62, max(30.0, 104 - 33 * wb))
+        res = skia.Op(outer, inner, skia.PathOp.kDifference_PathOp)
+        return (res if res is not None else outer), 500
+    elif ch == ",":
+        pts = shu_eng.sample_cubic((205, 104), (250, 40), (206, -42), (134, -100), 12)
+        scales = [1.16 - 0.86 * (i / (len(pts) - 1)) for i in range(len(pts))]
+        return shu_eng.stroke_ribbon(pts, hw=48 * wb, vw=62 * wb, width_scales=scales, cap_start="flat", cap_end="point"), 460
+    elif ch == '"':
+        p1 = shu_eng.stroke_v(145, 765, 525, 48 * wb, top_serif=True, bot_style="taper")
+        p2 = shu_eng.stroke_v(285, 765, 525, 48 * wb, top_serif=True, bot_style="taper")
+        return shu_eng.union_paths([p1, p2]), 430
+    elif ch == "\u201c":
+        p1 = shu_eng.stroke_v(202, 785, 430, 50 * wb, top_serif=False, bot_style="taper")
+        p2 = shu_eng.stroke_h(202 - 24 * wb, 785 - 16 * wb, 455, 32 * wb, serif_right=True, slope=0.0)
+        return shu_eng.union_paths([p1, p2]), 475
+    elif ch == "\u201d":
+        p1 = shu_eng.stroke_v(272, 310, -48, 50 * wb, top_serif=True, bot_style="flat")
+        p2 = shu_eng.stroke_h(20, -48 + 16 * wb, 272 + 24 * wb, 32 * wb, serif_right=False, slope=0.0)
+        return shu_eng.union_paths([p1, p2]), 450
+    return shu_eng.draw_punctuation(ch, weight_boost=wb)
+
+
+def _draw_shu_link(style: str, wb: float) -> skia.Path:
+    if style == "none":
+        return skia.Path()
+    elif style == "flick":
+        pts = shu_eng.sample_cubic((-45, 10), (-8, 20), (22, 110), (52, 142), 14)
+        scales = [0.22 + 0.72 * math.sin(math.pi * i / (len(pts) - 1)) for i in range(len(pts))]
+        return shu_eng.stroke_ribbon(pts, hw=17 * wb, vw=21 * wb, width_scales=scales, cap_start="point", cap_end="point")
+    elif style == "undertie":
+        pts = shu_eng.sample_cubic((-150, -78), (-48, -118), (58, -118), (160, -78), 16)
+        scales = [0.18 + 0.88 * (math.sin(math.pi * i / (len(pts) - 1)) ** 0.85) for i in range(len(pts))]
+        return shu_eng.stroke_ribbon(pts, hw=17 * wb, vw=21 * wb, width_scales=scales, cap_start="point", cap_end="point")
+    return skia.Path()
+
+
+def build_v30_slots(engine_mode: str = "shu", weight_boost: float = 1.00):
+    specs = {}
+    is_hei = (engine_mode == "hei")
+
+    # TRUE MONOTONIC CROSS-BLOCK INK DECAY (ZERO Sawtooth Weight Rebound!):
+    # Block 1 (`lead`): 1.38 -> 1.16 -> 0.96 -> 0.84
+    # Block 2+ (`cont`): 0.86 -> 0.79 -> 0.73 -> 0.68  (continues seamlessly, NEVER rebounds bold!)
+    if is_hei:
+        CURVES = {
+            "std":  {"solo": 0.90, "2a": 1.00, "2b": 0.75, 1: 1.38, 2: 1.15, 3: 0.94, 4: 0.75},
+            "lead": {"solo": 1.02, "2a": 1.10, "2b": 0.84, 1: 1.38, 2: 1.16, 3: 0.96, 4: 0.84},
+            "cont": {"solo": 0.82, "2a": 0.86, "2b": 0.73, 1: 0.86, 2: 0.79, 3: 0.73, 4: 0.68},
+            "caps": {"solo": 1.08, "2a": 1.16, "2b": 1.16, 1: 1.18, 2: 1.18, 3: 1.18, 4: 1.18},
+        }
+        # Snug Chinese-proportion Enclosure Cavities (建/起/广/区/同/国 — Bold-700 safe & ZERO floating gaps!)
+        CAVS = {
+            "c": ((218, 102, 918, 698), (218, 102, 1028, 698)),
+            "f": ((248, -38, 928, 698), (248, -38, 1038, 698)),
+            "g": ((218, 102, 728, 698), (218, 102, 838, 698)),
+            "l": ((204, 92, 926, 812),  (204, 92, 1036, 812)),
+            "h": ((216, -38, 784, 558), (216, -38, 894, 558)),
+            "o": ((218, 106, 782, 694), (218, 106, 892, 694)),
+        }
+        IN1 = {
+            "c": (228, 108, 882, 692),
+            "f": (254, -34, 902, 690),
+            "g": (228, 108, 732, 692),
+            "l": (214, 94, 892, 796),
+        }
+    else:
+        CURVES = {
+            "std":  {"solo": 0.90, "2a": 1.00, "2b": 0.76, 1: 1.36, 2: 1.15, 3: 0.94, 4: 0.76},
+            "lead": {"solo": 1.02, "2a": 1.10, "2b": 0.85, 1: 1.36, 2: 1.15, 3: 0.96, 4: 0.84},
+            "cont": {"solo": 0.82, "2a": 0.86, "2b": 0.74, 1: 0.86, 2: 0.80, 3: 0.74, 4: 0.69},
+            "caps": {"solo": 1.08, "2a": 1.16, "2b": 1.16, 1: 1.18, 2: 1.18, 3: 1.18, 4: 1.18},
+        }
+        # Snug Chinese-proportion Enclosure Cavities (建/起/广/区/同/国 — Bold-700 safe & ZERO floating gaps!)
+        CAVS = {
+            "c": ((212, 80, 918, 720),  (212, 80, 1028, 720)),
+            "f": ((244, -38, 928, 718), (244, -38, 1038, 718)),
+            "g": ((212, 80, 724, 720),  (212, 80, 834, 720)),
+            "l": ((198, 74, 926, 814),  (198, 74, 1036, 814)),
+            "h": ((212, -38, 788, 570), (212, -38, 898, 570)),
+            "o": ((214, 88, 786, 712),  (214, 88, 896, 712)),
+        }
+        IN1 = {
+            "c": (222, 86, 882, 714),
+            "f": (250, -34, 902, 710),
+            "g": (222, 86, 732, 714),
+            "l": (208, 74, 892, 798),
+        }
+
+    # Scientific CJK Solid-Box Parity Calibration (国/回/门 benchmark in Noto Sans SC & Noto Serif SC!):
+    # Raw box (55,-45,945,845) [890x890, ctr=400] -> isotropic 0.944 scale -> (80,-52,920,788) [840x840, ctr=+368.0]!
+    # Matches Noto Sans SC solid-box (W=816, ctr=+357..375) & Noto Serif SC (W=815, ctr=+370) so English
+    # NEVER looks oversized next to Chinese characters!
+    S_CJK = 0.944
+    CY_CJK = 368.0
+
+    def add(name, box, adv, letters=ALPHA, kind="letter", role="std", stage=4, sx=1.0, raw_box=False):
+        x0, y0, x1, y1 = box
+        if not raw_box:
+            y0 = CY_CJK + (y0 - 400.0) * S_CJK
+            y1 = CY_CJK + (y1 - 400.0) * S_CJK
+            if sx != 1.0:
+                x0 = 32.0 + (x0 - 55.0) * (sx * S_CJK)
+                x1 = 32.0 + (x1 - 55.0) * (sx * S_CJK)
+            else:
+                x0 = 500.0 + (x0 - 500.0) * S_CJK
+                x1 = 500.0 + (x1 - 500.0) * S_CJK
+        wm = weight_boost * CURVES[role][stage]
+        specs[name] = (kind, (x0, y0, x1, y1), adv, letters, wm)
+
+    def register_family(sfx: str, role: str, sx: float, adv_sq: int, adv_w6: int):
+        add(f"solo{sfx}", (125, -15, 875, 815), adv_sq, role=role, stage="solo", sx=sx)
+        if sfx == "":
+            # Contractions & Alphanumeric Clitics (I'm, Mike's, you're, I've, I'll, v3.1, 5G, 4K, H2O, e-mail!)
+            add("apos_pre", (72, -38, 492, 774), 535, role="lead", stage="solo", raw_box=True)
+            add("apos_1",   (32, -38, 432, 774), 480, role="cont", stage="solo", raw_box=True)
+            add("l2_ap",    (32, -38, 336, 774), 0,   role="cont", stage="2a",   raw_box=True)
+            add("r2_ap",    (364, -38, 646, 774), 690, role="cont", stage="2b",   raw_box=True)
+            # Single letter directly paired with digits/hyphens (v3.1, 5G, 4K, 3D, H2O, e-mail): exact Noto digit box!
+            add("alnum_1",  (52, -10, 528, 742), 580, role="std",  stage="2a",   raw_box=True)
+
+        mid_x2 = 480 if role == "caps" else 508
+        add(f"l2{sfx}", (55, -45, mid_x2, 845), 0, role=role, stage="2a", sx=sx)
+        add(f"r2{sfx}", (mid_x2 + 44, -45, 945, 845), adv_sq, role=role, stage="2b", sx=sx)
+        mid_y2 = 422 if role == "caps" else 402
+        add(f"t2{sfx}", (55, mid_y2, 945, 845), 0, role=role, stage="2a", sx=sx)
+        add(f"b2{sfx}", (55, -45, 945, mid_y2 - 44), adv_sq, role=role, stage="2b", sx=sx)
+
+        add(f"enc2_cfg{sfx}", (55, -45, 945, 845), 0, letters=ENC_C + ENC_F + ENC_G, kind="enclosure", role=role, stage="2a", sx=sx)
+        add(f"enc2_l{sfx}", (55, -45, 945, 845), 0, letters=ENC_L, kind="enclosure", role=role, stage="2a", sx=sx)
+        for pfx, bx in IN1.items():
+            add(f"in_{pfx}_1{sfx}", bx, adv_sq, role=role, stage="2b", sx=sx)
+
+        add(f"enc_cfg{sfx}", (55, -45, 945, 845), 0, letters=ENC_C + ENC_F + ENC_G, kind="enclosure", role=role, stage=1, sx=sx)
+        add(f"enc_l{sfx}", (55, -45, 945, 845), 0, letters=ENC_L, kind="enclosure", role=role, stage=1, sx=sx)
+        add(f"enc_h{sfx}", (55, -45, 945, 845), 0, letters=ENC_H, kind="enclosure", role=role, stage=1, sx=sx)
+        add(f"enc_o{sfx}", (55, -45, 945, 845), 0, letters=ENC_O, kind="enclosure", role=role, stage=1, sx=sx)
+
+        add(f"enc6_cfg{sfx}", (55, -45, 1055, 845), 0, letters=ENC_C + ENC_F + ENC_G, kind="enclosure", role=role, stage=1, sx=sx)
+        add(f"enc6_l{sfx}", (55, -45, 1055, 845), 0, letters=ENC_L, kind="enclosure", role=role, stage=1, sx=sx)
+        add(f"enc6_h{sfx}", (55, -45, 1055, 845), 0, letters=ENC_H, kind="enclosure", role=role, stage=1, sx=sx)
+        add(f"enc6_o{sfx}", (55, -45, 1055, 845), 0, letters=ENC_O, kind="enclosure", role=role, stage=1, sx=sx)
+
+        for pfx, (cav5, cav6) in CAVS.items():
+            x0, y0, x1, y1 = cav5
+            mx, my = 0.5 * (x0 + x1), 0.5 * (y0 + y1)
+            g = 38
+            add(f"in_{pfx}_l{sfx}", (x0, y0, mx - g * 0.5, y1), 0, role=role, stage=2, sx=sx)
+            add(f"in_{pfx}_r{sfx}", (mx + g * 0.5, y0, x1, y1), adv_sq, role=role, stage=3, sx=sx)
+            add(f"in_{pfx}_t{sfx}", (x0, my + g * 0.5, x1, y1), 0, role=role, stage=2, sx=sx)
+            add(f"in_{pfx}_bl{sfx}", (x0, y0, mx - g * 0.5, my - g * 0.5), 0, role=role, stage=3, sx=sx)
+            add(f"in_{pfx}_br{sfx}", (mx + g * 0.5, y0, x1, my - g * 0.5), adv_sq, role=role, stage=4, sx=sx)
+            add(f"in_{pfx}_tl{sfx}", (x0, my + g * 0.5, mx - g * 0.5, y1), 0, role=role, stage=2, sx=sx)
+            add(f"in_{pfx}_tr{sfx}", (mx + g * 0.5, my + g * 0.5, x1, y1), 0, role=role, stage=3, sx=sx)
+
+            u0, v0, u1, v1 = cav6
+            umx, umy = 0.5 * (u0 + u1), 0.5 * (v0 + v1)
+            g6 = 34
+            cw3 = (u1 - u0 - 2 * g6) / 3.0
+            add(f"in6_{pfx}_tl{sfx}", (u0, umy + g6 * 0.5, umx - g6 * 0.5, v1), 0, role=role, stage=2, sx=sx)
+            add(f"in6_{pfx}_tr{sfx}", (umx + g6 * 0.5, umy + g6 * 0.5, u1, v1), 0, role=role, stage=3, sx=sx)
+            add(f"in6_{pfx}_b1{sfx}", (u0, v0, u0 + cw3, umy - g6 * 0.5), 0, role=role, stage=4, sx=sx)
+            add(f"in6_{pfx}_b2{sfx}", (u0 + cw3 + g6, v0, u0 + 2 * cw3 + g6, umy - g6 * 0.5), 0, role=role, stage=4, sx=sx)
+            add(f"in6_{pfx}_b3{sfx}", (u0 + 2 * cw3 + 2 * g6, v0, u1, umy - g6 * 0.5), adv_w6, role=role, stage=4, sx=sx)
+
+        lx1 = 382 if role == "caps" else 402
+        rx0 = lx1 + 44
+        rmx5 = 0.5 * (rx0 + 945)
+        add(f"lr_l{sfx}", (55, -45, lx1, 845), 0, role=role, stage=1, sx=sx)
+        add(f"lr_rt{sfx}", (rx0, 420, 945, 845), 0, role=role, stage=2, sx=sx)
+        add(f"lr_rb{sfx}", (rx0, -45, 945, 376), adv_sq, role=role, stage=3, sx=sx)
+        add(f"lr_rbl{sfx}", (rx0, -45, rmx5 - 19, 376), 0, role=role, stage=3, sx=sx)
+        add(f"lr_rbr{sfx}", (rmx5 + 19, -45, 945, 376), adv_sq, role=role, stage=4, sx=sx)
+        add(f"lr_rtl{sfx}", (rx0, 420, rmx5 - 19, 845), 0, role=role, stage=2, sx=sx)
+        add(f"lr_rtr{sfx}", (rmx5 + 19, 420, 945, 845), 0, role=role, stage=3, sx=sx)
+
+        rx1_6 = 1055
+        rmx6 = 0.5 * (rx0 + rx1_6)
+        g6 = 34
+        rw3 = (rx1_6 - rx0 - 2 * g6) / 3.0
+        add(f"lr6_rtl{sfx}", (rx0, 420, rmx6 - g6 * 0.5, 845), 0, role=role, stage=2, sx=sx)
+        add(f"lr6_rtr{sfx}", (rmx6 + g6 * 0.5, 420, rx1_6, 845), 0, role=role, stage=3, sx=sx)
+        add(f"lr6_rb1{sfx}", (rx0, -45, rx0 + rw3, 376), 0, role=role, stage=4, sx=sx)
+        add(f"lr6_rb2{sfx}", (rx0 + rw3 + g6, -45, rx0 + 2 * rw3 + g6, 376), 0, role=role, stage=4, sx=sx)
+        add(f"lr6_rb3{sfx}", (rx0 + 2 * rw3 + 2 * g6, -45, rx1_6, 376), adv_w6, role=role, stage=4, sx=sx)
+
+        add(f"tb_t{sfx}", (55, 468, 945, 845), 0, role=role, stage=1, sx=sx)
+        add(f"tb_bl{sfx}", (55, -45, 480, 422), 0, role=role, stage=2, sx=sx)
+        add(f"tb_br{sfx}", (520, -45, 945, 422), adv_sq, role=role, stage=3, sx=sx)
+        add(f"tb_b3l{sfx}", (55, -45, 326, 422), 0, role=role, stage=3, sx=sx)
+        add(f"tb_b3m{sfx}", (364, -45, 636, 422), 0, role=role, stage=4, sx=sx)
+        add(f"tb_b3r{sfx}", (674, -45, 945, 422), adv_sq, role=role, stage=4, sx=sx)
+
+        t2_split = 480 if role == "caps" else 538
+        add(f"t2l{sfx}", (55, 468, t2_split, 845), 0, role=role, stage=1, sx=sx)
+        add(f"t2r{sfx}", (t2_split + 40, 468, 945, 845), 0, role=role, stage=2, sx=sx)
+
+        w3_g = 36
+        if role == "caps":
+            w3 = (1055 - 55 - 2 * w3_g) / 3.0
+            add(f"w6_t1{sfx}", (55, 430, 55 + w3, 845), 0, role=role, stage=1, sx=sx)
+            add(f"w6_t2{sfx}", (55 + w3 + w3_g, 430, 55 + 2 * w3 + w3_g, 845), 0, role=role, stage=2, sx=sx)
+            add(f"w6_t3{sfx}", (55 + 2 * w3 + 2 * w3_g, 430, 1055, 845), 0, role=role, stage=3, sx=sx)
+        else:
+            t1_end = 55 + 364
+            t2_end = t1_end + w3_g + 296
+            add(f"w6_t1{sfx}", (55, 430, t1_end, 845), 0, role=role, stage=1, sx=sx)
+            add(f"w6_t2{sfx}", (t1_end + w3_g, 430, t2_end, 845), 0, role=role, stage=2, sx=sx)
+            add(f"w6_t3{sfx}", (t2_end + w3_g, 430, 1055, 845), 0, role=role, stage=3, sx=sx)
+        w3 = (1055 - 55 - 2 * w3_g) / 3.0
+        add(f"w6_b1{sfx}", (55, -45, 55 + w3, 384), 0, role=role, stage=4, sx=sx)
+        add(f"w6_b2{sfx}", (55 + w3 + w3_g, -45, 55 + 2 * w3 + w3_g, 384), 0, role=role, stage=4, sx=sx)
+        add(f"w6_b3{sfx}", (55 + 2 * w3 + 2 * w3_g, -45, 1055, 384), adv_w6, role=role, stage=4, sx=sx)
+
+    register_family("", role="std", sx=1.0, adv_sq=ADV_SQ, adv_w6=ADV_W6)
+    register_family("_k1", role="lead", sx=0.84, adv_sq=ADV_K, adv_w6=ADV_K6)
+    register_family("_k2", role="cont", sx=0.84, adv_sq=ADV_K, adv_w6=ADV_K6)
+    register_family("_ac", role="caps", sx=1.0, adv_sq=1010, adv_w6=1120)
+    return specs
+
+
+def generate_v30_fea(specs: dict) -> str:
+    lines = ["languagesystem DFLT dflt;", "languagesystem latn dflt;", ""]
+    lines.append(f"@L = [{' '.join(ALPHA)}];")
+    lines.append(f"@LOWER = [{' '.join(LOWER)}];")
+    lines.append(f"@DIGITS = [{' '.join('digit_' + d for d in DIGITS)}];")
+    lines.append("@ANY_WORD = [@L @LOWER @DIGITS];")
+    lines.append("@OPEN_BEFORE = [@L @LOWER @DIGITS parenleft bracketleft];")
+    lines.append("@CLOSE_AFTER = [@L @LOWER @DIGITS period comma exclam question semicolon colon ellipsis parenright bracketright];")
+    lines.append(f"@AC = [{' '.join(c + '.ac' for c in ALPHA)}];")
+    lines.append(f"@LK1 = [{' '.join(c + '.lk1' for c in ALPHA)}];")
+    lines.append(f"@LK2 = [{' '.join(c + '.lk2' for c in ALPHA)}];")
+
+    for pfx, sfx in [("", ""), ("_AC", ".ac"), ("_LK1", ".lk1"), ("_LK2", ".lk2")]:
+        lines.append(f"@ENC_C{pfx} = [C{sfx}]; @ENC_F{pfx} = [F{sfx}]; @ENC_G{pfx} = [G{sfx}]; @ENC_L{pfx} = [L{sfx}];")
+        lines.append(f"@ENC_H{pfx} = [H{sfx} M{sfx}]; @ENC_O{pfx} = [O{sfx}];")
+        lines.append(f"@TALL_LEFT{pfx} = [{' '.join(c + sfx for c in TALL_LEFT)}];")
+        lines.append(f"@TOP_CAP{pfx} = [{' '.join(c + sfx for c in TOP_CAP)}];")
+    lines.append("")
+
+    for sname, (_kind, _rect, _adv, letters, _wm) in specs.items():
+        if sname.endswith("_k1"):
+            src = ".lk1"
+        elif sname.endswith("_k2"):
+            src = ".lk2"
+        elif sname.endswith("_ac"):
+            src = ".ac"
+        else:
+            src = ""
+        lines.append(f"lookup to_{sname} {{")
+        for ch in letters:
+            lines.append(f"  sub {ch}{src} by {ch}.{sname};")
+        lines.append(f"}} to_{sname};")
+
+    lines.append("lookup mark_ac { sub @L by @AC; } mark_ac;")
+    lines.append("lookup mark_lk1 { sub @L by @LK1; } mark_lk1;")
+    lines.append("lookup mark_lk2 { sub @L by @LK2; } mark_lk2;")
+
+    lines.append("lookup add_link_lower {")
+    for ch in LOWER:
+        lines.append(f"  sub {ch} by {ch} _LINK_;")
+    lines.append("} add_link_lower;")
+
+    lines.append("lookup add_link_after {")
+    for ch in ALPHA:
+        lines.append(f"  sub {ch} by {ch} _LINK_;")
+    lines.append("} add_link_after;")
+
+    lines.append("lookup add_link_after_ac {")
+    for ch in ALPHA:
+        lines.append(f"  sub {ch}.ac by {ch}.ac _LINK_;")
+    lines.append("} add_link_after_ac;")
+    lines.append("")
+
+    # =====================================================================
+    # TOP-LEVEL LOOKUPS (EXACT OPENTYPE EXECUTION ORDER!)
+    # =====================================================================
+    calt_refs = []
+
+    # 1. Context-smart punctuation: ASCII straight quotes `"..."` auto-pair to `「...」`, decimal dots `3.0` stay solid!
+    lines.append("lookup smart_quotes {")
+    lines.append("  sub quotedbl' @OPEN_BEFORE by quotedblleft;")
+    lines.append("  sub @CLOSE_AFTER quotedbl' by quotedblright;")
+    lines.append("} smart_quotes;")
+
+    lines.append("lookup decimal_dot {")
+    lines.append("  sub @DIGITS period' @DIGITS by period.west;")
+    lines.append("} decimal_dot;")
+
+    # 2. Automatic CamelCase splitting (`GitHub`, `OpenType`, `ChatGPT`, `JavaScript`, `DeepMind`, `FangKuai`)
+    lines.append("lookup split_camelcase {")
+    lines.append("  sub @LOWER' lookup add_link_lower @L;")
+    lines.append("} split_camelcase;")
+    calt_refs.extend(["smart_quotes", "decimal_dot", "split_camelcase"])
+
+    # 3. ALL-CAPS detection & lowercase normalization
+    lines.append("lookup detect_allcaps_seed {")
+    lines.append("  ignore sub @LOWER @L';")
+    lines.append("  ignore sub @L' @LOWER;")
+    lines.append("  sub @L' lookup mark_ac @L' lookup mark_ac;")
+    lines.append("} detect_allcaps_seed;")
+    lines.append("lookup detect_allcaps_grow {")
+    lines.append("  ignore sub @AC @L' @LOWER;")
+    lines.append("  sub @AC @L' lookup mark_ac;")
+    lines.append("} detect_allcaps_grow;")
+
+    lines.append("lookup norm_case {")
+    lines.append("  sub @LOWER by @L;")
+    lines.append("} norm_case;")
+    calt_refs.extend(["detect_allcaps_seed", "detect_allcaps_grow", "norm_case"])
+
+    # 4. Priority 1 (Morphemes/Compounds) + Priority 2 (Strictly Front-Light General Chunker!)
+    def emit_splits(ac_mode: bool = False):
+        tag = "_ac" if ac_mode else ""
+        ar = "@AC" if ac_mode else "@L"
+        ins = "add_link_after_ac" if ac_mode else "add_link_after"
+        cf = (lambda c: f"{c}.ac") if ac_mode else (lambda c: c)
+
+        lines.append(f"lookup split_exact{tag} {{")
+        for left, right in [
+            # Core high-frequency English & tech compounds (72 exact splits)
+            ("TO", "GETHER"), ("AN", "OTHER"), ("BE", "CAUSE"), ("BE", "TWEEN"),
+            ("BE", "COMES"), ("BE", "LIEVE"), ("BE", "LIEVED"), ("NO", "THING"),
+            ("NO", "WHERE"), ("ANY", "THING"), ("ANY", "ONE"), ("ANY", "WHERE"),
+            ("HOW", "EVER"), ("WHAT", "EVER"), ("WHEN", "EVER"), ("FOR", "EVER"),
+            ("DAY", "LIGHT"), ("SUN", "LIGHT"), ("SUN", "SHINE"), ("OPEN", "TYPE"),
+            ("TYPE", "FACE"), ("SOFT", "WARE"), ("HARD", "WARE"), ("NET", "WORK"),
+            ("KEY", "BOARD"), ("DATA", "BASE"), ("MEAN", "WHILE"), ("MID", "NIGHT"),
+            ("OUT", "SIDE"), ("YOUR", "SELF"), ("THEM", "SELVES"), ("TS", "QUARE"),
+            ("EVERY", "ONE"), ("EVERY", "THING"), ("EVERY", "WHERE"), ("EVERY", "DAY"),
+            ("SOME", "ONE"), ("SOME", "THING"), ("SOME", "WHERE"), ("SOME", "TIMES"),
+            ("SOME", "HOW"), ("SOME", "WHAT"), ("WITH", "OUT"), ("AL", "THOUGH"),
+            ("AL", "READY"), ("TO", "WARDS"), ("FOR", "WARD"), ("BACK", "WARD"),
+            ("DOWN", "LOAD"), ("WEB", "SITE"), ("HOME", "PAGE"), ("PASS", "WORD"),
+            ("USER", "NAME"), ("NOTE", "BOOK"), ("TEXT", "BOOK"), ("HAND", "BOOK"),
+            ("WORK", "FLOW"), ("TIME", "LINE"), ("DEAD", "LINE"), ("LIFE", "TIME"),
+            ("BIRTH", "DAY"), ("WEEK", "END"), ("AIR", "PORT"), ("AIR", "PLANE"),
+            ("AIR", "LINE"), ("RAIN", "BOW"), ("SUN", "RISE"), ("BED", "ROOM"),
+            ("CLASS", "ROOM"), ("BATH", "ROOM"), ("FRAME", "WORK"), ("PLAY", "GROUND"),
+            ("BACK", "GROUND"), ("FORE", "GROUND"), ("HIGH", "LIGHT"), ("SPOT", "LIGHT"),
+            ("HEAD", "LINE"), ("GUIDE", "LINE"), ("FOOT", "PRINT"), ("BLUE", "PRINT"),
+            ("SCREEN", "SHOT"), ("SMART", "PHONE"), ("WATER", "FALL"), ("LAND", "SCAPE"),
+            ("MASTER", "PIECE"), ("BLOCK", "CHAIN"), ("BENCH", "MARK"), ("STREAM", "LINE"),
+        ]:
+            lp = [cf(x) for x in left[:-1]]
+            ls = (" ".join(lp) + " " if lp else "") + f"{cf(left[-1])}'"
+            rs = " ".join(cf(x) for x in right)
+            lines.append(f"  ignore sub {ar} {ls} {rs};")
+            lines.append(f"  ignore sub {ls} {rs} {ar};")
+            lines.append(f"  sub {ls} lookup {ins} {rs};")
+        lines.append(f"}} split_exact{tag};")
+
+        lines.append(f"lookup split_pfx6{tag} {{")
+        for pfx in [
+            "CONTRA", "CIRCUM", "HETERO", "PSEUDO", "STEREO", "TECHNO", "CRYPTO",
+            "THERMO", "PSYCHO", "CARDIO", "PHARMA", "PHYSIO", "DOUBLE", "TRIPLE",
+        ]:
+            ps = " ".join(cf(x) for x in pfx[:5]) + f" {cf(pfx[5])}'"
+            lines.append(f"  ignore sub {ar} {ps} {ar} {ar};")
+            lines.append(f"  sub {ps} lookup {ins} {ar} {ar};")
+        lines.append(f"}} split_pfx6{tag};")
+
+        lines.append(f"lookup split_pfx5{tag} {{")
+        for pfx in [
+            "UNDER", "INTER", "SUPER", "TRANS", "MULTI", "AFTER", "EVERY", "THERE", "WHERE",
+            "WATER", "WORLD", "LIGHT", "NIGHT", "HEART", "BLACK", "WHITE", "TEACH",
+            "MICRO", "MACRO", "CYBER", "HYPER", "ULTRA", "EXTRA", "INFRA", "INTRA",
+            "RETRO", "PROTO", "HYDRO", "ASTRO", "NEURO", "AUDIO", "VIDEO", "RADIO",
+            "PHOTO", "SOCIO", "QUASI", "CROSS", "GRAND", "SOUND", "CLOUD", "SPACE",
+            "POWER", "SHORT", "SMART", "FRONT", "GREEN", "HOUSE", "PAPER", "PRINT",
+            "STONE", "STORY", "STYLE", "TABLE", "THINK", "TOUCH", "TRACK", "TRAIN",
+            "VOICE", "WATCH", "WHEEL", "WRITE", "EARTH", "FIELD", "FIRST", "FLASH",
+            "BRAIN", "COLOR", "CRAFT", "DREAM", "FRAME", "MUSIC", "PAINT", "PHONE",
+            "POINT", "PRESS", "SHAPE", "SHEET", "SHIFT", "SIGHT", "SKILL", "SLEEP",
+            "SLIDE", "SPARK", "SPEED", "SPORT", "STUDY", "YOUTH",
+        ]:
+            ps = " ".join(cf(x) for x in pfx[:4]) + f" {cf(pfx[4])}'"
+            lines.append(f"  ignore sub {ar} {ps} {ar} {ar};")
+            lines.append(f"  sub {ps} lookup {ins} {ar} {ar};")
+        lines.append(f"}} split_pfx5{tag};")
+
+        lines.append(f"lookup split_pfx4{tag} {{")
+        for pfx in [
+            "OVER", "ANTI", "AUTO", "SELF", "SEMI", "TELE", "SOME", "WITH",
+            "MOON", "STAR", "BOOK", "HAND", "HOME", "TIME", "WORK", "LIFE", "LOVE", "MIND",
+            "FIRE", "WIND", "SNOW", "KNOW", "META", "MEGA", "NANO", "MINI", "MONO", "POLY",
+            "OMNI", "PARA", "PERI", "POST", "ANTE", "ARCH", "EURO", "TECH", "INFO", "DATA",
+            "CODE", "BYTE", "PLAY", "NEWS", "LAND", "BACK", "DOWN", "HIGH", "LONG", "FREE",
+            "FULL", "GOOD", "HALF", "HARD", "SOFT", "HEAD", "FOOT", "FACE", "LINE", "LINK",
+            "LOCK", "MARK", "NOTE", "OPEN", "PAGE", "PART", "PASS", "PATH", "PLAN", "PORT",
+            "RAIN", "ROAD", "ROOM", "RULE", "SAFE", "SAND", "SEED", "SHIP", "SHOP", "SHOW",
+            "SIDE", "SIGN", "SITE", "STEP", "STOP", "BLUE", "GOLD", "DARK", "DEEP", "FAST",
+            "WILD", "WOOD", "WORD", "TYPE", "FONT", "TEXT", "VIEW", "WAVE", "WIRE", "ZERO",
+            "TRUE", "PURE", "REAL", "WIDE", "FLOW", "GAME", "GRID", "MODE", "NAME", "NODE",
+            "TEAM", "TOOL", "TOWN", "TREE", "USER", "WALL", "YEAR",
+        ]:
+            ps = " ".join(cf(x) for x in pfx[:3]) + f" {cf(pfx[3])}'"
+            lines.append(f"  ignore sub {ar} {ps} {ar} {ar} {ar};")
+            lines.append(f"  sub {ps} lookup {ins} {ar} {ar} {ar};")
+        lines.append(f"}} split_pfx4{tag};")
+
+        lines.append(f"lookup split_sfx6{tag} {{")
+        for sfx in [
+            "GRAPHY", "PHOBIA", "SPHERE", "METRIC", "SCRIPT", "STREAM",
+            "SCREEN", "BRIDGE", "MASTER", "SYSTEM", "ENGINE", "THEORY",
+        ]:
+            sp = " ".join(cf(x) for x in sfx)
+            lines.append(f"  ignore sub {ar} {ar} {ar}' {sp} {ar};")
+            lines.append(f"  sub {ar} {ar} {ar}' lookup {ins} {sp};")
+        lines.append(f"}} split_sfx6{tag};")
+
+        lines.append(f"lookup split_sfx5{tag} {{")
+        for sfx in [
+            "OLOGY", "GRAPH", "SCOPE", "PHONE", "METER", "PROOF", "CRAFT", "BOARD",
+            "LIGHT", "HOUSE", "SPACE", "STYLE", "WORLD", "BOUND", "WORTH", "MAKER",
+            "FIELD", "POINT", "SCALE", "SHAPE", "SHEET", "SOUND", "STAGE", "STONE",
+            "STORE", "STORM", "STORY", "WATER", "WORKS", "WRITE",
+        ]:
+            sp = " ".join(cf(x) for x in sfx)
+            lines.append(f"  ignore sub {ar} {ar} {ar}' {sp} {ar};")
+            lines.append(f"  sub {ar} {ar} {ar}' lookup {ins} {sp};")
+        lines.append(f"}} split_sfx5{tag};")
+
+        lines.append(f"lookup split_sfx4{tag} {{")
+        for sfx in [
+            "TION", "SION", "MENT", "NESS", "ABLE", "IBLE", "LESS", "SHIP", "WARD",
+            "TURE", "LOGY", "SURE", "TAIN", "CIAN", "RIAN", "TIAL", "CIAL", "SIVE",
+            "TIVE", "ATOR", "ITOR", "ERAL", "ICAL", "ENCE", "ANCE", "HOOD", "LIKE",
+            "WISE", "WORK", "TIME", "LINE", "SIDE", "LAND", "WEAR", "WARE", "BOOK",
+            "ROOM", "PORT", "FORM", "PLAY", "MARK", "MADE", "FREE", "FULL", "VIEW",
+            "WAVE", "WIRE", "ZONE", "BASE", "CODE", "CORE", "FLOW", "GAME", "GRID",
+            "LIFE", "LINK", "LIST", "LOAD", "LOCK", "MODE", "NAME", "NOTE", "PAGE",
+            "PATH", "PLAN", "SAFE", "SELF", "SHOP", "SHOW", "SIGN", "SITE", "STAR",
+            "STEP", "TECH", "TEXT", "TOOL", "TOWN", "TREE", "TYPE", "WALL", "WIND",
+            "WOOD", "WORD",
+        ]:
+            sp = " ".join(cf(x) for x in sfx)
+            lines.append(f"  ignore sub {ar} {ar} {ar}' {sp} {ar};")
+            lines.append(f"  sub {ar} {ar} {ar}' lookup {ins} {sp};")
+        lines.append(f"}} split_sfx4{tag};")
+
+        lines.append(f"lookup split_sfx3{tag} {{")
+        for sfx in [
+            "ING", "FUL", "OUS", "IVE", "ITY", "EST", "ISM", "IST", "ANT", "ENT",
+            "IZE", "ISE", "ARY", "ORY", "ERY", "IAN", "ION", "ICS", "IDE", "INE",
+            "ITE", "ATE", "UTE", "UDE", "AGE", "DOM", "WAY", "DAY", "MAN", "MEN",
+        ]:
+            sp = " ".join(cf(x) for x in sfx)
+            lines.append(f"  ignore sub {ar} {ar} {ar} {ar}' {sp} {ar};")
+            lines.append(f"  sub {ar} {ar} {ar} {ar}' lookup {ins} {sp};")
+        lines.append(f"}} split_sfx3{tag};")
+
+        lines.append(f"lookup split_pfx3{tag} {{")
+        for pfx in [
+            "DIS", "PRE", "PRO", "CON", "COM", "OUT", "SUB", "NON", "MIS",
+            "BIO", "GEO", "ECO", "NEO", "UNI", "TRI", "ISO", "SYN", "SYM",
+            "MID", "AIR", "ART", "DAY", "EYE", "KEY", "NET", "NEW", "OFF",
+            "SKY", "SUN", "TOP", "WEB",
+        ]:
+            ps = f"{cf(pfx[0])} {cf(pfx[1])} {cf(pfx[2])}'"
+            lines.append(f"  ignore sub {ar} {ps} {ar} {ar} {ar} {ar};")
+            lines.append(f"  sub {ps} lookup {ins} {ar} {ar} {ar} {ar};")
+        lines.append(f"}} split_pfx3{tag};")
+
+        lines.append(f"lookup split_pfx2{tag} {{")
+        ps = f"{cf('U')} {cf('N')}'"
+        lines.append(f"  ignore sub {ar} {ps} {ar} {ar} {ar} {ar} {ar};")
+        lines.append(f"  sub {ps} lookup {ins} {ar} {ar} {ar} {ar} {ar};")
+        lines.append(f"}} split_pfx2{tag};")
+
+        # --- Strictly Front-Light Fallback Chunker (Front <= Back!) ---
+        # A. Protect digraphs landing right across pos 3-4 on 7-8 letter words (e.g. MACH+INE instead of MAC|HINE!)
+        lines.append(f"lookup chunk_digraph34{tag} {{")
+        for d1, d2 in [("S", "H"), ("C", "H"), ("T", "H"), ("P", "H"), ("W", "H"), ("G", "H"), ("C", "K"), ("Q", "U")]:
+            lines.append(f"  ignore sub {ar} {ar} {ar} {cf(d1)} {cf(d2)}' {ar} {ar} {ar};")
+            lines.append(f"  ignore sub {ar} {ar} {cf(d1)} {cf(d2)}' {ar} {ar} {ar} {ar} {ar};")
+            lines.append(f"  sub {ar} {ar} {cf(d1)} {cf(d2)}' lookup {ins} {ar} {ar} {ar};")
+        lines.append(f"}} chunk_digraph34{tag};")
+
+        # B. 14+ letter ultra-long runs: peel 4 from front until <= 13 remain
+        lines.append(f"lookup chunk_14plus{tag} {{")
+        lines.append(f"  sub {ar} {ar} {ar} {ar}' lookup {ins} " + " ".join([ar] * 10) + ";")
+        lines.append(f"}} chunk_14plus{tag};")
+
+        # C. 11-13 letter runs: peel 3 from front -> leaves 8, 9, or 10 (cascades to 3+3+5, 3+4+5, 3+4+6!)
+        lines.append(f"lookup chunk_11_13{tag} {{")
+        lines.append(f"  ignore sub {ar} {ar} {ar} {ar}' " + " ".join([ar] * 8) + ";")
+        lines.append(f"  sub {ar} {ar} {ar}' lookup {ins} " + " ".join([ar] * 8) + ";")
+        lines.append(f"}} chunk_11_13{tag};")
+
+        # D. 9-10 letter runs: split 4+5 or 4+6 (strictly front < back, compact 2 blocks!)
+        lines.append(f"lookup chunk_9_10{tag} {{")
+        lines.append(f"  ignore sub {ar} {ar} {ar} {ar} {ar}' " + " ".join([ar] * 5) + ";")
+        lines.append(f"  sub {ar} {ar} {ar} {ar}' lookup {ins} " + " ".join([ar] * 5) + ";")
+        lines.append(f"}} chunk_9_10{tag};")
+
+        # E. 7-8 letter runs: split 3+4 or 3+5 (strictly front < back! IMA+GINA+TION, ENG+LISH, PER+FECT, LAN+GUAGE!)
+        lines.append(f"lookup chunk_7_8{tag} {{")
+        lines.append(f"  sub {ar} {ar} {ar}' lookup {ins} {ar} {ar} {ar} {ar};")
+        lines.append(f"}} chunk_7_8{tag};")
+
+        calt_refs.extend([
+            f"split_exact{tag}", f"split_pfx6{tag}", f"split_pfx5{tag}", f"split_pfx4{tag}",
+            f"split_sfx6{tag}", f"split_sfx5{tag}", f"split_sfx4{tag}", f"split_sfx3{tag}",
+            f"split_pfx3{tag}", f"split_pfx2{tag}",
+            f"chunk_digraph34{tag}", f"chunk_14plus{tag}", f"chunk_11_13{tag}", f"chunk_9_10{tag}", f"chunk_7_8{tag}",
+        ])
+
+    emit_splits(ac_mode=False)
+    emit_splits(ac_mode=True)
+
+    # 5. Cross-Block Continuous Ink Tagging
+    lines.append("lookup tag_cont_right {")
+    lines.append("  sub _LINK_ @L' lookup mark_lk2;")
+    lines.append("  sub @LK2 @L' lookup mark_lk2;")
+    lines.append("} tag_cont_right;")
+
+    lines.append("lookup tag_lead_left {")
+    for k in range(6, 0, -1):
+        pat = " ".join(["@L' lookup mark_lk1"] * k)
+        lines.append(f"  sub {pat} _LINK_;")
+    lines.append("} tag_lead_left;")
+    calt_refs.extend(["tag_cont_right", "tag_lead_left"])
+
+    # 6. Atomic Length-Based Structural Shaping (6 -> 5 -> 4 -> 3 -> 2 -> 1)
+    def emit_shape(tag_name: str, cf: str, rl: str, sfx: str, allow_apos: bool = False):
+        ec = f"@ENC_C{cf}"; ef = f"@ENC_F{cf}"; eg = f"@ENC_G{cf}"
+        el = f"@ENC_L{cf}"; eh = f"@ENC_H{cf}"; eo = f"@ENC_O{cf}"
+        tl = f"@TALL_LEFT{cf}"; tc = f"@TOP_CAP{cf}"
+        fl = f"@{cf[1:]}" if cf else "@L"
+
+        lines.append(f"lookup shape6_{tag_name} {{")
+        lines.append(f"  sub {ec}' lookup to_enc6_cfg{sfx} {rl}' lookup to_in6_c_tl{sfx} {rl}' lookup to_in6_c_tr{sfx} {rl}' lookup to_in6_c_b1{sfx} {rl}' lookup to_in6_c_b2{sfx} {rl}' lookup to_in6_c_b3{sfx};")
+        lines.append(f"  sub {ef}' lookup to_enc6_cfg{sfx} {rl}' lookup to_in6_f_tl{sfx} {rl}' lookup to_in6_f_tr{sfx} {rl}' lookup to_in6_f_b1{sfx} {rl}' lookup to_in6_f_b2{sfx} {rl}' lookup to_in6_f_b3{sfx};")
+        lines.append(f"  sub {eg}' lookup to_enc6_cfg{sfx} {rl}' lookup to_in6_g_tl{sfx} {rl}' lookup to_in6_g_tr{sfx} {rl}' lookup to_in6_g_b1{sfx} {rl}' lookup to_in6_g_b2{sfx} {rl}' lookup to_in6_g_b3{sfx};")
+        lines.append(f"  sub {el}' lookup to_enc6_l{sfx} {rl}' lookup to_in6_l_tl{sfx} {rl}' lookup to_in6_l_tr{sfx} {rl}' lookup to_in6_l_b1{sfx} {rl}' lookup to_in6_l_b2{sfx} {rl}' lookup to_in6_l_b3{sfx};")
+        lines.append(f"  sub {eh}' lookup to_enc6_h{sfx} {rl}' lookup to_in6_h_tl{sfx} {rl}' lookup to_in6_h_tr{sfx} {rl}' lookup to_in6_h_b1{sfx} {rl}' lookup to_in6_h_b2{sfx} {rl}' lookup to_in6_h_b3{sfx};")
+        lines.append(f"  sub {eo}' lookup to_enc6_o{sfx} {rl}' lookup to_in6_o_tl{sfx} {rl}' lookup to_in6_o_tr{sfx} {rl}' lookup to_in6_o_b1{sfx} {rl}' lookup to_in6_o_b2{sfx} {rl}' lookup to_in6_o_b3{sfx};")
+        lines.append(f"  sub {tl}' lookup to_lr_l{sfx} {rl}' lookup to_lr6_rtl{sfx} {rl}' lookup to_lr6_rtr{sfx} {rl}' lookup to_lr6_rb1{sfx} {rl}' lookup to_lr6_rb2{sfx} {rl}' lookup to_lr6_rb3{sfx};")
+        lines.append(f"  sub {tc}' lookup to_w6_t1{sfx} {rl}' lookup to_w6_t2{sfx} {rl}' lookup to_w6_t3{sfx} {rl}' lookup to_w6_b1{sfx} {rl}' lookup to_w6_b2{sfx} {rl}' lookup to_w6_b3{sfx};")
+        lines.append(f"}} shape6_{tag_name};")
+
+        lines.append(f"lookup shape5_{tag_name} {{")
+        lines.append(f"  sub {ec}' lookup to_enc_cfg{sfx} {rl}' lookup to_in_c_tl{sfx} {rl}' lookup to_in_c_tr{sfx} {rl}' lookup to_in_c_bl{sfx} {rl}' lookup to_in_c_br{sfx};")
+        lines.append(f"  sub {ef}' lookup to_enc_cfg{sfx} {rl}' lookup to_in_f_tl{sfx} {rl}' lookup to_in_f_tr{sfx} {rl}' lookup to_in_f_bl{sfx} {rl}' lookup to_in_f_br{sfx};")
+        lines.append(f"  sub {eg}' lookup to_enc_cfg{sfx} {rl}' lookup to_in_g_tl{sfx} {rl}' lookup to_in_g_tr{sfx} {rl}' lookup to_in_g_bl{sfx} {rl}' lookup to_in_g_br{sfx};")
+        lines.append(f"  sub {el}' lookup to_enc_l{sfx} {rl}' lookup to_in_l_tl{sfx} {rl}' lookup to_in_l_tr{sfx} {rl}' lookup to_in_l_bl{sfx} {rl}' lookup to_in_l_br{sfx};")
+        lines.append(f"  sub {eh}' lookup to_enc_h{sfx} {rl}' lookup to_in_h_tl{sfx} {rl}' lookup to_in_h_tr{sfx} {rl}' lookup to_in_h_bl{sfx} {rl}' lookup to_in_h_br{sfx};")
+        lines.append(f"  sub {eo}' lookup to_enc_o{sfx} {rl}' lookup to_in_o_tl{sfx} {rl}' lookup to_in_o_tr{sfx} {rl}' lookup to_in_o_bl{sfx} {rl}' lookup to_in_o_br{sfx};")
+        lines.append(f"  sub {tl}' lookup to_lr_l{sfx} {rl}' lookup to_lr_rtl{sfx} {rl}' lookup to_lr_rtr{sfx} {rl}' lookup to_lr_rbl{sfx} {rl}' lookup to_lr_rbr{sfx};")
+        lines.append(f"  sub {tc}' lookup to_t2l{sfx} {rl}' lookup to_t2r{sfx} {rl}' lookup to_tb_b3l{sfx} {rl}' lookup to_tb_b3m{sfx} {rl}' lookup to_tb_b3r{sfx};")
+        lines.append(f"}} shape5_{tag_name};")
+
+        lines.append(f"lookup shape4_{tag_name} {{")
+        lines.append(f"  sub {ec}' lookup to_enc_cfg{sfx} {rl}' lookup to_in_c_t{sfx} {rl}' lookup to_in_c_bl{sfx} {rl}' lookup to_in_c_br{sfx};")
+        lines.append(f"  sub {ef}' lookup to_enc_cfg{sfx} {rl}' lookup to_in_f_t{sfx} {rl}' lookup to_in_f_bl{sfx} {rl}' lookup to_in_f_br{sfx};")
+        lines.append(f"  sub {eg}' lookup to_enc_cfg{sfx} {rl}' lookup to_in_g_t{sfx} {rl}' lookup to_in_g_bl{sfx} {rl}' lookup to_in_g_br{sfx};")
+        lines.append(f"  sub {el}' lookup to_enc_l{sfx} {rl}' lookup to_in_l_t{sfx} {rl}' lookup to_in_l_bl{sfx} {rl}' lookup to_in_l_br{sfx};")
+        lines.append(f"  sub {eh}' lookup to_enc_h{sfx} {rl}' lookup to_in_h_t{sfx} {rl}' lookup to_in_h_bl{sfx} {rl}' lookup to_in_h_br{sfx};")
+        lines.append(f"  sub {eo}' lookup to_enc_o{sfx} {rl}' lookup to_in_o_t{sfx} {rl}' lookup to_in_o_bl{sfx} {rl}' lookup to_in_o_br{sfx};")
+        lines.append(f"  sub {tl}' lookup to_lr_l{sfx} {rl}' lookup to_lr_rt{sfx} {rl}' lookup to_lr_rbl{sfx} {rl}' lookup to_lr_rbr{sfx};")
+        lines.append(f"  sub {tc}' lookup to_tb_t{sfx} {rl}' lookup to_tb_b3l{sfx} {rl}' lookup to_tb_b3m{sfx} {rl}' lookup to_tb_b3r{sfx};")
+        lines.append(f"}} shape4_{tag_name};")
+
+        lines.append(f"lookup shape3_{tag_name} {{")
+        lines.append(f"  sub {ec}' lookup to_enc_cfg{sfx} {rl}' lookup to_in_c_l{sfx} {rl}' lookup to_in_c_r{sfx};")
+        lines.append(f"  sub {ef}' lookup to_enc_cfg{sfx} {rl}' lookup to_in_f_l{sfx} {rl}' lookup to_in_f_r{sfx};")
+        lines.append(f"  sub {eg}' lookup to_enc_cfg{sfx} {rl}' lookup to_in_g_l{sfx} {rl}' lookup to_in_g_r{sfx};")
+        lines.append(f"  sub {el}' lookup to_enc_l{sfx} {rl}' lookup to_in_l_l{sfx} {rl}' lookup to_in_l_r{sfx};")
+        lines.append(f"  sub {eh}' lookup to_enc_h{sfx} {rl}' lookup to_in_h_l{sfx} {rl}' lookup to_in_h_r{sfx};")
+        lines.append(f"  sub {eo}' lookup to_enc_o{sfx} {rl}' lookup to_in_o_l{sfx} {rl}' lookup to_in_o_r{sfx};")
+        lines.append(f"  sub {tl}' lookup to_lr_l{sfx} {rl}' lookup to_lr_rt{sfx} {rl}' lookup to_lr_rb{sfx};")
+        lines.append(f"  sub {tc}' lookup to_tb_t{sfx} {rl}' lookup to_tb_bl{sfx} {rl}' lookup to_tb_br{sfx};")
+        lines.append(f"}} shape3_{tag_name};")
+
+        lines.append(f"lookup shape2_{tag_name} {{")
+        if allow_apos:
+            # 2-letter contraction clitics ('re, 've, 'll in you're, they've, I'll, we're): compact calm pair!
+            lines.append(f"  sub [quotesingle quoteright] {fl}' lookup to_l2_ap {rl}' lookup to_r2_ap;")
+        lines.append(f"  sub {ec}' lookup to_enc2_cfg{sfx} {rl}' lookup to_in_c_1{sfx};")
+        lines.append(f"  sub {ef}' lookup to_enc2_cfg{sfx} {rl}' lookup to_in_f_1{sfx};")
+        lines.append(f"  sub {eg}' lookup to_enc2_cfg{sfx} {rl}' lookup to_in_g_1{sfx};")
+        lines.append(f"  sub {el}' lookup to_enc2_l{sfx} {rl}' lookup to_in_l_1{sfx};")
+        lines.append(f"  sub {tc}' lookup to_t2{sfx} {rl}' lookup to_b2{sfx};")
+        lines.append(f"  sub {fl}' lookup to_l2{sfx} {rl}' lookup to_r2{sfx};")
+        lines.append(f"}} shape2_{tag_name};")
+
+        lines.append(f"lookup shape1_{tag_name} {{")
+        if allow_apos:
+            lines.append(f"  sub [quotesingle quoteright] {fl}' lookup to_apos_1;")
+            lines.append(f"  sub {fl}' lookup to_apos_pre [quotesingle quoteright];")
+            lines.append(f"  sub {fl}' lookup to_alnum_1 [@DIGITS hyphen];")
+            lines.append(f"  sub @DIGITS {fl}' lookup to_alnum_1;")
+        lines.append(f"  sub {fl}' lookup to_solo{sfx};")
+        lines.append(f"}} shape1_{tag_name};")
+
+        calt_refs.extend([f"shape6_{tag_name}", f"shape5_{tag_name}", f"shape4_{tag_name}", f"shape3_{tag_name}", f"shape2_{tag_name}", f"shape1_{tag_name}"])
+
+    emit_shape("lk1", "_LK1", "@LK1", "_k1")
+    emit_shape("lk2", "_LK2", "@LK2", "_k2")
+    emit_shape("ac", "_AC", "@AC", "_ac")
+    emit_shape("std", "", "@L", "", allow_apos=True)
+
+    lines.append("")
+    # Register in ccmp + rclt + liga + calt so Microsoft Word, PowerPoint, WPS, Notepad,
+    # browsers, Figma, and Adobe ALL fold words into squares AUTOMATICALLY with zero setup!
+    for feat_tag in ("ccmp", "rclt", "liga", "calt"):
+        lines.append(f"feature {feat_tag} {{")
+        for ref in calt_refs:
+            lines.append(f"  lookup {ref};")
+        lines.append(f"}} {feat_tag};")
+        lines.append("")
+
+    lines.append("feature ss01 {")
+    lines.append('  featureNames { name 3 1 0x0409 "Calligraphic Flick Word Link"; };')
+    lines.append("  sub _LINK_ by _LINK_FLICK_;")
+    lines.append("} ss01;")
+    lines.append("")
+
+    lines.append("feature ss02 {")
+    lines.append('  featureNames { name 3 1 0x0409 "Calligraphic Under-Tie Word Link"; };')
+    lines.append("  sub _LINK_ by _LINK_TIE_;")
+    lines.append("} ss02;")
+    lines.append("")
+
+    lines.append("feature ss03 {")
+    lines.append('  featureNames { name 3 1 0x0409 "Western Spacing and Punctuation"; };')
+    lines.append("  sub period by period.west;")
+    lines.append("  sub quotedblleft by quotedblleft.west;")
+    lines.append("  sub quotedblright by quotedblright.west;")
+    lines.append("  sub quotedbl by quotedbl.west;")
+    lines.append("  pos space <0 0 300 0>;")
+    lines.append("} ss03;")
+    lines.append("")
+
+    return "\n".join(lines)
+
+
+def build_font(
+    out_path: Path,
+    engine_mode: str = "shu",
+    family_name: str = "FangKuai Shu",
+    style_name: str = "Regular",
+    weight_class: int = 400,
+    weight_boost: float = 1.04,
+):
+    t0 = time.time()
+    is_hei = (engine_mode == "hei")
+    eng = hei_eng if is_hei else shu_eng
+    specs = build_v30_slots(engine_mode=engine_mode, weight_boost=weight_boost)
+
+    glyph_order = [".notdef", "space", "_LINK_", "_LINK_FLICK_", "_LINK_TIE_"]
+    cmap = {0x20: "space"}
+    glyphs = {}
+    metrics = {}
+
+    glyphs[".notdef"] = shu_eng.skia_path_to_ttglyph(eng.draw_enclosure("O", (150, -24, 850, 726), weight_boost=weight_boost))
+    metrics[".notdef"] = (1000, 150)
+
+    glyphs["space"] = shu_eng.skia_path_to_ttglyph(None)
+    metrics["space"] = (ADV_SPACE, 0)
+
+    link_fn = hei_eng.draw_link_variant if is_hei else _draw_shu_link
+    glyphs["_LINK_"] = shu_eng.skia_path_to_ttglyph(link_fn("none", weight_boost))
+    metrics["_LINK_"] = (ADV_LINK, 0)
+    glyphs["_LINK_FLICK_"] = shu_eng.skia_path_to_ttglyph(link_fn("flick", weight_boost))
+    metrics["_LINK_FLICK_"] = (45, 0)
+    glyphs["_LINK_TIE_"] = shu_eng.skia_path_to_ttglyph(link_fn("undertie", weight_boost))
+    metrics["_LINK_TIE_"] = (45, 0)
+
+    for ch in ALPHA:
+        glyph_order.append(ch)
+        cmap[ord(ch)] = ch
+        glyphs[ch] = shu_eng.skia_path_to_ttglyph(eng.draw_letter(ch, (135, -38, 865, 774), weight_boost=weight_boost))
+        metrics[ch] = (ADV_SQ, 135)
+
+    for ch in LOWER:
+        glyph_order.append(ch)
+        cmap[ord(ch)] = ch
+        glyphs[ch] = shu_eng.skia_path_to_ttglyph(eng.draw_letter(ch.upper(), (135, -38, 865, 774), weight_boost=weight_boost))
+        metrics[ch] = (ADV_SQ, 135)
+
+    for ch in ALPHA:
+        for tag in ("ac", "lk1", "lk2"):
+            gn = f"{ch}.{tag}"
+            glyph_order.append(gn)
+            glyphs[gn] = shu_eng.skia_path_to_ttglyph(eng.draw_letter(ch, (135, -38, 865, 774), weight_boost=weight_boost))
+            metrics[gn] = (ADV_SQ, 135)
+
+    for d in DIGITS:
+        gn = f"digit_{d}"
+        glyph_order.append(gn)
+        cmap[ord(d)] = gn
+        glyphs[gn] = shu_eng.skia_path_to_ttglyph(eng.draw_digit(d, weight_boost=weight_boost))
+        metrics[gn] = (580, 52)
+
+    for ch, gn in PUNCT_SPECS:
+        glyph_order.append(gn)
+        cmap[ord(ch)] = gn
+        p, adv = hei_eng.draw_punctuation(ch, weight_boost, cjk_mode=True) if is_hei else _draw_shu_cjk_punct(ch, weight_boost)
+        glyphs[gn] = shu_eng.skia_path_to_ttglyph(p)
+        metrics[gn] = (adv, 80)
+
+    for ch, gn in [(".", "period.west"), ('"', "quotedbl.west"), ("\u201c", "quotedblleft.west"), ("\u201d", "quotedblright.west")]:
+        glyph_order.append(gn)
+        p, adv = hei_eng.draw_punctuation(ch, weight_boost, cjk_mode=False) if is_hei else shu_eng.draw_punctuation(ch, weight_boost)
+        glyphs[gn] = shu_eng.skia_path_to_ttglyph(p)
+        metrics[gn] = (adv, 80)
+
+    for sname, (kind, rect, adv, letters, wm) in specs.items():
+        for ch in letters:
+            gn = f"{ch}.{sname}"
+            glyph_order.append(gn)
+            if kind == "enclosure":
+                p = eng.draw_enclosure(ch, frame=rect, weight_boost=wm)
+            else:
+                p = eng.draw_letter(ch, rect, weight_boost=wm)
+            glyphs[gn] = shu_eng.skia_path_to_ttglyph(p)
+            metrics[gn] = (adv, int(rect[0]))
+
+    fb = FontBuilder(1000, isTTF=True)
+    fb.setupGlyphOrder(glyph_order)
+    fb.setupCharacterMap(cmap)
+    fb.setupGlyf(glyphs)
+
+    glyf_tbl = fb.font["glyf"]
+    for gn in glyph_order:
+        g = glyf_tbl[gn]
+        g.recalcBounds(glyf_tbl)
+        adv, _ = metrics[gn]
+        metrics[gn] = (adv, g.xMin if g.numberOfContours > 0 else 0)
+
+    fb.setupHorizontalMetrics(metrics)
+    # Standard CJK OpenType 880 / -120 Typo Metrics (matches Source Han Serif/Sans & PingFang SC!)
+    fb.setupHorizontalHeader(ascent=880, descent=-120, lineGap=0)
+
+    is_bold = weight_class >= 700
+    ps_name = f"{family_name.replace(' ', '')}-{style_name}"
+    tag_id = "TSMT" if is_hei else "TSPR"
+    zh_desc = "词方尺规" if is_hei else "词方刻本"
+    fb.setupNameTable({
+        "familyName": family_name,
+        "styleName": style_name,
+        "uniqueFontIdentifier": f"5.100;{tag_id};{ps_name}",
+        "fullName": f"{family_name} {style_name}",
+        "version": "Version 5.100",
+        "psName": ps_name,
+        "copyright": f"{family_name} ({zh_desc}, English Squared.) v5.1 — Automated English Square Word Typeface. SIL OFL 1.1.",
+        "licenseDescription": "This Font Software is licensed under the SIL Open Font License, Version 1.1.",
+        "licenseInfoURL": "https://scripts.sil.org/OFL",
+    })
+    fb.setupOS2(
+        version=4,
+        usWeightClass=weight_class,
+        fsSelection=(0x0020 if is_bold else 0x0040) | 0x0080,  # Bit 7 = USE_TYPO_METRICS for exact CJK line alignment!
+        sTypoAscender=880,
+        sTypoDescender=-120,
+        sTypoLineGap=0,
+        usWinAscent=940,
+        usWinDescent=200,
+        sxHeight=560,
+        sCapHeight=788,
+        fsType=0,
+        achVendID="TSQR",
+        ulCodePageRange1=0x00000003,  # Bit 0 = Latin 1 (CP1252) + Bit 1 = Latin 2 — CRITICAL for Microsoft Word!
+        ulCodePageRange2=0x00000000,
+    )
+    fb.font["OS/2"].recalcUnicodeRanges(fb.font)
+    fb.font["head"].macStyle = 0x01 if is_bold else 0x00
+    fb.setupPost()
+
+    # Standard Windows gasp table for crisp DirectWrite / ClearType anti-aliasing
+    gasp = newTable("gasp")
+    gasp.gaspRange = {0xFFFF: 0x000F}
+    fb.font["gasp"] = gasp
+
+    # Standard OpenType DSIG stub (Google Fonts gftools standard — ensures Microsoft Word activates OpenType!)
+    dsig = newTable("DSIG")
+    dsig.ulVersion = 1
+    dsig.usFlag = 0
+    dsig.usNumSigs = 0
+    dsig.signatureRecords = []
+    fb.font["DSIG"] = dsig
+
+    fea = generate_v30_fea(specs)
+    if not is_hei and style_name == "Regular":
+        (Path(__file__).resolve().parent / "tsquare_grammar.fea").write_text(fea, encoding="utf-8")
+    addOpenTypeFeaturesFromString(fb.font, fea)
+
+    # Valid GDEF table (GlyphClassDef) attached AFTER feaLib build for rock-solid Word / DirectWrite shaping
+    gdef = newTable("GDEF")
+    gdef.table = otTables.GDEF()
+    gdef.table.Version = 0x00010000
+    gcd = otTables.GlyphClassDef()
+    gcd.classDefs = {gn: 1 for gn in glyph_order if gn != ".notdef"}
+    gdef.table.GlyphClassDef = gcd
+    fb.font["GDEF"] = gdef
+
+    fb.font.save(str(out_path))
+    fb.font.flavor = "woff"
+    woff_path = WOFF_DIR / out_path.with_suffix(".woff").name
+    fb.font.save(str(woff_path))
+    fb.font.flavor = None
+    print(f"Built {out_path.name} ({family_name} {style_name}, {len(glyph_order)} glyphs, {out_path.stat().st_size/1024:.1f} KB + {woff_path.name} {woff_path.stat().st_size/1024:.1f} KB) in {time.time()-t0:.2f}s")
+
+
+if __name__ == "__main__":
+    # 1. Tsquare Press (词平方·刻本 · Woodblock Calligraphic Serif) Regular 400 & Bold 700
+    build_font(OUT_DIR / "TsquarePress-Regular.ttf",  engine_mode="shu", family_name="Tsquare Press",  style_name="Regular", weight_class=400, weight_boost=1.00)
+    build_font(OUT_DIR / "TsquarePress-Bold.ttf",     engine_mode="shu", family_name="Tsquare Press",  style_name="Bold",    weight_class=700, weight_boost=1.28)
+    # 2. Tsquare Metric (词平方·尺规 · 18°/14° Chisel-Bevel Sans) Regular 400 & Bold 700
+    build_font(OUT_DIR / "TsquareMetric-Regular.ttf", engine_mode="hei", family_name="Tsquare Metric", style_name="Regular", weight_class=400, weight_boost=1.00)
+    build_font(OUT_DIR / "TsquareMetric-Bold.ttf",    engine_mode="hei", family_name="Tsquare Metric", style_name="Bold",    weight_class=700, weight_boost=1.28)

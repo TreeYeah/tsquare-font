@@ -1,0 +1,1201 @@
+"""
+Tsquare Metric (词平方·尺规) — Architectural Modern Chinese Sans-Serif Engine v5.0.
+"Word², English Squared." — Precision T-Square Chisel-Bevel (18° / 14° 尺规斜切) Construction.
+"""
+
+import math
+import skia
+
+from stroke_engine import (
+    _poly_path,
+    sample_quad,
+    sample_cubic,
+    union_paths,
+    skia_path_to_ttglyph,
+)
+
+
+# ---------------------------------------------------------------------------
+# Pure Mathematical & Unified Jade-Bevel Primitives (Y-up, 1000 UPM)
+# ---------------------------------------------------------------------------
+
+def _dedup_pts(pts: list[tuple[float, float]], eps: float = 0.60) -> list[tuple[float, float]]:
+    out: list[tuple[float, float]] = []
+    for p in pts:
+        if not out or math.hypot(p[0] - out[-1][0], p[1] - out[-1][1]) > eps:
+            out.append(p)
+    if len(out) > 2 and math.hypot(out[0][0] - out[-1][0], out[0][1] - out[-1][1]) <= eps:
+        out.pop()
+    return out
+
+
+def rect_path(x0: float, y0: float, x1: float, y1: float) -> skia.Path:
+    if x1 < x0:
+        x0, x1 = x1, x0
+    if y1 < y0:
+        y0, y1 = y1, y0
+    p = skia.Path()
+    if (x1 - x0) > 0.1 and (y1 - y0) > 0.1:
+        p.addRect(skia.Rect.MakeLTRB(x0, y0, x1, y1))
+    return p
+
+
+def clip_box(path: skia.Path, x0: float, y0: float, x1: float, y1: float) -> skia.Path:
+    if path is None or path.isEmpty():
+        return skia.Path()
+    r = rect_path(x0, y0, x1, y1)
+    res = skia.Op(path, r, skia.PathOp.kIntersect_PathOp)
+    return res if res is not None else path
+
+
+def diff_path(a: skia.Path, b: skia.Path) -> skia.Path:
+    if a is None or a.isEmpty():
+        return skia.Path()
+    if b is None or b.isEmpty():
+        return a
+    res = skia.Op(a, b, skia.PathOp.kDifference_PathOp)
+    return res if res is not None else a
+
+
+def clip_left_of(path: skia.Path, p_top: tuple[float, float], p_bot: tuple[float, float], y_lo: float, y_hi: float, x_far_l: float) -> skia.Path:
+    """Keep portion of path strictly LEFT of boundary line p_top -> p_bot (clamped vertically outside segment)."""
+    if path is None or path.isEmpty():
+        return skia.Path()
+    dy = max(1e-4, p_top[1] - p_bot[1])
+    slope = (p_top[0] - p_bot[0]) / dy
+    x_at_hi = p_top[0] + slope * max(0.0, y_hi - p_top[1])
+    poly = _poly_path([
+        (x_far_l, y_hi), (x_at_hi, y_hi), (p_top[0], p_top[1]),
+        (p_bot[0], p_bot[1]), (p_bot[0], y_lo), (x_far_l, y_lo),
+    ])
+    res = skia.Op(path, poly, skia.PathOp.kIntersect_PathOp)
+    return res if res is not None else path
+
+
+def clip_right_of(path: skia.Path, p_top: tuple[float, float], p_bot: tuple[float, float], y_lo: float, y_hi: float, x_far_r: float) -> skia.Path:
+    """Keep portion of path strictly RIGHT of boundary line p_top -> p_bot (clamped vertically outside segment)."""
+    if path is None or path.isEmpty():
+        return skia.Path()
+    dy = max(1e-4, p_top[1] - p_bot[1])
+    slope = (p_top[0] - p_bot[0]) / dy
+    x_at_hi = p_top[0] + slope * max(0.0, y_hi - p_top[1])
+    poly = _poly_path([
+        (x_at_hi, y_hi), (x_far_r, y_hi), (x_far_r, y_lo),
+        (p_bot[0], y_lo), (p_bot[0], p_bot[1]), (p_top[0], p_top[1]),
+    ])
+    res = skia.Op(path, poly, skia.PathOp.kIntersect_PathOp)
+    return res if res is not None else path
+
+
+def hei_vstem(x0: float, y0: float, x1: float, y1: float, flare: float = 0.030, top_bevel_deg: float = 0.0) -> skia.Path:
+    """Precision T-Square vertical stem: confident 14° top chamfer scaled cleanly across all weights."""
+    if x1 < x0:
+        x0, x1 = x1, x0
+    if y1 < y0:
+        y0, y1 = y1, y0
+    w = x1 - x0
+    h = y1 - y0
+    if w <= 0.5 or h <= 0.5:
+        return skia.Path()
+
+    b_scale = min(1.0, max(0.0, (w - 13.0) / 14.0)) if h > w * 1.35 else 0.0
+    dy_top = min(h * 0.16, w * math.tan(math.radians(top_bevel_deg)) * b_scale) if top_bevel_deg > 0.1 else 0.0
+
+    s_waist = min(1.0, max(0.0, (w - 34.0) / 34.0)) * min(1.0, max(0.0, (h / w - 3.0) / 3.0))
+    dx = w * flare * s_waist if flare > 0.004 else 0.0
+
+    if dx < 0.60 and dy_top < 0.60:
+        return rect_path(x0, y0, x1, y1)
+    if dx < 0.60:
+        return _poly_path([(x0, y1), (x1, y1 - dy_top), (x1, y0), (x0, y0)])
+
+    right = sample_cubic((x1, y1 - dy_top), (x1 - dx, y1 - dy_top - 0.30 * (h - dy_top)), (x1 - dx, y0 + 0.30 * (h - dy_top)), (x1, y0), 10)
+    left = sample_cubic((x0, y0), (x0 + dx, y0 + 0.30 * h), (x0 + dx, y1 - 0.30 * h), (x0, y1), 10)
+    return _poly_path(_dedup_pts(right + left))
+
+
+def hei_hbar(x0: float, y0: float, x1: float, y1: float, flare: float = 0.026, right_cut_deg: float = 0.0, left_cut_deg: float = 0.0) -> skia.Path:
+    """Precision T-Square horizontal bar: crisp unmistakable 18° chisel bevel across letters, digits & symbols."""
+    if x1 < x0:
+        x0, x1 = x1, x0
+    if y1 < y0:
+        y0, y1 = y1, y0
+    w = x1 - x0
+    h = y1 - y0
+    if w <= 0.5 or h <= 0.5:
+        return skia.Path()
+
+    b_scale = min(1.0, max(0.0, (h - 12.0) / 14.0)) if w > h * 1.15 else 0.0
+    dx_r = min(w * 0.28, h * math.tan(math.radians(right_cut_deg)) * b_scale) if right_cut_deg > 0.1 else 0.0
+    dx_l = min(w * 0.24, h * math.tan(math.radians(left_cut_deg)) * b_scale) if left_cut_deg > 0.1 else 0.0
+
+    s_waist = min(1.0, max(0.0, (h - 30.0) / 32.0)) * min(1.0, max(0.0, (w / h - 3.0) / 3.0))
+    dy = h * flare * s_waist if flare > 0.004 else 0.0
+
+    if dy < 0.60 and dx_r < 0.60 and dx_l < 0.60:
+        return rect_path(x0, y0, x1, y1)
+    if dy < 0.60:
+        return _poly_path([(x0 + dx_l, y1), (x1, y1), (x1 - dx_r, y0), (x0, y0)])
+
+    top = sample_cubic((x0 + dx_l, y1), (x0 + 0.30 * w, y1 - dy), (x1 - 0.30 * w, y1 - dy), (x1, y1), 10)
+    bot = sample_cubic((x1 - dx_r, y0), (x1 - 0.30 * w, y0 + dy), (x0 + 0.30 * w, y0 + dy), (x0, y0), 10)
+    return _poly_path(_dedup_pts(top + bot))
+
+
+def _super_arc(cx: float, cy: float, rx: float, ry: float, a0: float, a1: float, exp: float = 2.40, steps: int = 16) -> list[tuple[float, float]]:
+    pts = []
+    inv_e = 2.0 / exp
+    for i in range(steps + 1):
+        t = a0 + (a1 - a0) * (i / steps)
+        ct, st = math.cos(t), math.sin(t)
+        pts.append((
+            cx + math.copysign(abs(ct) ** inv_e, ct) * rx,
+            cy + math.copysign(abs(st) ** inv_e, st) * ry,
+        ))
+    return pts
+
+
+def _super_rect_4c_pts(x0: float, y0: float, x1: float, y1: float, r_tl, r_tr, r_br, r_bl, exp: float = 2.36) -> list[tuple[float, float]]:
+    w, h = max(0.5, x1 - x0), max(0.5, y1 - y0)
+
+    def _norm(r):
+        rx, ry = r if isinstance(r, tuple) else (r, r)
+        return max(0.0, min(rx, w * 0.48)), max(0.0, min(ry, h * 0.48))
+
+    tlx, tly = _norm(r_tl); trx, try_ = _norm(r_tr)
+    brx, bry = _norm(r_br); blx, bly = _norm(r_bl)
+
+    if tlx + trx > w * 0.96:
+        s = (w * 0.96) / (tlx + trx); tlx *= s; trx *= s
+    if blx + brx > w * 0.96:
+        s = (w * 0.96) / (blx + brx); blx *= s; brx *= s
+    if tly + bly > h * 0.96:
+        s = (h * 0.96) / (tly + bly); tly *= s; bly *= s
+    if try_ + bry > h * 0.96:
+        s = (h * 0.96) / (try_ + bry); try_ *= s; bry *= s
+
+    pts: list[tuple[float, float]] = []
+    if trx > 1.2 and try_ > 1.2:
+        pts.extend(_super_arc(x1 - trx, y1 - try_, trx, try_, math.pi * 0.5, 0.0, exp, 16))
+    else:
+        pts.append((x1, y1))
+    if brx > 1.2 and bry > 1.2:
+        pts.extend(_super_arc(x1 - brx, y0 + bry, brx, bry, 0.0, -math.pi * 0.5, exp, 16))
+    else:
+        pts.append((x1, y0))
+    if blx > 1.2 and bly > 1.2:
+        pts.extend(_super_arc(x0 + blx, y0 + bly, blx, bly, -math.pi * 0.5, -math.pi, exp, 16))
+    else:
+        pts.append((x0, y0))
+    if tlx > 1.2 and tly > 1.2:
+        pts.extend(_super_arc(x0 + tlx, y1 - tly, tlx, tly, math.pi, math.pi * 0.5, exp, 16))
+    else:
+        pts.append((x0, y1))
+    return _dedup_pts(pts)
+
+
+def super_rect_4c(x0, y0, x1, y1, r_tl, r_tr, r_br, r_bl, exp=2.36) -> skia.Path:
+    return _poly_path(_super_rect_4c_pts(x0, y0, x1, y1, r_tl, r_tr, r_br, r_bl, exp=exp))
+
+
+def super_ring_4c(x0, y0, x1, y1, vw, hw, r_tl, r_tr, r_br, r_bl, exp=2.36, vw_right=None) -> skia.Path:
+    outer_pts = _super_rect_4c_pts(x0, y0, x1, y1, r_tl, r_tr, r_br, r_bl, exp=exp)
+    vr = vw if vw_right is None else vw_right
+    ix0, iy0, ix1, iy1 = x0 + vw, y0 + hw, x1 - vr, y1 - hw
+    if ix1 <= ix0 + 2.0 or iy1 <= iy0 + 2.0:
+        return _poly_path(outer_pts)
+
+    def _inset(r, vx):
+        rx, ry = r if isinstance(r, tuple) else (r, r)
+        return (max(0.0, rx - vx * 0.86) if rx > 1.2 else 0.0,
+                max(0.0, ry - hw * 0.86) if ry > 1.2 else 0.0)
+
+    inner_pts = _super_rect_4c_pts(
+        ix0, iy0, ix1, iy1,
+        _inset(r_tl, vw), _inset(r_tr, vr), _inset(r_br, vr), _inset(r_bl, vw),
+        exp=max(2.08, exp - 0.10),
+    )
+    p = skia.Path()
+    p.setFillType(skia.PathFillType.kWinding)
+    p.addPath(_poly_path(outer_pts))
+    p.addPath(_poly_path(list(reversed(inner_pts))))
+    return p
+
+
+def super_rect_path(x0, y0, x1, y1, rx_l, rx_r, ry_b, ry_t, exp=2.36) -> skia.Path:
+    return super_rect_4c(x0, y0, x1, y1, (rx_l, ry_t), (rx_r, ry_t), (rx_r, ry_b), (rx_l, ry_b), exp=exp)
+
+
+def super_ring(x0, y0, x1, y1, vw, hw, rx_l, rx_r, ry_b, ry_t, exp=2.36, vw_right=None) -> skia.Path:
+    return super_ring_4c(x0, y0, x1, y1, vw, hw, (rx_l, ry_t), (rx_r, ry_t), (rx_r, ry_b), (rx_l, ry_b), exp=exp, vw_right=vw_right)
+
+
+def horiz_slice_w(dx: float, dy: float, perp_w: float, max_w: float) -> float:
+    dy_a = max(1e-3, abs(dy))
+    return min(max_w, perp_w * (math.hypot(dx, dy_a) / dy_a))
+
+
+def diag_strip(p0: tuple[float, float], p1: tuple[float, float], perp_w: float, ext: float = 0.0) -> skia.Path:
+    dx, dy = p1[0] - p0[0], p1[1] - p0[1]
+    L = max(1e-6, math.hypot(dx, dy))
+    tx, ty = dx / L, dy / L
+    nx, ny = -ty * 0.5 * perp_w, tx * 0.5 * perp_w
+    a = (p0[0] - tx * ext, p0[1] - ty * ext)
+    b = (p1[0] + tx * ext, p1[1] + ty * ext)
+    return _poly_path([(a[0] + nx, a[1] + ny), (b[0] + nx, b[1] + ny), (b[0] - nx, b[1] - ny), (a[0] - nx, a[1] - ny)])
+
+
+def miter_chevron(p0: tuple[float, float], pv: tuple[float, float], p1: tuple[float, float], stroke_w: float) -> skia.Path:
+    def _unit(a, b):
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        L = max(1e-6, math.hypot(dx, dy))
+        return dx / L, dy / L
+
+    def _intersect(a, da, b, db):
+        det = da[0] * db[1] - da[1] * db[0]
+        if abs(det) < 1e-6:
+            return (0.5 * (a[0] + b[0]), 0.5 * (a[1] + b[1]))
+        t = ((b[0] - a[0]) * db[1] - (b[1] - a[1]) * db[0]) / det
+        return (a[0] + t * da[0], a[1] + t * da[1])
+
+    t1, t2 = _unit(p0, pv), _unit(pv, p1)
+    n1, n2 = (-t1[1], t1[0]), (-t2[1], t2[0])
+    hw = 0.5 * stroke_w
+    l0 = (p0[0] + n1[0] * hw, p0[1] + n1[1] * hw)
+    r0 = (p0[0] - n1[0] * hw, p0[1] - n1[1] * hw)
+    l1 = (p1[0] + n2[0] * hw, p1[1] + n2[1] * hw)
+    r1 = (p1[0] - n2[0] * hw, p1[1] - n2[1] * hw)
+    return _poly_path([l0, _intersect(l0, t1, l1, t2), l1, r1, _intersect(r0, t1, r1, t2), r0])
+
+
+def smooth_ribbon(
+    backbone: list[tuple[float, float]],
+    hw: float,
+    vw: float,
+    width_scales: list[float] | None = None,
+    cap_start: str = "flat",
+    cap_end: str = "flat",
+) -> skia.Path:
+    n = len(backbone)
+    if n < 2:
+        return skia.Path()
+    left_pts, right_pts = [], []
+    for i in range(n):
+        if i == 0:
+            tx, ty = backbone[1][0] - backbone[0][0], backbone[1][1] - backbone[0][1]
+        elif i == n - 1:
+            tx, ty = backbone[-1][0] - backbone[-2][0], backbone[-1][1] - backbone[-2][1]
+        else:
+            tx, ty = backbone[i + 1][0] - backbone[i - 1][0], backbone[i + 1][1] - backbone[i - 1][1]
+        L = max(1e-6, math.hypot(tx, ty))
+        tx /= L; ty /= L
+        nx, ny = -ty, tx
+        w = math.hypot(hw * tx, vw * ty)
+        if width_scales is not None:
+            w *= width_scales[i]
+        hw_i = 0.5 * w
+        px, py = backbone[i]
+        left_pts.append((px + nx * hw_i, py + ny * hw_i))
+        right_pts.append((px - nx * hw_i, py - ny * hw_i))
+
+    if cap_start == "horizontal":
+        y_s = backbone[0][1]
+        left_pts[0] = (left_pts[0][0], y_s); right_pts[0] = (right_pts[0][0], y_s)
+    elif cap_start == "vertical":
+        x_s = backbone[0][0]
+        left_pts[0] = (x_s, left_pts[0][1]); right_pts[0] = (x_s, right_pts[0][1])
+    elif cap_start == "point":
+        left_pts[0] = backbone[0]; right_pts[0] = backbone[0]
+
+    if cap_end == "horizontal":
+        y_e = backbone[-1][1]
+        left_pts[-1] = (left_pts[-1][0], y_e); right_pts[-1] = (right_pts[-1][0], y_e)
+    elif cap_end == "vertical":
+        x_e = backbone[-1][0]
+        left_pts[-1] = (x_e, left_pts[-1][1]); right_pts[-1] = (x_e, right_pts[-1][1])
+    elif cap_end == "point":
+        left_pts[-1] = backbone[-1]; right_pts[-1] = backbone[-1]
+
+    return _poly_path(_dedup_pts(left_pts + list(reversed(right_pts))))
+
+
+def draw_upright_S_backbone(x0: float, y0: float, x1: float, y1: float, vw: float, hw: float) -> tuple[list[tuple[float, float]], list[float]]:
+    """
+    Rock-solid upright Neo-Grotesque S spine (ZERO drunk/leaning tilt!):
+    - Upper loop is optically narrower than lower loop (authentic Helvetica/PingFang stability!)
+    - True vertical outer flanks at upper-left (y=0.73H) and lower-right (y=0.26H)
+    - Poised compact center spine curving smoothly through (MX, MY + 0.02*H)
+    - Clean horizontal top/bottom apertures
+    """
+    L = x0 + 0.50 * vw
+    R = x1 - 0.50 * vw
+    B = y0 + 0.50 * hw
+    T = y1 - 0.50 * hw
+    W = max(6.0, R - L)
+    H = max(6.0, T - B)
+    MX = 0.5 * (L + R)
+    MY = 0.5 * (B + T)
+    # Narrower upper loop (+4% inset left & right) creates instant upright vertical balance!
+    Lu = L + 0.045 * W
+    Ru = R - 0.035 * W
+    mid_y = B + 0.52 * H
+    pts = (
+        # Upper-right opening up over top crown to upper-left vertical flank
+        sample_cubic((Ru, T - 0.17 * H), (Ru, T), (MX + 0.24 * W, T), (MX - 0.01 * W, T), 12)[:-1]
+        + sample_cubic((MX - 0.01 * W, T), (Lu + 0.14 * W, T), (Lu, T - 0.06 * H), (Lu, B + 0.74 * H), 14)[:-1]
+        # Poised center transition (vertical tangent at upper-left -> centered inflection -> vertical tangent at lower-right!)
+        + sample_cubic((Lu, B + 0.74 * H), (Lu, B + 0.57 * H), (MX - 0.14 * W, mid_y + 0.03 * H), (MX, mid_y), 14)[:-1]
+        + sample_cubic((MX, mid_y), (MX + 0.16 * W, mid_y - 0.03 * H), (R, B + 0.44 * H), (R, B + 0.26 * H), 14)[:-1]
+        # Lower-right vertical flank curving smoothly around grounded bottom crown to lower-left opening
+        + sample_cubic((R, B + 0.26 * H), (R, B + 0.05 * H), (R - 0.16 * W, B), (MX + 0.01 * W, B), 14)[:-1]
+        + sample_cubic((MX + 0.01 * W, B), (L + 0.22 * W, B), (L, B + 0.02 * H), (L, B + 0.18 * H), 12)
+    )
+    n = len(pts)
+    scales = [1.0 - 0.06 * math.exp(-((i / (n - 1) - 0.5) / 0.16) ** 2) for i in range(n)]
+    return pts, scales
+
+
+def draw_single_stroke_ampersand(wb: float, hw_val: float, vw_val: float, is_hei: bool = True) -> skia.Path:
+    """
+    TRUE ONE-SINGLE-CONTINUOUS-STROKE Ampersand (&) — ZERO disconnected pieces, ZERO dead-end stubs!
+    Traces in ONE unbroken fluid curve:
+    bottom-right foot -> up-left crossing -> upper bowl loop -> down-left crossing -> wide lower belly -> right middle arm!
+    """
+    pts = (
+        # 1. Start bottom-right tail -> sweep up-left through crossing into upper-left climb
+        sample_cubic((705, -24), (565, 130), (395, 315), (265, 515), 18)[:-1]
+        # 2. Curve smoothly around the top bowl (left -> top -> right)
+        + sample_cubic((265, 515), (212, 600), (222, 765), (378, 765), 16)[:-1]
+        + sample_cubic((378, 765), (512, 765), (532, 635), (475, 535), 16)[:-1]
+        # 3. Sweep down-left from upper bowl right flank into the lower-left waist & belly!
+        + sample_cubic((475, 535), (415, 435), (140, 368), (140, 178), 20)[:-1]
+        # 4. Wrap smoothly around the wide bottom belly
+        + sample_cubic((140, 178), (140, -18), (345, -48), (485, 48), 18)[:-1]
+        # 5. Sweep gracefully up-right across the tail to the right middle arm!
+        + sample_cubic((485, 48), (575, 112), (630, 225), (675, 348), 16)
+    )
+    n = len(pts)
+    # Slight optical thinning right where the upper loop closes into the waist for crisp counter breathing
+    scales = [1.0 - 0.10 * math.exp(-((i / (n - 1) - 0.50) / 0.12) ** 2) for i in range(n)]
+    if is_hei:
+        return smooth_ribbon(pts, hw_val * wb, vw_val * wb, width_scales=scales, cap_start="horizontal", cap_end="horizontal")
+    from stroke_engine import stroke_ribbon
+    return stroke_ribbon(pts, hw=hw_val * wb, vw=vw_val * wb, width_scales=scales, cap_start="flat", cap_end="flat")
+
+
+def draw_single_stroke_at(wb: float, hw_val: float, vw_val: float, is_hei: bool = True) -> skia.Path:
+    """Cohesive modern @ where the inner lowercase `a` bowl flows directly into the outer spiral!"""
+    # Inner `a` bowl + stem
+    inner = (
+        sample_cubic((592, 468), (545, 575), (345, 580), (292, 435), 16)[:-1]
+        + sample_cubic((292, 435), (255, 330), (305, 195), (435, 195), 16)[:-1]
+        + sample_cubic((435, 195), (535, 195), (578, 285), (595, 365), 12)
+    )
+    # Stem descending from right of `a` then sweeping UP and AROUND the full outer spiral!
+    outer = (
+        sample_cubic((602, 545), (596, 420), (578, 275), (595, 225), 14)[:-1]
+        + sample_cubic((595, 225), (622, 165), (758, 195), (775, 375), 16)[:-1]
+        + sample_cubic((775, 375), (795, 650), (635, 780), (455, 780), 18)[:-1]
+        + sample_cubic((455, 780), (225, 780), (108, 610), (108, 375), 18)[:-1]
+        + sample_cubic((108, 375), (108, 115), (275, -45), (495, -45), 18)[:-1]
+        + sample_cubic((495, -45), (610, -45), (685, -12), (735, 24), 10)
+    )
+    if is_hei:
+        return union_paths([
+            smooth_ribbon(inner, hw_val * wb, vw_val * wb, cap_start="flat", cap_end="flat"),
+            smooth_ribbon(outer, hw_val * wb * 0.94, vw_val * wb * 0.94, cap_start="horizontal", cap_end="vertical"),
+        ])
+    from stroke_engine import stroke_ribbon
+    return union_paths([
+        stroke_ribbon(inner, hw=hw_val * wb, vw=vw_val * wb, cap_start="flat", cap_end="flat"),
+        stroke_ribbon(outer, hw=hw_val * wb * 0.94, vw=vw_val * wb * 0.94, cap_start="flat", cap_end="flat"),
+    ])
+
+
+# ---------------------------------------------------------------------------
+# Optical Stroke Weight Calculator (Harmonized With Noto Sans SC / PingFang)
+# ---------------------------------------------------------------------------
+
+def calc_hei_weights(x0: float, y0: float, x1: float, y1: float, role: str = "normal") -> tuple[float, float]:
+    w = max(40.0, x1 - x0)
+    h = max(40.0, y1 - y0)
+    min_dim = min(w, h)
+    eff = 0.55 * math.sqrt(w * h) + 0.45 * min_dim
+
+    if role == "enclosure":
+        vw = 64.0
+        hw = 58.0
+        return hw, vw
+
+    t = max(0.0, min(1.0, (eff - 190.0) / 590.0))
+    vw = 33.5 + 47.5 * (t ** 0.80)
+    hw = vw / 1.10
+
+    vw = min(vw, w * 0.235)
+    hw = min(hw, h * 0.198)
+    hw = min(hw, vw * 0.94)
+    return max(17.5, hw), max(20.5, vw)
+
+
+_HEI_MAX_ASPECT = {
+    "I": 1.10, "J": 1.40, "P": 1.50, "B": 1.50, "R": 1.55, "F": 1.60,
+    "O": 1.65, "Q": 1.60, "C": 1.65, "G": 1.60, "S": 1.18, "U": 1.60,
+    "A": 1.80, "V": 1.80, "X": 1.80, "Y": 1.80, "Z": 1.85,
+}
+
+
+# ---------------------------------------------------------------------------
+# 26 TSquare Edge Letters
+# ---------------------------------------------------------------------------
+
+def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: float = 1.0) -> skia.Path:
+    ch = ch.upper()
+    x0, y0, x1, y1 = box
+    bw, bh = x1 - x0, y1 - y0
+    max_ar = _HEI_MAX_ASPECT.get(ch)
+    if max_ar is not None and bh > 1 and (bw / bh) > max_ar:
+        adj_w = 0.22 * bw + 0.78 * (bh * max_ar)
+        mid_x = 0.5 * (x0 + x1)
+        x0, x1 = mid_x - 0.5 * adj_w, mid_x + 0.5 * adj_w
+
+    # Special upright optical proportion for S in near-square solo slots (width <= 0.84*H so S stands proud & upright!)
+    if ch == "S" and bh > 1 and 0.86 < (x1 - x0) / bh < 1.25:
+        target_w = bh * 0.84
+        mid_x = 0.5 * (x0 + x1)
+        x0, x1 = mid_x - 0.5 * target_w, mid_x + 0.5 * target_w
+
+    hw, vw = calc_hei_weights(x0, y0, x1, y1)
+    max_vw_r = 0.300 if weight_boost > 1.20 else 0.270
+    max_hw_r = 0.242 if weight_boost > 1.20 else 0.218
+    hw = min(hw * weight_boost, max(17.5, (y1 - y0) * max_hw_r))
+    vw = min(vw * weight_boost, max(20.5, (x1 - x0) * max_vw_r))
+    hw = min(hw, vw * 0.94)
+
+    W = max(8.0, x1 - x0)
+    H = max(8.0, y1 - y0)
+    MX = 0.5 * (x0 + x1)
+    MY = 0.5 * (y0 + y1)
+    ovs_r = min(13.0, H * 0.016)
+    ovs_p = min(8.5, H * 0.010)
+    parts: list[skia.Path] = []
+
+    if ch == "A":
+        y_top = y1 + ovs_p
+        H_a = y_top - y0
+        apex_w = min(vw * 1.12, W * 0.24)
+        dx_leg = (MX - 0.5 * apex_w) - x0
+        leg_h_bot = max(apex_w * 0.56, horiz_slice_w(dx_leg, H_a, vw * 0.95, W * 0.35))
+        leg_h_top = max(apex_w * 0.56, leg_h_bot * 0.92)
+        leg_l = _poly_path([(MX - 0.5 * apex_w, y_top), (MX - 0.5 * apex_w + leg_h_top, y_top), (x0 + leg_h_bot, y0), (x0, y0)])
+        leg_r = _poly_path([(MX + 0.5 * apex_w - leg_h_top, y_top), (MX + 0.5 * apex_w, y_top), (x1, y0), (x1 - leg_h_bot, y0)])
+        leg_l = clip_left_of(leg_l, (MX + 0.5 * apex_w, y_top), (x1, y0), y0 - 20, y_top + 20, x0 - 80)
+        leg_r = clip_right_of(leg_r, (MX - 0.5 * apex_w, y_top), (x0, y0), y0 - 20, y_top + 20, x1 + 80)
+        parts.append(clip_box(leg_l, x0, y0, x1, y_top))
+        parts.append(clip_box(leg_r, x0, y0, x1, y_top))
+        bar_h = hw * 0.88
+        bar_y0 = y0 + 0.27 * H
+        t_bar = (bar_y0 + 0.5 * bar_h - y0) / H_a
+        bx_l = x0 + t_bar * dx_leg + leg_h_bot * 0.22
+        bx_r = x1 - t_bar * dx_leg - leg_h_bot * 0.22
+        parts.append(rect_path(bx_l, bar_y0, bx_r, bar_y0 + bar_h))
+
+    elif ch == "B":
+        mid_y = y0 + 0.525 * H
+        hw_m = hw * 0.89
+        u_y0, l_y1 = mid_y - 0.50 * hw_m, mid_y + 0.50 * hw_m
+        ux1 = x1 - 0.055 * W
+        uh, lh = y1 - u_y0, l_y1 - y0
+        parts.append(super_ring(x0, u_y0, ux1, y1, vw * 0.96, hw * 0.95, 0.0, min((ux1 - x0) * 0.55, uh * 0.49), uh * 0.49, uh * 0.49, exp=2.28, vw_right=vw * 0.94))
+        parts.append(super_ring(x0, y0, x1, l_y1, vw, hw * 0.98, 0.0, min(W * 0.55, lh * 0.49), lh * 0.49, lh * 0.49, exp=2.28, vw_right=vw * 0.98))
+
+    elif ch == "C":
+        cy0, cy1 = y0 - ovs_r, y1 + ovs_r
+        cH = cy1 - cy0
+        rx, ry = min(W * 0.46, cH * 0.44), min(cH * 0.43, W * 0.48)
+        ring = super_ring(x0, cy0, x1, cy1, vw, hw, rx, rx, ry, ry, exp=2.36)
+        cut_top = cy1 - max(hw * 1.15, min(ry * 0.80, cH * 0.30))
+        cut_bot = cy0 + max(hw * 1.15, min(ry * 0.80, cH * 0.30))
+        if cut_top <= cut_bot + 10.0:
+            cut_top, cut_bot = MY + 0.14 * cH, MY - 0.14 * cH
+        # Matching subtle 14° architectural bevel cut on C aperture
+        dy_c = hw * 0.26
+        parts.append(diff_path(ring, _poly_path([(MX + 0.02 * W, cut_bot - dy_c), (x1 + 40.0, cut_bot + dy_c), (x1 + 40.0, cut_top - dy_c), (MX + 0.02 * W, cut_top + dy_c)])))
+
+    elif ch == "D":
+        rx_r, ry = min(W * 0.58, H * 0.47), min(H * 0.45, W * 0.54)
+        parts.append(super_ring(x0, y0, x1, y1, vw, hw, 0.0, rx_r, ry, ry, exp=2.32, vw_right=vw * 0.98))
+
+    elif ch == "E":
+        parts.append(hei_vstem(x0, y0, x0 + vw, y1, flare=0.028, top_bevel_deg=0.0))
+        parts.append(hei_hbar(x0, y1 - hw, x1, y1, flare=0.024, right_cut_deg=18.0))
+        mid_y = y0 + 0.51 * H
+        parts.append(hei_hbar(x0, mid_y - 0.46 * hw, x1 - 0.11 * W, mid_y + 0.46 * hw, flare=0.020, right_cut_deg=18.0))
+        parts.append(hei_hbar(x0, y0, x1, y0 + hw, flare=0.024, right_cut_deg=18.0))
+
+    elif ch == "F":
+        parts.append(hei_vstem(x0, y0, x0 + vw, y1, flare=0.030, top_bevel_deg=0.0))
+        parts.append(hei_hbar(x0, y1 - hw, x1, y1, flare=0.024, right_cut_deg=18.0))
+        mid_y = y0 + 0.50 * H
+        parts.append(hei_hbar(x0, mid_y - 0.46 * hw, x1 - 0.13 * W, mid_y + 0.46 * hw, flare=0.020, right_cut_deg=18.0))
+
+    elif ch == "G":
+        gy0, gy1 = y0 - ovs_r, y1 + ovs_r
+        gH = gy1 - gy0
+        rx, ry = min(W * 0.46, gH * 0.44), min(gH * 0.43, W * 0.48)
+        ring = super_ring(x0, gy0, x1, gy1, vw, hw, rx, rx, ry, ry, exp=2.36)
+        mid_y = gy0 + 0.48 * gH
+        cut_top = gy1 - max(hw * 1.15, min(ry * 0.78, gH * 0.29))
+        cut_bot = mid_y + 0.46 * hw
+        dy_g = hw * 0.24
+        if cut_top > cut_bot + 4.0:
+            ring = diff_path(ring, _poly_path([(MX + 0.02 * W, cut_bot), (x1 + 40.0, cut_bot), (x1 + 40.0, cut_top - dy_g), (MX + 0.02 * W, cut_top + dy_g)]))
+        else:
+            ring = diff_path(ring, rect_path(MX + 0.02 * W, mid_y + 0.25 * hw, x1 + 40.0, gy1 - hw * 1.05))
+        parts.append(ring)
+        parts.append(rect_path(MX - 0.03 * W, mid_y - 0.46 * hw, x1 - 0.15 * vw, mid_y + 0.46 * hw))
+
+    elif ch == "H":
+        parts.append(hei_vstem(x0, y0, x0 + vw, y1, flare=0.030, top_bevel_deg=14.0))
+        parts.append(hei_vstem(x1 - vw, y0, x1, y1, flare=0.030, top_bevel_deg=14.0))
+        mid_y = y0 + 0.515 * H
+        parts.append(rect_path(x0 + 0.15 * vw, mid_y - 0.46 * hw, x1 - 0.15 * vw, mid_y + 0.46 * hw))
+
+    elif ch == "I":
+        cap_w = min(W, max(W * 0.72, vw * 2.35))
+        cx0, cx1 = MX - 0.5 * cap_w, MX + 0.5 * cap_w
+        parts.append(hei_vstem(MX - 0.51 * vw, y0, MX + 0.51 * vw, y1, flare=0.030, top_bevel_deg=0.0))
+        parts.append(hei_hbar(cx0, y1 - hw * 0.94, cx1, y1, flare=0.020, right_cut_deg=18.0))
+        parts.append(hei_hbar(cx0, y0, cx1, y0 + hw * 0.94, flare=0.020, right_cut_deg=18.0))
+
+    elif ch == "J":
+        jy0 = y0 - ovs_r
+        jH = y1 - jy0
+        rx, ry = min(W * 0.48, jH * 0.42), min(jH * 0.38, W * 0.46)
+        jx1 = x0 + 0.88 * W
+        ring = super_ring(x0, jy0, jx1, y1, vw, hw, rx, rx, ry, 0.0, exp=2.34)
+        cut_bot = jy0 + max(hw * 1.18, min(ry * 0.90, jH * 0.31))
+        ring = diff_path(ring, rect_path(x0 - 20.0, cut_bot, jx1 - vw, y1 + 20.0))
+        parts.append(ring)
+        parts.append(hei_hbar(x0 + 0.16 * W, y1 - hw * 0.94, x1, y1, flare=0.018, right_cut_deg=18.0))
+
+    elif ch == "K":
+        parts.append(hei_vstem(x0, y0, x0 + vw, y1, flare=0.028, top_bevel_deg=14.0))
+        ky_meet = y0 + 0.38 * H
+        u_h_top = horiz_slice_w(x1 - (x0 + vw), y1 - ky_meet, vw * 0.95, W * 0.37)
+        u_h_bot = u_h_top * 0.90
+        upper_arm = _poly_path([
+            (x1 - u_h_top, y1), (x1, y1),
+            (x0 + vw + 0.12 * u_h_bot, ky_meet - 0.42 * hw),
+            (x0 + vw * 0.48, ky_meet - 0.42 * hw),
+            (x0 + vw * 0.48, ky_meet + 0.50 * hw),
+        ])
+        parts.append(clip_box(upper_arm, x0, y0, x1, y1))
+        t_j = 0.28
+        jx = (x0 + vw * 0.85) + t_j * (x1 - 0.5 * u_h_top - (x0 + vw * 0.85))
+        jy = ky_meet + t_j * (y1 - ky_meet)
+        l_h_bot = horiz_slice_w(x1 - jx, jy - y0, vw * 0.96, W * 0.37)
+        l_h_top = l_h_bot * 0.90
+        lower_leg = _poly_path([(jx - 0.30 * l_h_top, jy + 0.10 * H), (jx + 0.56 * l_h_top, jy + 0.04 * H), (x1, y0), (x1 - l_h_bot, y0)])
+        ax0, ay0 = x0 + vw * 0.48, ky_meet + 0.50 * hw
+        ax1, ay1 = x1 - u_h_top, y1
+        halfplane = _poly_path([(x0 - 50, y0 - 50), (x1 + 50, y0 - 50), (x1 + 50, y1 + 50), (ax1, ay1), (ax0, ay0), (x0 - 50, ay0)])
+        leg_clipped = skia.Op(lower_leg, halfplane, skia.PathOp.kIntersect_PathOp)
+        parts.append(clip_box(leg_clipped if leg_clipped is not None else lower_leg, x0, y0, x1, y1))
+
+    elif ch == "L":
+        parts.append(hei_vstem(x0, y0, x0 + vw, y1, flare=0.030, top_bevel_deg=14.0))
+        parts.append(hei_hbar(x0, y0, x1, y0 + hw, flare=0.024, right_cut_deg=18.0))
+
+    elif ch == "M":
+        vw_m = min(vw * 0.94, W * 0.24)
+        parts.append(hei_vstem(x0, y0, x0 + vw_m, y1, flare=0.024, top_bevel_deg=0.0))
+        parts.append(hei_vstem(x1 - vw_m, y0, x1, y1, flare=0.024, top_bevel_deg=0.0))
+        vy = y0 + 0.17 * H
+        apex_w = min(vw_m * 1.06, W * 0.21)
+        dx_m = (MX - 0.5 * apex_w) - x0
+        dm_top = max(apex_w * 0.56, horiz_slice_w(dx_m, y1 - vy, vw_m * 0.92, W * 0.29))
+        dm_bot = max(apex_w * 0.56, dm_top * 0.92)
+        dl_p = _poly_path([(x0 + 0.06 * vw_m, y1), (x0 + dm_top, y1), (MX - 0.5 * apex_w + dm_bot, vy), (MX - 0.5 * apex_w, vy)])
+        dr_p = _poly_path([(x1 - dm_top, y1), (x1 - 0.06 * vw_m, y1), (MX + 0.5 * apex_w, vy), (MX + 0.5 * apex_w - dm_bot, vy)])
+        dl_p = clip_left_of(dl_p, (x1 - 0.06 * vw_m, y1), (MX + 0.5 * apex_w, vy), vy - 20, y1 + 20, x0 - 80)
+        dr_p = clip_right_of(dr_p, (x0 + 0.06 * vw_m, y1), (MX - 0.5 * apex_w, vy), vy - 20, y1 + 20, x1 + 80)
+        parts.append(clip_box(dl_p, x0, vy, x1, y1))
+        parts.append(clip_box(dr_p, x0, vy, x1, y1))
+
+    elif ch == "N":
+        vw_n = min(vw * 0.94, W * 0.25)
+        parts.append(hei_vstem(x0, y0, x0 + vw_n, y1, flare=0.024, top_bevel_deg=0.0))
+        parts.append(hei_vstem(x1 - vw_n, y0, x1, y1, flare=0.024, top_bevel_deg=14.0))
+        dn_h = max(vw_n, horiz_slice_w((x1 - vw_n) - x0, H, vw_n * 0.94, W * 0.36))
+        parts.append(clip_box(_poly_path([(x0 + 0.06 * vw_n, y1), (x0 + dn_h, y1), (x1 - 0.06 * vw_n, y0), (x1 - dn_h, y0)]), x0, y0, x1, y1))
+
+    elif ch == "O":
+        oy0, oy1 = y0 - ovs_r, y1 + ovs_r
+        oH = oy1 - oy0
+        rx, ry = min(W * 0.47, oH * 0.46), min(oH * 0.45, W * 0.48)
+        parts.append(super_ring(x0, oy0, x1, oy1, vw, hw, rx, rx, ry, ry, exp=2.36))
+
+    elif ch == "P":
+        parts.append(hei_vstem(x0, y0, x0 + vw, y1, flare=0.028, top_bevel_deg=0.0))
+        py0 = y0 + 0.39 * H
+        bh_p = y1 - py0
+        parts.append(super_ring(x0, py0, x1, y1, vw, hw, 0.0, min(W * 0.55, bh_p * 0.49), bh_p * 0.49, bh_p * 0.49, exp=2.30, vw_right=vw * 0.98))
+
+    elif ch == "Q":
+        parts.append(draw_letter("O", (x0, y0, x1, y1), weight_boost=weight_boost))
+        # Clean Swiss architectural straight Q-tail with crisp perpendicular flat ends & ZERO x1 clipping!
+        tw = min(vw * 0.86, hw * 0.94, W * 0.28)
+        p0 = (MX + 0.04 * W, y0 + 0.24 * H)
+        y_end = y0 - 0.065 * H
+        # Keep entire diagonal bar strictly inside x1 so right boundary never slices the tail!
+        x_end = min(x1 - 0.56 * tw, MX + 0.44 * W)
+        p1 = (max(p0[0] + 0.14 * W, x_end), y_end)
+        parts.append(diag_strip(p0, p1, tw, ext=0.0))
+
+    elif ch == "R":
+        parts.append(hei_vstem(x0, y0, x0 + vw, y1, flare=0.028, top_bevel_deg=0.0))
+        py0 = y0 + 0.43 * H
+        bh_r = y1 - py0
+        parts.append(super_ring(x0, py0, x1 - 0.025 * W, y1, vw, hw, 0.0, min(W * 0.54, bh_r * 0.49), bh_r * 0.49, bh_r * 0.49, exp=2.30, vw_right=vw * 0.96))
+        # Clean curved R leg staying strictly within [x0, x1] (ZERO right-edge flat slicing!)
+        leg_x0 = x0 + 0.55 * W
+        leg_x1 = x1 - 0.50 * vw
+        leg_top = py0 + 0.52 * hw
+        pts_r = sample_cubic(
+            (leg_x0, leg_top),
+            (min(leg_x1, leg_x0 + 0.26 * W), leg_top - 0.03 * H),
+            (leg_x1, y0 + 0.28 * H),
+            (leg_x1, y0),
+            16,
+        )
+        n_r = len(pts_r)
+        scales_r = [0.90 + 0.10 * min(1.0, i / (0.35 * n_r)) for i in range(n_r)]
+        parts.append(clip_box(smooth_ribbon(pts_r, hw * 0.96, vw * 0.96, width_scales=scales_r, cap_start="flat", cap_end="horizontal"), x0, y0, x1 + 40.0, py0 + hw))
+
+    elif ch == "S":
+        # Rock-solid upright Neo-Grotesque S (ZERO tilt, ZERO horizontal side clipping!)
+        sy0, sy1 = y0 - ovs_r, y1 + ovs_r
+        pts, scales = draw_upright_S_backbone(x0, sy0, x1, sy1, vw, hw)
+        s_path = smooth_ribbon(pts, hw * 0.98, vw * 0.98, width_scales=scales, cap_start="horizontal", cap_end="horizontal")
+        parts.append(clip_box(s_path, x0 - 40.0, sy0, x1 + 40.0, sy1))
+
+    elif ch == "T":
+        parts.append(hei_hbar(x0, y1 - hw, x1, y1, flare=0.024, right_cut_deg=18.0))
+        parts.append(hei_vstem(MX - 0.51 * vw, y0, MX + 0.51 * vw, y1, flare=0.030, top_bevel_deg=0.0))
+
+    elif ch == "U":
+        uy0 = y0 - ovs_r
+        uH = y1 - uy0
+        rx, ry = min(W * 0.48, uH * 0.44), min(uH * 0.42, W * 0.48)
+        outer = super_rect_4c(x0, uy0, x1, y1, 0.0, 0.0, (rx, ry), (rx, ry), exp=2.36)
+        ix0, iy0, ix1 = x0 + vw, uy0 + hw, x1 - vw
+        if ix1 > ix0 + 1.0:
+            inner = super_rect_4c(ix0, iy0, ix1, y1 + 30.0, 0.0, 0.0, (max(0.0, rx - vw * 0.86), max(0.0, ry - hw * 0.86)), (max(0.0, rx - vw * 0.86), max(0.0, ry - hw * 0.86)), exp=2.24)
+            u_p = diff_path(outer, inner)
+        else:
+            u_p = outer
+        b_s = min(1.0, max(0.0, (vw - 13.0) / 14.0))
+        dy_u = vw * math.tan(math.radians(14.0)) * b_s
+        if dy_u > 0.65:
+            u_p = diff_path(u_p, _poly_path([(x0 - 2, y1 + 4), (x0 + vw + 2, y1 + 4), (x0 + vw + 2, y1 - dy_u), (x0 - 2, y1)]))
+            u_p = diff_path(u_p, _poly_path([(x1 - vw - 2, y1 + 4), (x1 + 2, y1 + 4), (x1 + 2, y1 - dy_u), (x1 - vw - 2, y1)]))
+        parts.append(u_p)
+
+    elif ch == "V":
+        y_bot = y0 - ovs_p
+        H_v = y1 - y_bot
+        apex_w = min(vw * 1.12, W * 0.24)
+        dx_leg = (MX - 0.5 * apex_w) - x0
+        leg_h_top = max(apex_w * 0.56, horiz_slice_w(dx_leg, H_v, vw * 0.95, W * 0.35))
+        leg_h_bot = max(apex_w * 0.56, leg_h_top * 0.92)
+        vl = _poly_path([(x0, y1), (x0 + leg_h_top, y1), (MX - 0.5 * apex_w + leg_h_bot, y_bot), (MX - 0.5 * apex_w, y_bot)])
+        vr = _poly_path([(x1 - leg_h_top, y1), (x1, y1), (MX + 0.5 * apex_w, y_bot), (MX + 0.5 * apex_w - leg_h_bot, y_bot)])
+        vl = clip_left_of(vl, (x1, y1), (MX + 0.5 * apex_w, y_bot), y_bot - 20, y1 + 20, x0 - 80)
+        vr = clip_right_of(vr, (x0, y1), (MX - 0.5 * apex_w, y_bot), y_bot - 20, y1 + 20, x1 + 80)
+        parts.append(clip_box(vl, x0, y_bot, x1, y1))
+        parts.append(clip_box(vr, x0, y_bot, x1, y1))
+
+    elif ch == "W":
+        y_bot = y0 - ovs_p
+        H_w = y1 - y_bot
+        apex_w = min(vw * 0.94, W * 0.16)
+        xa, xb = x0 + 0.26 * W, x0 + 0.74 * W
+        ym = y_bot + 0.80 * H_w
+        wh_out = max(apex_w * 0.56, horiz_slice_w((xa - 0.5 * apex_w) - x0, H_w, vw * 0.88, W * 0.24))
+        wh_in = max(apex_w * 0.56, horiz_slice_w((MX - 0.5 * apex_w) - (xa - 0.5 * apex_w), ym - y_bot, vw * 0.83, W * 0.22))
+        wh_out_v = max(apex_w * 0.56, wh_out * 0.92)
+        wh_in_v = max(apex_w * 0.56, wh_in * 0.92)
+        s1 = _poly_path([(x0, y1), (x0 + wh_out, y1), (xa - 0.5 * apex_w + wh_out_v, y_bot), (xa - 0.5 * apex_w, y_bot)])
+        s2 = _poly_path([(MX - 0.5 * apex_w, ym), (MX - 0.5 * apex_w + wh_in_v, ym), (xa + 0.5 * apex_w, y_bot), (xa + 0.5 * apex_w - wh_in_v, y_bot)])
+        s3 = _poly_path([(MX + 0.5 * apex_w - wh_in_v, ym), (MX + 0.5 * apex_w, ym), (xb - 0.5 * apex_w + wh_in_v, y_bot), (xb - 0.5 * apex_w, y_bot)])
+        s4 = _poly_path([(x1 - wh_out, y1), (x1, y1), (xb + 0.5 * apex_w, y_bot), (xb + 0.5 * apex_w - wh_out_v, y_bot)])
+        s1 = clip_left_of(s1, (MX + 0.5 * apex_w, ym), (xa + 0.5 * apex_w, y_bot), y_bot - 20, y1 + 20, x0 - 80)
+        s2 = clip_right_of(s2, (x0, y1), (xa - 0.5 * apex_w, y_bot), y_bot - 20, y1 + 20, x1 + 80)
+        s2 = clip_left_of(s2, (MX + 0.5 * apex_w, ym), (xb + 0.5 * apex_w, y_bot), y_bot - 20, y1 + 20, x0 - 80)
+        s3 = clip_left_of(s3, (x1, y1), (xb + 0.5 * apex_w, y_bot), y_bot - 20, y1 + 20, x0 - 80)
+        s3 = clip_right_of(s3, (MX - 0.5 * apex_w, ym), (xa - 0.5 * apex_w, y_bot), y_bot - 20, y1 + 20, x1 + 80)
+        s4 = clip_right_of(s4, (MX - 0.5 * apex_w, ym), (xb - 0.5 * apex_w, y_bot), y_bot - 20, y1 + 20, x1 + 80)
+        for s in (s1, s2, s3, s4):
+            parts.append(clip_box(s, x0, y_bot, x1, y1))
+
+    elif ch == "X":
+        xh = horiz_slice_w(W * 0.76, H, vw * 0.93, W * 0.35)
+        parts.append(clip_box(_poly_path([(x0, y1), (x0 + xh, y1), (x1, y0), (x1 - xh, y0)]), x0, y0, x1, y1))
+        parts.append(clip_box(_poly_path([(x1 - xh, y1), (x1, y1), (x0 + xh, y0), (x0, y0)]), x0, y0, x1, y1))
+
+    elif ch == "Y":
+        # 100% spike-free Metric Y fork across ALL aspect ratios!
+        jy = y0 + 0.42 * H
+        stem_w = vw
+        yh = max(stem_w * 0.56, horiz_slice_w((MX - 0.5 * stem_w) - x0, y1 - jy, vw * 0.94, W * 0.35))
+        al = _poly_path([(x0, y1), (x0 + yh, y1), (MX - 0.5 * stem_w + yh * 0.94, jy), (MX - 0.5 * stem_w, jy)])
+        ar = _poly_path([(x1 - yh, y1), (x1, y1), (MX + 0.5 * stem_w, jy), (MX + 0.5 * stem_w - yh * 0.94, jy)])
+        al = clip_left_of(al, (x1, y1), (MX + 0.5 * stem_w, jy), jy - 20, y1 + 20, x0 - 80)
+        ar = clip_right_of(ar, (x0, y1), (MX - 0.5 * stem_w, jy), jy - 20, y1 + 20, x1 + 80)
+        parts.append(clip_box(al, x0, jy, x1, y1))
+        parts.append(clip_box(ar, x0, jy, x1, y1))
+        parts.append(hei_vstem(MX - 0.5 * stem_w, y0, MX + 0.5 * stem_w, jy + 0.08 * H, flare=0.026, top_bevel_deg=0.0))
+
+    elif ch == "Z":
+        # Exact analytical flush top-right & bottom-left corners + crisp 18° bevel!
+        zh = horiz_slice_w(W * 0.80, H, vw * 0.93, W * 0.35)
+        diag = _poly_path([(x1 - zh, y1), (x1, y1), (x0 + zh, y0), (x0, y0)])
+        x_top_br = x1 - (x1 - (x0 + zh)) * (hw / max(1.0, H))
+        x_bot_tl = x0 + ((x1 - zh) - x0) * (hw / max(1.0, H))
+        b_s = min(1.0, max(0.0, (hw - 12.0) / 14.0))
+        dx18 = hw * math.tan(math.radians(18.0)) * b_s
+        top_bar = _poly_path([(x0 + dx18, y1), (x1, y1), (x_top_br, y1 - hw), (x0, y1 - hw)])
+        bot_bar = _poly_path([(x_bot_tl, y0 + hw), (x1, y0 + hw), (x1 - dx18, y0), (x0, y0)])
+        parts.extend([top_bar, bot_bar, clip_box(diag, x0, y0, x1, y1)])
+
+    return union_paths(parts)
+
+
+# ---------------------------------------------------------------------------
+# TSquare Edge Enclosures (C, F, G, L, H, M, O)
+# ---------------------------------------------------------------------------
+
+def draw_enclosure(ch: str, frame: tuple[float, float, float, float] = (80, -52, 920, 788), weight_boost: float = 1.0) -> skia.Path:
+    ch = ch.upper()
+    x0, y0, x1, y1 = frame
+    hw, vw = calc_hei_weights(x0, y0, x1, y1, role="enclosure")
+    hw = min(hw * weight_boost, 84.0)
+    vw = min(vw * weight_boost, 94.0)
+    W, H = x1 - x0, y1 - y0
+    MX = 0.5 * (x0 + x1)
+    dx18 = hw * math.tan(math.radians(18.0))
+    dy14 = vw * math.tan(math.radians(14.0))
+    parts: list[skia.Path] = []
+
+    if ch == "C":
+        rx, ry = min(W * 0.24, H * 0.26), min(H * 0.25, W * 0.26)
+        ring = super_ring(x0, y0, x1, y1, vw, hw, rx, 0.0, ry, ry, exp=2.42)
+        ring = diff_path(ring, rect_path(x1 - vw - 4.0, y0 + hw, x1 + 20.0, y1 - hw))
+        trim_t = _poly_path([(x1 - dx18, y1 - hw - 2), (x1 + 5, y1 - hw - 2), (x1 + 5, y1 + 2), (x1, y1 + 2)])
+        trim_b = _poly_path([(x1 - dx18, y0 - 2), (x1 + 5, y0 - 2), (x1 + 5, y0 + hw + 2), (x1, y0 + hw + 2)])
+        parts.append(diff_path(diff_path(ring, trim_t), trim_b))
+
+    elif ch == "F":
+        parts.append(hei_hbar(x0, y1 - hw, x1, y1, flare=0.022, right_cut_deg=18.0))
+        parts.append(hei_vstem(x0, y0, x0 + vw, y1, flare=0.024, top_bevel_deg=0.0))
+        ty = y0 + 0.50 * H
+        parts.append(hei_hbar(x0 + 0.20 * vw, ty - 0.45 * hw, x0 + vw + 0.095 * W, ty + 0.45 * hw, flare=0.0, right_cut_deg=18.0))
+
+    elif ch == "G":
+        rx, ry = min(W * 0.24, H * 0.26), min(H * 0.25, W * 0.26)
+        ring = super_ring(x0, y0, x1, y1, vw, hw, rx, 0.0, ry, ry, exp=2.42)
+        gy = y0 + 0.38 * H
+        ring = diff_path(ring, rect_path(x1 - vw - 4.0, gy, x1 + 20.0, y1 - hw))
+        trim_t = _poly_path([(x1 - dx18, y1 - hw - 2), (x1 + 5, y1 - hw - 2), (x1 + 5, y1 + 2), (x1, y1 + 2)])
+        parts.append(diff_path(ring, trim_t))
+        parts.append(rect_path(x1 - vw - 0.105 * W, gy - hw * 0.94, x1, gy))
+
+    elif ch == "L":
+        r_out = vw * 0.22
+        outer = super_rect_4c(x0, y0, x1, y1, 0.0, 0.0, 0.0, r_out, exp=2.30)
+        p = diff_path(outer, rect_path(x0 + vw, y0 + hw, x1 + 20.0, y1 + 20.0))
+        trim_r = _poly_path([(x1 - dx18, y0 - 2), (x1 + 5, y0 - 2), (x1 + 5, y0 + hw + 2), (x1, y0 + hw + 2)])
+        trim_t = _poly_path([(x0 - 2, y1 + 5), (x0 + vw + 2, y1 + 5), (x0 + vw + 2, y1 - dy14), (x0 - 2, y1)])
+        parts.append(diff_path(diff_path(p, trim_r), trim_t))
+
+    elif ch == "H":
+        beam_y = y0 + 0.76 * H
+        parts.append(hei_vstem(x0, y0, x0 + vw, y1, flare=0.022, top_bevel_deg=14.0))
+        parts.append(hei_vstem(x1 - vw, y0, x1, y1, flare=0.022, top_bevel_deg=14.0))
+        parts.append(rect_path(x0 + 0.1 * vw, beam_y - 0.49 * hw, x1 - 0.1 * vw, beam_y + 0.49 * hw))
+
+    elif ch == "M":
+        vy = y0 + 0.71 * H
+        vw_m = vw * 0.96
+        parts.append(hei_vstem(x0, y0, x0 + vw_m, y1, flare=0.022, top_bevel_deg=0.0))
+        parts.append(hei_vstem(x1 - vw_m, y0, x1, y1, flare=0.022, top_bevel_deg=0.0))
+        apex_w = min(vw * 1.12, W * 0.16)
+        dm_h = min(W * 0.20, max(vw * 1.04, horiz_slice_w((MX - 0.5 * apex_w) - x0, y1 - vy, hw * 0.95, W * 0.22)))
+        dl_e = _poly_path([(x0 + 0.08 * vw, y1), (x0 + dm_h, y1), (MX - 0.5 * apex_w + dm_h * 0.72, vy), (MX - 0.5 * apex_w, vy)])
+        dr_e = _poly_path([(x1 - dm_h, y1), (x1 - 0.08 * vw, y1), (MX + 0.5 * apex_w, vy), (MX + 0.5 * apex_w - dm_h * 0.72, vy)])
+        dl_e = clip_left_of(dl_e, (x1 - 0.08 * vw, y1), (MX + 0.5 * apex_w, vy), vy - 20, y1 + 20, x0 - 80)
+        dr_e = clip_right_of(dr_e, (x0 + 0.08 * vw, y1), (MX - 0.5 * apex_w, vy), vy - 20, y1 + 20, x1 + 80)
+        parts.append(clip_box(dl_e, x0, vy, x1, y1))
+        parts.append(clip_box(dr_e, x0, vy, x1, y1))
+
+    elif ch == "O":
+        rx, ry = min(W * 0.24, H * 0.25), min(H * 0.24, W * 0.25)
+        parts.append(super_ring(x0, y0, x1, y1, vw, hw, rx, rx, ry, ry, exp=2.48))
+
+    return union_paths(parts)
+
+
+# ---------------------------------------------------------------------------
+# 800%-Clean Digits 0-9 (Consistent 12° Jade-Bevel, ZERO Spikes, ZERO Noses!)
+# ---------------------------------------------------------------------------
+
+def draw_digit(ch: str, box: tuple[float, float, float, float] = (52, -10, 528, 742), weight_boost: float = 1.0) -> skia.Path:
+    x0, y0, x1, y1 = box
+    hw, vw = calc_hei_weights(x0, y0, x1, y1)
+    hw *= weight_boost
+    vw *= weight_boost
+    W, H = x1 - x0, y1 - y0
+    MX, MY = 0.5 * (x0 + x1), 0.5 * (y0 + y1)
+    ovs = min(13.0, H * 0.016)
+    parts: list[skia.Path] = []
+
+    if ch == "0":
+        return draw_letter("O", box, weight_boost=weight_boost)
+
+    elif ch == "1":
+        sx = MX + 0.04 * W
+        parts.append(hei_vstem(sx - 0.5 * vw, y0, sx + 0.5 * vw, y1, flare=0.026, top_bevel_deg=0.0))
+        flag = diag_strip((sx, y1 - 0.35 * hw), (x0 + 0.08 * W, y1 - 0.22 * H), hw * 0.94, ext=vw * 0.6)
+        parts.append(clip_box(flag, x0 + 0.04 * W, y1 - 0.26 * H, sx + 0.5 * vw, y1))
+        parts.append(hei_hbar(x0 + 0.06 * W, y0, x1 - 0.04 * W, y0 + hw * 0.96, flare=0.018, right_cut_deg=18.0))
+
+    elif ch == "2":
+        # 100% FLUSH continuous outer-left curve-to-bar join (ZERO protruding bottom-left step!) + crisp 18° bevel!
+        L, R = x0 + 0.50 * vw, x1 - 0.50 * vw
+        T = y1 + ovs - 0.50 * hw
+        # Diagonal arrives cleanly with outer-left edge hitting (x0, y0)
+        p_end = (x0 + 0.50 * vw, y0)
+        p_ctrl = (x0 + 0.50 * vw + 0.24 * W, y0 + 0.28 * H)
+        pts = (
+            sample_cubic((L + 0.03 * W, T - 0.20 * H), (L + 0.06 * W, T + 0.03 * H), (R, T + 0.03 * H), (R, T - 0.24 * H), 16)[:-1]
+            + sample_cubic((R, T - 0.24 * H), (R, MY - 0.02 * H), p_ctrl, p_end, 18)
+        )
+        # Measure exact arriving tangent slope so bottom bar's top-left corner sits STRICTLY on the diagonal's outer-left wall!
+        tx2 = pts[-1][0] - pts[-2][0]
+        ty2 = pts[-1][1] - pts[-2][1]
+        L2 = max(1e-6, math.hypot(tx2, ty2))
+        w2 = math.hypot(hw * (tx2 / L2), vw * 0.96 * (ty2 / L2))
+        # Exact x where outer-left edge hits y0, and where it sits at y = y0 + hw
+        nx2, ny2 = -(ty2 / L2), (tx2 / L2)  # points RIGHT-DOWN (since tx2<0, ty2<0); outer-left is -n
+        x_ol_bot = p_end[0] - nx2 * (0.5 * w2) - (tx2 / ty2) * (0.0 - (p_end[1] - ny2 * (0.5 * w2)))
+        slope_dx_dy = abs(tx2 / min(-1e-3, ty2))
+        # Shift curve horizontally so outer-left foot lands right at x0
+        shift_x = x0 - x_ol_bot
+        pts_s = [(px + shift_x, py) for (px, py) in pts]
+        rib2 = smooth_ribbon(pts_s, hw, vw * 0.96, cap_start="horizontal", cap_end="horizontal")
+        parts.append(clip_box(rib2, x0 - 40.0, y0, x1 + 40.0, y1 + ovs))
+        # Analytical bottom bar flush with diagonal outer-left edge at y=y0 and y=y0+hw!
+        x_bar_tl = x0 + slope_dx_dy * hw
+        dx18 = hw * math.tan(math.radians(18.0))
+        parts.append(_poly_path([(x_bar_tl, y0 + hw), (x1, y0 + hw), (x1 - dx18, y0), (x0, y0)]))
+
+    elif ch == "3":
+        # 100% UNCLIPPED smooth outer-right bowls (max-x strictly R = x1 - 0.5*vw -> ZERO vertical paper-cutter slice!)
+        L, R = x0 + 0.50 * vw, x1 - 0.50 * vw
+        B, T = y0 - ovs + 0.50 * hw, y1 + ovs - 0.50 * hw
+        mid_y = y0 + 0.53 * H
+        Ru = R - 0.045 * W
+        pts_u = (
+            sample_cubic((L + 0.05 * W, T - 0.16 * H), (L + 0.08 * W, T + 0.02 * H), (Ru, T + 0.02 * H), (Ru, y0 + 0.75 * H), 16)[:-1]
+            + sample_cubic((Ru, y0 + 0.75 * H), (Ru, mid_y), (MX + 0.08 * W, mid_y), (MX - 0.10 * W, mid_y), 12)
+        )
+        pts_d = (
+            sample_cubic((MX - 0.10 * W, mid_y), (R, mid_y), (R, y0 + 0.30 * H), (R, y0 + 0.26 * H), 14)[:-1]
+            + sample_cubic((R, y0 + 0.26 * H), (R, B - 0.02 * H), (L + 0.06 * W, B - 0.02 * H), (L + 0.02 * W, B + 0.16 * H), 18)
+        )
+        parts.append(clip_box(smooth_ribbon(pts_u, hw * 0.95, vw * 0.94, cap_start="horizontal", cap_end="vertical"), x0 - 40.0, y0 - ovs, x1 + 40.0, y1 + ovs))
+        parts.append(clip_box(smooth_ribbon(pts_d, hw * 0.98, vw * 0.98, cap_start="vertical", cap_end="horizontal"), x0 - 40.0, y0 - ovs, x1 + 40.0, y1 + ovs))
+
+    elif ch == "4":
+        # 100% FLUSH continuous outer-left diagonal down to (x0, jy) + crisp 18° bevel on right end of crossbar!
+        sx = x0 + 0.64 * W
+        jy = y0 + 0.26 * H
+        parts.append(hei_vstem(sx, y0, sx + vw, y1, flare=0.024, top_bevel_deg=0.0))
+        d4_h = horiz_slice_w(sx - x0, y1 - jy, vw * 0.94, W * 0.34)
+        diag = _poly_path([(sx, y1), (sx + d4_h * 0.92, y1), (x0 + d4_h, jy), (x0, jy)])
+        parts.append(clip_box(diag, x0, jy, sx + vw, y1))
+        x_bar_tl = x0 + (sx - x0) * (hw / max(1.0, y1 - jy))
+        dx18 = hw * math.tan(math.radians(18.0))
+        hbar = _poly_path([(x_bar_tl, jy + hw), (x1, jy + hw), (x1 - dx18, jy), (x0, jy)])
+        parts.append(hbar)
+
+    elif ch == "5":
+        # 100% SPIKE-FREE 5 + crisp 18° bevel on top-right bar!
+        x_st = x0 + 0.06 * W
+        mid_top = y0 + 0.59 * H
+        by0 = y0 - ovs
+        bh = mid_top - by0
+        rx, ry = min(W * 0.46, bh * 0.48), bh * 0.46
+        bowl = super_ring_4c(x0, by0, x1, mid_top, vw, hw, r_tl=(0.0, 0.0), r_tr=(rx, ry), r_br=(rx, ry), r_bl=(rx, ry), exp=2.34)
+        cut_y_top = mid_top - hw
+        cut_y_bot = by0 + ry * 0.66
+        bowl = diff_path(bowl, rect_path(x0 - 20.0, cut_y_bot, MX, cut_y_top))
+        if x_st > x0 + 0.5:
+            bowl = diff_path(bowl, rect_path(x0 - 20.0, cut_y_top - 2.0, x_st, mid_top + 20.0))
+        parts.append(hei_hbar(x_st, y1 - hw, x1 - 0.04 * W, y1, flare=0.018, right_cut_deg=18.0))
+        parts.append(rect_path(x_st, cut_y_top, x_st + vw * 0.96, y1))
+        parts.append(bowl)
+
+    elif ch == "6":
+        # Seamless tangent outer-left spine into super_ring bowl (ZERO flank pinch or side clipping!) + 18° bevel!
+        by0 = y0 - ovs
+        by1 = y0 + 0.60 * H
+        rx, ry = min(W * 0.47, (by1 - by0) * 0.47), (by1 - by0) * 0.46
+        parts.append(super_ring(x0, by0, x1, by1, vw, hw, rx, rx, ry, ry, exp=2.36))
+        L = x0 + 0.50 * vw
+        T = y1 + ovs - 0.50 * hw
+        pts = sample_cubic((L, by0 + ry), (L, y0 + 0.78 * H), (x0 + 0.22 * W, T + 0.01 * H), (x1 - 0.08 * W, T - 0.04 * H), 20)
+        sp = clip_box(smooth_ribbon(pts, hw, vw, cap_start="flat", cap_end="vertical"), x0 - 40.0, by0, x1 + 40.0, y1 + ovs)
+        dx18 = hw * math.tan(math.radians(18.0))
+        xr = x1 - 0.08 * W
+        sp = diff_path(sp, _poly_path([(xr - dx18, T - hw), (xr + 20, T - hw), (xr + 20, T + hw), (xr, T + hw)]))
+        parts.append(sp)
+
+    elif ch == "7":
+        # 100% FLUSH outer-right diagonal + crisp 18° entry bevel on top-left!
+        x_foot = x0 + 0.16 * W
+        d7_h = horiz_slice_w(x1 - x_foot, H, vw * 0.96, W * 0.36)
+        diag = _poly_path([(x1 - d7_h, y1), (x1, y1), (x_foot + d7_h, y0), (x_foot, y0)])
+        x_bar_br = x1 - (x1 - (x_foot + d7_h)) * (hw / max(1.0, H))
+        dx18 = hw * math.tan(math.radians(18.0))
+        hbar = _poly_path([(x0 + dx18, y1), (x1, y1), (x_bar_br, y1 - hw), (x0, y1 - hw)])
+        parts.append(hbar)
+        parts.append(clip_box(diag, x0, y0, x1, y1))
+
+    elif ch == "8":
+        y0_o, y1_o = y0 - ovs, y1 + ovs
+        mid_y = y0 + 0.525 * H
+        hw_m = hw * 0.90
+        ux0, ux1 = x0 + 0.05 * W, x1 - 0.05 * W
+        u_y0, l_y1 = mid_y - 0.50 * hw_m, mid_y + 0.50 * hw_m
+        uh, lh = y1_o - u_y0, l_y1 - y0_o
+        parts.append(super_ring(ux0, u_y0, ux1, y1_o, vw * 0.96, hw * 0.95, min((ux1 - ux0) * 0.46, uh * 0.48), min((ux1 - ux0) * 0.46, uh * 0.48), uh * 0.48, uh * 0.48, exp=2.34))
+        parts.append(super_ring(x0, y0_o, x1, l_y1, vw, hw * 0.98, min(W * 0.46, lh * 0.48), min(W * 0.46, lh * 0.48), lh * 0.48, lh * 0.48, exp=2.34))
+
+    elif ch == "9":
+        # Seamless tangent outer-right spine into super_ring bowl (ZERO flank pinch or side clipping!) + 18° bevel!
+        ty1 = y1 + ovs
+        ty0 = y0 + 0.40 * H
+        rx, ry = min(W * 0.47, (ty1 - ty0) * 0.47), (ty1 - ty0) * 0.46
+        parts.append(super_ring(x0, ty0, x1, ty1, vw, hw, rx, rx, ry, ry, exp=2.36))
+        R = x1 - 0.50 * vw
+        B = y0 - ovs + 0.50 * hw
+        pts = sample_cubic((R, ty1 - ry), (R, y0 + 0.22 * H), (x1 - 0.22 * W, B - 0.01 * H), (x0 + 0.08 * W, B + 0.04 * H), 20)
+        sp = clip_box(smooth_ribbon(pts, hw, vw, cap_start="flat", cap_end="vertical"), x0 - 40.0, y0 - ovs, x1 + 40.0, ty1)
+        dx18 = hw * math.tan(math.radians(18.0))
+        xl = x0 + 0.08 * W
+        sp = diff_path(sp, _poly_path([(xl - 20, B - hw), (xl, B - hw), (xl + dx18, B + hw), (xl - 20, B + hw)]))
+        parts.append(sp)
+
+    return union_paths(parts)
+
+
+# ---------------------------------------------------------------------------
+# Unified Jade-Bevel Punctuation & Full ASCII Symbols
+# ---------------------------------------------------------------------------
+
+def draw_punctuation(ch: str, weight_boost: float = 1.0, cjk_mode: bool = True) -> tuple[skia.Path, int]:
+    wb = weight_boost
+    parts: list[skia.Path] = []
+    if ch == ".":
+        if cjk_mode:
+            outer = skia.Path(); outer.addCircle(225, 62, 102)
+            inner = skia.Path(); inner.addCircle(225, 62, max(30.0, 102 - 39 * wb))
+            return diff_path(outer, inner), 500
+        p = skia.Path(); p.addCircle(145, 34, 48 * math.sqrt(wb))
+        return p, 290
+    elif ch == ",":
+        pts = sample_cubic((210, 104), (236, 36), (206, -42), (144, -96), 12)
+        scales = [1.08 - 0.70 * (i / (len(pts) - 1)) for i in range(len(pts))]
+        return smooth_ribbon(pts, 50 * wb, 56 * wb, width_scales=scales, cap_start="horizontal", cap_end="horizontal"), 460
+    elif ch == "!":
+        parts.append(hei_vstem(235 - 33 * wb, 195, 235 + 33 * wb, 755, flare=0.026, top_bevel_deg=14.0))
+        c = skia.Path(); c.addCircle(235, 36, 48 * math.sqrt(wb))
+        parts.append(c)
+        return union_paths(parts), 480
+    elif ch == "?":
+        pts = (
+            sample_cubic((130, 620), (138, 785), (400, 785), (400, 610), 14)[:-1]
+            + sample_cubic((400, 610), (400, 480), (252, 460), (252, 215), 14)
+        )
+        parts.append(smooth_ribbon(pts, 56 * wb, 64 * wb, cap_start="horizontal", cap_end="horizontal"))
+        c = skia.Path(); c.addCircle(252, 36, 48 * math.sqrt(wb))
+        parts.append(c)
+        return union_paths(parts), 520
+    elif ch == "-":
+        return hei_hbar(75, 362 - 25 * wb, 425, 362 + 25 * wb, flare=0.0, right_cut_deg=18.0), 500
+    elif ch == "\u2013":
+        return hei_hbar(75, 362 - 24 * wb, 605, 362 + 24 * wb, flare=0.0, right_cut_deg=18.0), 680
+    elif ch == "\u2014":
+        return hei_hbar(55, 362 - 24 * wb, 945, 362 + 24 * wb, flare=0.0, right_cut_deg=18.0), 1000
+    elif ch == "\u2026":
+        for cx in (155, 425, 695):
+            c = skia.Path(); c.addCircle(cx, 42, 46 * math.sqrt(wb))
+            parts.append(c)
+        return union_paths(parts), 850
+    elif ch == "\u00b7":
+        p = skia.Path(); p.addCircle(230, 368, 52 * math.sqrt(wb))
+        return p, 460
+    elif ch == "\u2022":
+        p = skia.Path(); p.addCircle(265, 368, 82 * math.sqrt(wb))
+        return p, 530
+    elif ch == ":":
+        c1 = skia.Path(); c1.addCircle(225, 455, 46 * math.sqrt(wb))
+        c2 = skia.Path(); c2.addCircle(225, 52, 46 * math.sqrt(wb))
+        return union_paths([c1, c2]), 450
+    elif ch == ";":
+        c1 = skia.Path(); c1.addCircle(225, 455, 46 * math.sqrt(wb))
+        pts = sample_cubic((225, 74), (254, 16), (222, -56), (158, -108), 12)
+        scales = [1.08 - 0.70 * (i / (len(pts) - 1)) for i in range(len(pts))]
+        return union_paths([c1, smooth_ribbon(pts, 44 * wb, 50 * wb, width_scales=scales, cap_start="horizontal", cap_end="horizontal")]), 450
+    elif ch in ("'", "\u2019"):
+        pts = sample_cubic((96, 748), (114, 692), (88, 608), (48, 562), 10)
+        scales = [1.08 - 0.68 * (i / (len(pts) - 1)) for i in range(len(pts))]
+        return smooth_ribbon(pts, 38 * wb, 44 * wb, width_scales=scales, cap_start="horizontal", cap_end="horizontal"), 175
+    elif ch == "`":
+        sh = horiz_slice_w(100, 165, 44 * wb, 74.0)
+        return _poly_path([(105, 758), (105 + sh, 758), (215, 593), (215 - sh, 593)]), 310
+    elif ch == "\u2018":
+        pts = sample_cubic((142, 562), (122, 618), (148, 702), (188, 748), 10)
+        scales = [1.08 - 0.68 * (i / (len(pts) - 1)) for i in range(len(pts))]
+        return smooth_ribbon(pts, 38 * wb, 44 * wb, width_scales=scales, cap_start="horizontal", cap_end="horizontal"), 230
+    elif ch == '"':
+        p1 = hei_vstem(145 - 24 * wb, 525, 145 + 24 * wb, 765, flare=0.0, top_bevel_deg=14.0)
+        p2 = hei_vstem(285 - 24 * wb, 525, 285 + 24 * wb, 765, flare=0.0, top_bevel_deg=14.0)
+        return union_paths([p1, p2]), 430
+    elif ch == "\u201c":
+        if cjk_mode:
+            w = 52 * wb; h = 48 * wb
+            outer = super_rect_4c(175, 430, 455, 785, 12.0, 0.0, 0.0, 0.0, exp=2.3)
+            p = diff_path(outer, rect_path(175 + w, 420, 465, 785 - h))
+            dx18 = h * math.tan(math.radians(18.0))
+            return diff_path(p, _poly_path([(455 - dx18, 785 - h - 2), (465, 785 - h - 2), (465, 790), (455, 790)])), 475
+        p1, _ = draw_punctuation("\u2018", wb, cjk_mode=False)
+        p2 = skia.Path(p1); p2.offset(135, 0)
+        return union_paths([p1, p2]), 400
+    elif ch == "\u201d":
+        if cjk_mode:
+            w = 52 * wb; h = 48 * wb
+            outer = super_rect_4c(20, -48, 300, 305, 0.0, 0.0, 12.0, 0.0, exp=2.3)
+            p = diff_path(outer, rect_path(10, -48 + h, 300 - w, 315))
+            dy14 = w * math.tan(math.radians(14.0))
+            return diff_path(p, _poly_path([(300 - w - 2, 310), (305, 310), (305, 305 - dy14), (300 - w - 2, 305)])), 450
+        p1, _ = draw_punctuation("\u2019", wb, cjk_mode=False)
+        p2 = skia.Path(p1); p2.offset(135, 0)
+        return union_paths([p1, p2]), 380
+    elif ch == "(":
+        pts = sample_cubic((325, 775), (145, 580), (145, 127), (325, -68), 22)
+        n = len(pts)
+        scales = [0.66 + 0.36 * math.sin(math.pi * i / (n - 1)) for i in range(n)]
+        return smooth_ribbon(pts, 48 * wb, 52 * wb, width_scales=scales, cap_start="flat", cap_end="flat"), 420
+    elif ch == ")":
+        pts = sample_cubic((95, 775), (275, 580), (275, 127), (95, -68), 22)
+        n = len(pts)
+        scales = [0.66 + 0.36 * math.sin(math.pi * i / (n - 1)) for i in range(n)]
+        return smooth_ribbon(pts, 48 * wb, 52 * wb, width_scales=scales, cap_start="flat", cap_end="flat"), 420
+    elif ch == "[":
+        w = 50 * wb; h = 46 * wb
+        parts += [rect_path(145, -68, 145 + w, 775), hei_hbar(145, 775 - h, 345, 775, flare=0.0, right_cut_deg=18.0), hei_hbar(145, -68, 345, -68 + h, flare=0.0, right_cut_deg=18.0)]
+        return union_paths(parts), 420
+    elif ch == "]":
+        w = 50 * wb; h = 46 * wb
+        parts += [rect_path(275 - w, -68, 275, 775), hei_hbar(75, 775 - h, 275, 775, flare=0.0, left_cut_deg=18.0), hei_hbar(75, -68, 275, -68 + h, flare=0.0, left_cut_deg=18.0)]
+        return union_paths(parts), 420
+    elif ch == "{":
+        # Crisp single-cusp curly brace (ZERO flat middle step!)
+        hw_b, vw_b = 42 * wb, 48 * wb
+        pts1 = sample_cubic((340, 775), (195, 775), (218, 560), (218, 465), 14)[:-1] + sample_cubic((218, 465), (218, 385), (175, 362), (105, 355), 10)
+        pts2 = sample_cubic((105, 355), (175, 348), (218, 325), (218, 245), 10)[:-1] + sample_cubic((218, 245), (218, 150), (195, -68), (340, -68), 14)
+        p1 = smooth_ribbon(pts1, hw_b, vw_b, cap_start="vertical", cap_end="flat")
+        p2 = smooth_ribbon(pts2, hw_b, vw_b, cap_start="flat", cap_end="vertical")
+        tip = _poly_path([(100, 355), (155, 378), (155, 332)])
+        return union_paths([p1, p2, tip]), 420
+    elif ch == "}":
+        hw_b, vw_b = 42 * wb, 48 * wb
+        pts1 = sample_cubic((80, 775), (225, 775), (202, 560), (202, 465), 14)[:-1] + sample_cubic((202, 465), (202, 385), (245, 362), (315, 355), 10)
+        pts2 = sample_cubic((315, 355), (245, 348), (202, 325), (202, 245), 10)[:-1] + sample_cubic((202, 245), (202, 150), (225, -68), (80, -68), 14)
+        p1 = smooth_ribbon(pts1, hw_b, vw_b, cap_start="vertical", cap_end="flat")
+        p2 = smooth_ribbon(pts2, hw_b, vw_b, cap_start="flat", cap_end="vertical")
+        tip = _poly_path([(320, 355), (265, 378), (265, 332)])
+        return union_paths([p1, p2, tip]), 420
+    elif ch == "/":
+        sh = horiz_slice_w(360, 855, 54 * wb, 98.0)
+        return _poly_path([(455 - sh, 785), (455, 785), (95 + sh, -70), (95, -70)]), 540
+    elif ch == "\\":
+        sh = horiz_slice_w(360, 855, 54 * wb, 98.0)
+        return _poly_path([(95, 785), (95 + sh, 785), (455, -70), (455 - sh, -70)]), 540
+    elif ch == "|":
+        return hei_vstem(210 - 27 * wb, -80, 210 + 27 * wb, 795, flare=0.0, top_bevel_deg=14.0), 420
+    elif ch == "_":
+        return hei_hbar(40, -65 - 24 * wb, 600, -65 + 24 * wb, flare=0.0, right_cut_deg=18.0), 640
+    elif ch == "+":
+        parts += [hei_hbar(105, 362 - 26 * wb, 585, 362 + 26 * wb, flare=0.0, right_cut_deg=18.0), hei_vstem(345 - 29 * wb, 122, 345 + 29 * wb, 602, flare=0.0, top_bevel_deg=14.0)]
+        return union_paths(parts), 690
+    elif ch == "=":
+        parts += [hei_hbar(105, 462 - 25 * wb, 585, 462 + 25 * wb, flare=0.0, right_cut_deg=18.0), hei_hbar(105, 262 - 25 * wb, 585, 262 + 25 * wb, flare=0.0, right_cut_deg=18.0)]
+        return union_paths(parts), 690
+    elif ch == "<":
+        return miter_chevron((555, 605), (140, 362), (555, 118), 50 * wb), 690
+    elif ch == ">":
+        return miter_chevron((135, 605), (550, 362), (135, 118), 50 * wb), 690
+    elif ch == "~":
+        pts = sample_cubic((85, 348), (230, 488), (445, 228), (595, 378), 20)
+        return smooth_ribbon(pts, 48 * wb, 50 * wb, cap_start="vertical", cap_end="vertical"), 680
+    elif ch == "^":
+        return miter_chevron((125, 495), (340, 765), (555, 495), 48 * wb), 680
+    elif ch == "*":
+        cx, cy, r = 290.0, 525.0, 166.0
+        for k in range(3):
+            ang = math.pi / 2 + k * math.pi / 3
+            parts.append(diag_strip((cx + r * math.cos(ang), cy + r * math.sin(ang)), (cx - r * math.cos(ang), cy - r * math.sin(ang)), 42 * wb))
+        return union_paths(parts), 580
+    elif ch == "$":
+        parts.append(draw_letter("S", (135, 38, 635, 702), weight_boost=wb))
+        parts.append(hei_vstem(385 - 24 * wb, -68, 385 + 24 * wb, 795, flare=0.0, top_bevel_deg=14.0))
+        return union_paths(parts), 770
+    elif ch == "%":
+        sh = horiz_slice_w(450, 820, 48 * wb, 86.0)
+        parts.append(_poly_path([(650 - sh, 775), (650, 775), (200 + sh, -45), (200, -45)]))
+        parts.append(draw_letter("O", (110, 455, 355, 765), weight_boost=wb * 0.88))
+        parts.append(draw_letter("O", (495, -40, 740, 270), weight_boost=wb * 0.88))
+        return union_paths(parts), 850
+    elif ch == "&":
+        return draw_single_stroke_ampersand(wb, 52.0, 60.0, is_hei=True), 820
+    elif ch == "#":
+        parts += [
+            hei_vstem(255 - 26 * wb, -35, 255 + 26 * wb, 755, flare=0.0, top_bevel_deg=14.0),
+            hei_vstem(525 - 26 * wb, -35, 525 + 26 * wb, 755, flare=0.0, top_bevel_deg=14.0),
+            hei_hbar(100, 495 - 24 * wb, 680, 495 + 24 * wb, flare=0.0, right_cut_deg=18.0),
+            hei_hbar(100, 225 - 24 * wb, 680, 225 + 24 * wb, flare=0.0, right_cut_deg=18.0),
+        ]
+        return union_paths(parts), 780
+    elif ch == "@":
+        return draw_single_stroke_at(wb, 44.0, 48.0, is_hei=True), 875
+    return skia.Path(), 480
+
+
+def draw_link_variant(style: str, weight_boost: float = 1.0) -> skia.Path:
+    wb = weight_boost
+    if style == "none":
+        return skia.Path()
+    elif style == "flick":
+        pts = sample_cubic((-45, 12), (-8, 22), (22, 112), (52, 144), 14)
+        n = len(pts)
+        scales = [0.28 + 0.68 * math.sin(math.pi * i / (n - 1)) for i in range(n)]
+        return smooth_ribbon(pts, 18 * wb, 20 * wb, width_scales=scales)
+    elif style == "undertie":
+        pts = sample_cubic((-150, -78), (-48, -118), (58, -118), (160, -78), 16)
+        n = len(pts)
+        scales = [0.22 + 0.84 * (math.sin(math.pi * i / (n - 1)) ** 0.85) for i in range(n)]
+        return smooth_ribbon(pts, 19 * wb, 21 * wb, width_scales=scales)
+    return skia.Path()

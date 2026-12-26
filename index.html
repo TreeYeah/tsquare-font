@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>词方 Tsquare — 词方刻本 &amp; 词方尺规交互体验台</title>
+  <style>
+    @font-face {
+      font-family: "Tsquare Press";
+      src: url("./fonts/webfonts/TsquarePress-Regular.woff") format("woff"),
+           url("./fonts/ttf/TsquarePress-Regular.ttf") format("truetype");
+      font-weight: 400; font-style: normal; font-display: swap;
+    }
+    @font-face {
+      font-family: "Tsquare Press";
+      src: url("./fonts/webfonts/TsquarePress-Bold.woff") format("woff"),
+           url("./fonts/ttf/TsquarePress-Bold.ttf") format("truetype");
+      font-weight: 700; font-style: normal; font-display: swap;
+    }
+    @font-face {
+      font-family: "Tsquare Metric";
+      src: url("./fonts/webfonts/TsquareMetric-Regular.woff") format("woff"),
+           url("./fonts/ttf/TsquareMetric-Regular.ttf") format("truetype");
+      font-weight: 400; font-style: normal; font-display: swap;
+    }
+    @font-face {
+      font-family: "Tsquare Metric";
+      src: url("./fonts/webfonts/TsquareMetric-Bold.woff") format("woff"),
+           url("./fonts/ttf/TsquareMetric-Bold.ttf") format("truetype");
+      font-weight: 700; font-style: normal; font-display: swap;
+    }
+
+    :root {
+      --bg: #faf8f3;
+      --surface: #f2eee5;
+      --border: #ddd6c7;
+      --ink: #18191e;
+      --muted: #6e6a62;
+      --accent: #a82822;
+    }
+    body.theme-dark {
+      --bg: #14151a;
+      --surface: #1e2027;
+      --border: #30333e;
+      --ink: #f4f0e5;
+      --muted: #989ba8;
+      --accent: #e4bc72;
+    }
+    body.theme-cyber {
+      --bg: #0e1118;
+      --surface: #171c27;
+      --border: #2a3244;
+      --ink: #f2f6fc;
+      --muted: #8f9bb3;
+      --accent: #5cd0e8;
+    }
+    body.theme-seal {
+      --bg: #fbf6ec;
+      --surface: #f4ead8;
+      --border: #dfcfb5;
+      --ink: #aa241e;
+      --muted: #7e5a4d;
+      --accent: #8c1a15;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 28px 24px 64px;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      transition: background 0.25s, color 0.25s;
+    }
+    .wrap { max-width: 1200px; margin: 0 auto; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline;
+      gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--border); margin-bottom: 20px;
+    }
+    h1 { margin: 0; font-size: 24px; letter-spacing: 0.02em; }
+    .subtitle { color: var(--muted); font-size: 14px; }
+
+    .controls {
+      display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center;
+      padding: 14px 18px; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; margin-bottom: 14px; font-size: 13px;
+    }
+    .ctrl-group { display: flex; align-items: center; gap: 7px; }
+    .ctrl-group label { color: var(--muted); white-space: nowrap; }
+    select, button {
+      background: var(--bg); color: var(--ink); border: 1px solid var(--border);
+      border-radius: 7px; padding: 6px 10px; font-size: 13px; cursor: pointer;
+    }
+    button.active { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+    input[type="range"] { accent-color: var(--accent); cursor: pointer; }
+
+    .presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .presets button { font-size: 12px; padding: 5px 10px; }
+
+    .editor-box {
+      width: 100%; min-height: 290px; padding: 36px 40px;
+      background: var(--bg); border: 1.5px solid var(--border); border-radius: 14px;
+      font-family: "Tsquare Press", "Noto Serif SC", "Source Han Serif SC", "Songti SC", "SimSun", serif;
+      font-size: 58px; line-height: 1.56;
+      color: var(--ink); outline: none; white-space: pre-wrap; word-break: break-word;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.04);
+    }
+    .editor-box:focus { border-color: var(--accent); }
+
+    .ref-strip {
+      margin-top: 14px; padding: 12px 16px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 10px;
+      font-size: 14px; color: var(--muted); line-height: 1.6;
+    }
+    .ref-strip strong { color: var(--ink); font-weight: 600; }
+    .css-box {
+      margin-top: 12px; padding: 12px 16px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 10px;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 12.5px; color: var(--ink); line-height: 1.6;
+      overflow-x: auto;
+    }
+    .tip { margin-top: 16px; font-size: 13px; color: var(--muted); line-height: 1.78; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>词方 Tsquare 交互体验台</h1>
+        <div class="subtitle">词方刻本 Tsquare Press / 词方尺规 Tsquare Metric — 英文方块字 OpenType 字体系统</div>
+      </div>
+      <div class="subtitle">SIL OFL 1.1 / 4 款字体（各 11,520 字形）</div>
+    </header>
+
+    <div class="controls">
+      <div class="ctrl-group">
+        <label>字族</label>
+        <button id="btnPress" class="active">词方刻本 Tsquare Press</button>
+        <button id="btnMetric">词方尺规 Tsquare Metric</button>
+      </div>
+      <div class="ctrl-group">
+        <label>中文字体配对</label>
+        <select id="cjkPair">
+          <option value="serif" selected>思源宋体 / 宋体（绝配刻本）</option>
+          <option value="kai">霞鹜文楷 / 楷体（温润书卷）</option>
+          <option value="sans">思源黑体 / 苹方（绝配尺规）</option>
+          <option value="yahei">微软雅黑 / 等线（现代屏显）</option>
+        </select>
+      </div>
+      <div class="ctrl-group">
+        <label>字重</label>
+        <button id="btnReg" class="active">Regular 400</button>
+        <button id="btnBold">Bold 700</button>
+      </div>
+      <div class="ctrl-group">
+        <label>词内连接</label>
+        <select id="linkMode">
+          <option value="interlock" selected>默认 · 零连线紧致合体</option>
+          <option value="ss01">ss01 · 行楷短挑引带</option>
+          <option value="ss02">ss02 · 底部连字弧 (◡)</option>
+          <option value="raw">关闭 calt · 独立拉丁字母</option>
+        </select>
+      </div>
+      <div class="ctrl-group">
+        <label>排版</label>
+        <button id="btnDense" class="active">中式密排 。「」</button>
+        <button id="btnWest">ss03 西式 .“”</button>
+      </div>
+      <div class="ctrl-group">
+        <label>字号 <span id="szVal">58</span>px</label>
+        <input id="szSlider" type="range" min="24" max="128" value="58" />
+      </div>
+      <div class="ctrl-group">
+        <label>主题</label>
+        <button data-theme="paper" class="active theme-btn">宣纸</button>
+        <button data-theme="dark" class="theme-btn">玄墨</button>
+        <button data-theme="cyber" class="theme-btn">深青</button>
+        <button data-theme="seal" class="theme-btn">朱砂</button>
+      </div>
+    </div>
+
+    <div class="presets">
+      <button data-text="国world门，回design间：以imagination书写modern东方的art哲学。">中西「国/门」等框实测</button>
+      <button data-text="LEARN LETTER LIGHT CODE CRAFT FROM GREAT HELLO MUSIC OPEN Tsquare">七大包围 &amp; 等高检验</button>
+      <button data-text="I'm Mike's you're we've I'll don't 'cause Teachers' O'Brien '90s e-mail T-shirt H2O 5G 4K v5.0">英语简写 &amp; 缩写全测</button>
+      <button data-text="A C E G K R S T Z &amp; @ ( )  0123456789  + = [ ] #">数字符号 &amp; 18° 斜切直检</button>
+      <button data-text='"To see a world in a grain of sand, and a heaven in a wild flower; hold infinity in the palm of your hand, and eternity in an hour."'>布莱克诗句（绝配刻本）</button>
+      <button data-text='"Simplicity is the ultimate sophistication." Good design is innovative, useful, and timeless.'>极简宣言（绝配尺规）</button>
+    </div>
+
+    <div id="editor" class="editor-box" contenteditable="true" spellcheck="false">国world门，回design间：以imagination书写modern东方的art哲学。
+"I'm sure you're going to love Mike's letter &amp; design." — Tsquare v5.0 (2026)</div>
+
+    <div class="ref-strip">
+      <strong>明文对照（选中上方文字复制粘贴，仍是原汁原味标准中英文）：</strong>
+      <div id="refText" style="margin-top:4px; white-space:pre-wrap;"></div>
+    </div>
+
+    <div class="css-box" id="cssSnippet"></div>
+
+    <div class="tip">
+      <strong>词方 Tsquare</strong> 包含两套互补字族：<strong>词方刻本（Tsquare Press）</strong> 承继东方雕版高反差与手写扛肩鳞角；<strong>词方尺规（Tsquare Metric）</strong> 承继建筑丁字尺与鲜明 <code>18° / 14°</code> 斜切。直接在上方输入任意英文、简写或中英混排即可实时预览，复制出来的仍是原汁原味的标准英文文本。
+    </div>
+  </div>
+
+  <script>
+    const editor = document.getElementById("editor");
+    const refText = document.getElementById("refText");
+    const cssSnippet = document.getElementById("cssSnippet");
+    const szSlider = document.getElementById("szSlider");
+    const szVal = document.getElementById("szVal");
+    const linkMode = document.getElementById("linkMode");
+    const cjkPair = document.getElementById("cjkPair");
+    const btnPress = document.getElementById("btnPress");
+    const btnMetric = document.getElementById("btnMetric");
+    const btnReg = document.getElementById("btnReg");
+    const btnBold = document.getElementById("btnBold");
+    const btnDense = document.getElementById("btnDense");
+    const btnWest = document.getElementById("btnWest");
+
+    const CJK_STACKS = {
+      serif: '"Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", serif',
+      kai:   '"LXGW WenKai", "Kaiti SC", "STKaiti", "KaiTi", "Noto Serif SC", serif',
+      sans:  '"Noto Sans SC", "Source Han Sans SC", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", sans-serif',
+      yahei: '"Microsoft YaHei", "DengXian", "PingFang SC", "Noto Sans SC", sans-serif',
+    };
+
+    let activeFam = "Tsquare Press";
+    let isWest = false;
+
+    function applyFontStack() {
+      const stack = `"${activeFam}", ${CJK_STACKS[cjkPair.value]}`;
+      editor.style.fontFamily = stack;
+      cssSnippet.textContent = `/* 推荐中西文混排 CSS 字体栈（无需手动切字体） */\nfont-family: ${stack};`;
+    }
+
+    function applyFeatures() {
+      const m = linkMode.value;
+      if (m === "raw") { editor.style.fontFeatureSettings = '"ccmp" 0, "rclt" 0, "liga" 0, "calt" 0'; return; }
+      const ss01 = m === "ss01" ? 1 : 0;
+      const ss02 = m === "ss02" ? 1 : 0;
+      const ss03 = isWest ? 1 : 0;
+      editor.style.fontFeatureSettings = `"ccmp" 1, "rclt" 1, "liga" 1, "calt" 1, "ss01" ${ss01}, "ss02" ${ss02}, "ss03" ${ss03}`;
+    }
+
+    function syncRef() { refText.textContent = editor.innerText; }
+    editor.addEventListener("input", syncRef);
+    syncRef();
+    applyFontStack();
+    applyFeatures();
+
+    btnPress.addEventListener("click", () => {
+      activeFam = "Tsquare Press";
+      cjkPair.value = "serif";
+      btnPress.classList.add("active"); btnMetric.classList.remove("active");
+      applyFontStack();
+    });
+    btnMetric.addEventListener("click", () => {
+      activeFam = "Tsquare Metric";
+      cjkPair.value = "sans";
+      btnMetric.classList.add("active"); btnPress.classList.remove("active");
+      applyFontStack();
+    });
+    cjkPair.addEventListener("change", applyFontStack);
+    szSlider.addEventListener("input", () => {
+      szVal.textContent = szSlider.value;
+      editor.style.fontSize = szSlider.value + "px";
+    });
+    btnReg.addEventListener("click", () => {
+      editor.style.fontWeight = "400";
+      btnReg.classList.add("active"); btnBold.classList.remove("active");
+    });
+    btnBold.addEventListener("click", () => {
+      editor.style.fontWeight = "700";
+      btnBold.classList.add("active"); btnReg.classList.remove("active");
+    });
+    linkMode.addEventListener("change", applyFeatures);
+    btnDense.addEventListener("click", () => {
+      isWest = false; btnDense.classList.add("active"); btnWest.classList.remove("active"); applyFeatures();
+    });
+    btnWest.addEventListener("click", () => {
+      isWest = true; btnWest.classList.add("active"); btnDense.classList.remove("active"); applyFeatures();
+    });
+    document.querySelectorAll(".theme-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".theme-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        document.body.classList.remove("theme-dark", "theme-cyber", "theme-seal");
+        if (btn.dataset.theme === "dark") document.body.classList.add("theme-dark");
+        if (btn.dataset.theme === "cyber") document.body.classList.add("theme-cyber");
+        if (btn.dataset.theme === "seal") document.body.classList.add("theme-seal");
+      });
+    });
+    document.querySelectorAll(".presets button").forEach(btn => {
+      btn.addEventListener("click", () => { editor.innerText = btn.dataset.text; syncRef(); });
+    });
+  </script>
+</body>
+</html>
