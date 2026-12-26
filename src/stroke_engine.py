@@ -209,6 +209,66 @@ def cal_ring(
     return p
 
 
+def cal_bowl_attached(
+    x_join: float, y0: float, x1: float, y1: float,
+    vw_r: float, hw_b: float, hw_t: float,
+    rx_r: float, ry_b: float, ry_t: float,
+    exp: float = 2.14,
+) -> skia.Path:
+    """
+    Open right-facing calligraphic bowl cleanly rooted inside a left vertical stem at x_join!
+    ZERO duplicate left vertical wall -> ZERO mid-height step/cliff on P, R, B, D stems!
+    """
+    w = max(1.0, x1 - x_join)
+    h = max(1.0, y1 - y0)
+    rx = max(0.0, min(rx_r, w * 0.92))
+    ry_t_c = max(0.0, min(ry_t, h * 0.48))
+    ry_b_c = max(0.0, min(ry_b, h * 0.48))
+    if ry_t_c + ry_b_c > h * 0.96:
+        s = (h * 0.96) / (ry_t_c + ry_b_c)
+        ry_t_c *= s
+        ry_b_c *= s
+
+    outer: list[tuple[float, float]] = [(x_join, y1)]
+    if rx > 1.2 and ry_t_c > 1.2:
+        outer.extend(_cal_super_arc(x1 - rx, y1 - ry_t_c, rx, ry_t_c, math.pi * 0.5, 0.0, exp, 14))
+    else:
+        outer.append((x1, y1))
+    if rx > 1.2 and ry_b_c > 1.2:
+        outer.extend(_cal_super_arc(x1 - rx, y0 + ry_b_c, rx, ry_b_c, 0.0, -math.pi * 0.5, exp, 14))
+    else:
+        outer.append((x1, y0))
+    outer.append((x_join, y0))
+
+    ix1, iy0, iy1 = x1 - vw_r, y0 + hw_b, y1 - hw_t
+    if ix1 <= x_join + 1.5 or iy1 <= iy0 + 1.5:
+        return _poly_path(outer)
+
+    iw = ix1 - x_join
+    ih = iy1 - iy0
+    irx = max(0.0, min(rx - vw_r * 0.78, iw * 0.92)) if rx > 1.2 else 0.0
+    iry_b = max(0.0, min(ry_b_c - hw_b * 0.85, ih * 0.48)) if ry_b_c > 1.2 else 0.0
+    iry_t = max(0.0, min(ry_t_c - hw_t * 0.85, ih * 0.48)) if ry_t_c > 1.2 else 0.0
+    if iry_b + iry_t > ih * 0.96:
+        s = (ih * 0.96) / (iry_b + iry_t)
+        iry_b *= s
+        iry_t *= s
+
+    in_exp = max(1.96, exp - 0.14)
+    inner: list[tuple[float, float]] = [(x_join, iy0)]
+    if irx > 1.2 and iry_b > 1.2:
+        inner.extend(_cal_super_arc(ix1 - irx, iy0 + iry_b, irx, iry_b, -math.pi * 0.5, 0.0, in_exp, 14))
+    else:
+        inner.append((ix1, iy0))
+    if irx > 1.2 and iry_t > 1.2:
+        inner.extend(_cal_super_arc(ix1 - irx, iy1 - iry_t, irx, iry_t, 0.0, math.pi * 0.5, in_exp, 14))
+    else:
+        inner.append((ix1, iy1))
+    inner.append((x_join, iy1))
+
+    return _poly_path(outer + inner)
+
+
 def _miter_chevron_shu(p0: tuple[float, float], pv: tuple[float, float], p1: tuple[float, float], w1: float, w2: float) -> skia.Path:
     """Crisp mitered calligraphic chevron with asymmetric stroke modulation and ZERO V-notch at apex."""
     def _unit(a, b):
@@ -342,7 +402,40 @@ def stroke_v(
     # Top entry (left -> sculpted brush press shoulder -> right stem top)
     y_neck_r = y_top - min(vw * 0.58, H * 0.26)
     y_neck_l = y_top - min(vw * 0.30, H * 0.16)
-    if top_serif:
+    if top_serif == "join_right":
+        # Refined calligraphic top-left corner when a horizontal top bar attaches flush on the right (B, D, P, R):
+        # Smooth organic brush-press crest flowing tangentially into y_top with ZERO inner-counter bump!
+        y_neck_r = y_top
+        pts.extend(sample_cubic(
+            (x - hv * 0.96, y_neck_l),
+            (x - hv * 1.00, y_top + vw * 0.02),
+            (x - hv * 0.94, y_top + vw * 0.11),
+            (x - hv * 0.62, y_top + vw * 0.09),
+            5,
+        ))
+        pts.extend(sample_quad(
+            (x - hv * 0.62, y_top + vw * 0.09),
+            (x + hv * 0.12, y_top + vw * 0.02),
+            (x + hv * 0.96, y_top),
+            5,
+        )[1:])
+    elif top_serif == "flush":
+        # Sculpted angled calligraphic entry strictly staying within [x-hv, x+hv] (ZERO shark-fin overhang on U!)
+        y_neck_r = y_top - min(vw * 0.16, H * 0.10)
+        y_neck_l = y_top - min(vw * 0.12, H * 0.08)
+        pts.extend(sample_quad(
+            (x - hv * 0.98, y_neck_l),
+            (x - hv * 0.98, y_top + vw * 0.10),
+            (x - hv * 0.65, y_top + vw * 0.08),
+            4,
+        ))
+        pts.extend(sample_quad(
+            (x - hv * 0.65, y_top + vw * 0.08),
+            (x + hv * 0.25, y_top + vw * 0.01),
+            (x + hv * 0.98, y_neck_r),
+            5,
+        )[1:])
+    elif top_serif:
         pts.extend(sample_cubic(
             (x - hv * 0.96, y_neck_l),
             (x - hv * 1.08, y_top + vw * 0.06),
@@ -441,6 +534,23 @@ def stroke_v(
             (x - hv * 0.96, y_hk),
             (x - hv + waist, y_hk + 0.35 * (y_neck_l - y_hk)),
             (x - hv + waist, y_neck_l - 0.35 * (y_neck_l - y_hk)),
+            (x - hv * 0.96, y_neck_l),
+            7,
+        )[1:])
+    elif bot_style == "join_right":
+        # Clean flush baseline landing at exact y_bot when a bottom horizontal bar exits right (B, D)!
+        pts.extend(sample_cubic(
+            (x + hv * 0.96, y_neck_r),
+            (x + hv - waist, y_neck_r - 0.35 * (y_neck_r - y_bot)),
+            (x + hv - waist, y_bot + 0.35 * (y_neck_r - y_bot)),
+            (x + hv * 0.96, y_bot),
+            7,
+        )[1:])
+        pts.append((x - hv * 0.96, y_bot))
+        pts.extend(sample_cubic(
+            (x - hv * 0.96, y_bot),
+            (x - hv + waist, y_bot + 0.35 * (y_neck_l - y_bot)),
+            (x - hv + waist, y_neck_l - 0.35 * (y_neck_l - y_bot)),
             (x - hv * 0.96, y_neck_l),
             7,
         )[1:])
@@ -846,7 +956,7 @@ def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: f
         parts.append(stroke_h(x0 + 0.22 * W_tot, cy, x1 - 0.22 * W_tot, hw * 0.96, serif_right=False, slope=0.018))
 
     elif ch == "B":
-        # Seamless continuous calligraphic dual-contour B bowls + hand-brushed 起笔顿笔 top-left stem!
+        # Single unbroken calligraphic stem + seamless attached bowls (ZERO outer-stem cliff & ZERO inner bump!)
         mid_y = y0 + 0.525 * H_tot
         hw_m = hw * 0.96
         u_y0 = mid_y - 0.50 * hw_m
@@ -854,17 +964,17 @@ def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: f
         ux1 = x1 - 0.06 * W_tot
         uh = y1 - u_y0
         lh = l_y1 - y0
-        parts.append(stroke_v(L, T, B, vw, top_serif=True, bot_style="flat"))
-        parts.append(cal_ring(
-            x0, u_y0, ux1, y1,
-            vw_l=vw, vw_r=vw * 0.92, hw_b=hw_m, hw_t=hw * 1.02,
-            rx_l=0.0, rx_r=min((ux1 - x0) * 0.58, uh * 0.49),
+        parts.append(stroke_v(L, y1, y0, vw, top_serif="join_right", bot_style="join_right"))
+        parts.append(cal_bowl_attached(
+            L, u_y0, ux1, y1,
+            vw_r=vw * 0.92, hw_b=hw_m, hw_t=hw * 1.02,
+            rx_r=min((ux1 - x0) * 0.58, uh * 0.49),
             ry_b=uh * 0.49, ry_t=uh * 0.49, exp=2.14,
         ))
-        parts.append(cal_ring(
-            x0, y0, x1, l_y1,
-            vw_l=vw, vw_r=vw * 1.00, hw_b=hw * 1.04, hw_t=hw_m,
-            rx_l=0.0, rx_r=min(W_tot * 0.58, lh * 0.49),
+        parts.append(cal_bowl_attached(
+            L, y0, x1, l_y1,
+            vw_r=vw * 1.00, hw_b=hw * 1.04, hw_t=hw_m,
+            rx_r=min(W_tot * 0.58, lh * 0.49),
             ry_b=lh * 0.49, ry_t=lh * 0.49, exp=2.14,
         ))
 
@@ -888,21 +998,21 @@ def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: f
         parts.append(_diff_path(ring, cut_poly))
 
     elif ch == "D":
-        # Single continuous calligraphic dual-contour D + subtle hand-brushed 起笔顿笔 top-left stem!
+        # Single unbroken calligraphic stem + seamless attached bowl (ZERO inner bump & ZERO outer seam!)
         rx_r = min(W_tot * 0.60, H_tot * 0.47)
         ry = min(H_tot * 0.46, W_tot * 0.55)
-        parts.append(stroke_v(L, T, B, vw, top_serif=True, bot_style="flat"))
-        parts.append(cal_ring(
-            x0, y0, x1, y1,
-            vw_l=vw, vw_r=vw * 1.04, hw_b=hw * 1.04, hw_t=hw * 1.02,
-            rx_l=0.0, rx_r=rx_r, ry_b=ry, ry_t=ry, exp=2.14,
+        parts.append(stroke_v(L, y1, y0, vw, top_serif="join_right", bot_style="join_right"))
+        parts.append(cal_bowl_attached(
+            L, y0, x1, y1,
+            vw_r=vw * 1.04, hw_b=hw * 1.04, hw_t=hw * 1.02,
+            rx_r=rx_r, ry_b=ry, ry_t=ry, exp=2.14,
         ))
 
     elif ch == "E":
-        parts.append(stroke_v(L, T + 0.36 * hw, B - 0.42 * hw, vw, top_serif=True, bot_style="flat"))
-        parts.append(stroke_h(L - 0.42 * vw, T, R - 0.02 * W, hw * 1.02, serif_right=True, slope=0.022))
+        parts.append(stroke_v(L, T + 0.36 * hw, B - 0.48 * hw, vw, top_serif=True, bot_style="flat"))
+        parts.append(stroke_h(L - 0.22 * vw, T, R - 0.02 * W, hw * 1.02, serif_right=True, slope=0.022))
         parts.append(stroke_h(L, MY + 0.02 * H, R - 0.14 * W, hw * 0.96, serif_right=True, slope=0.022))
-        parts.append(stroke_h(L - 0.42 * vw, B, R, hw * 1.06, serif_right=True, slope=0.018))
+        parts.append(stroke_h(L - 0.20 * vw, B, R, hw * 1.06, serif_right=True, slope=0.018))
 
     elif ch == "F":
         parts.append(stroke_v(L, y1 - 0.14 * hw, y0 + 0.05 * vw, vw, top_serif=True, bot_style="taper"))
@@ -910,14 +1020,15 @@ def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: f
         parts.append(stroke_h(L, MY + 0.04 * H, R - 0.15 * W, hw * 0.96, serif_right=True, slope=0.020))
 
     elif ch == "G":
-        # Pure calligraphic G — gentle brush-nib top opening, ZERO pasted round ball, ZERO protruding right ear!
+        # Pure calligraphic G — flush crossbar junction (ZERO top-right shelf/notch!), ZERO pasted round ball!
         gy0, gy1 = y0 - ovs_r, y1 + ovs_r
         gH = gy1 - gy0
         rx, ry = min(W_tot * 0.47, gH * 0.45), min(gH * 0.45, W_tot * 0.48)
         ring = cal_ring(x0, gy0, x1, gy1, vw * 1.02, vw * 0.94, hw * 1.06, hw * 1.04, rx, rx, ry, ry, exp=2.14)
         mid_y = gy0 + 0.48 * gH
+        hw_g = hw * 1.02
         cut_top = gy1 - max(hw * 1.35, min(ry * 0.78, gH * 0.29))
-        cut_bot = mid_y + 0.46 * hw
+        cut_bot = mid_y + 0.50 * hw_g
         if cut_top > cut_bot + 4.0:
             ring = _diff_path(ring, _poly_path([
                 (MX + 0.04 * W_tot, cut_bot),
@@ -928,7 +1039,7 @@ def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: f
         else:
             ring = _diff_path(ring, _rect_path(MX + 0.04 * W_tot, mid_y + 0.25 * hw, x1 + 40.0, gy1 - hw * 1.10))
         parts.append(ring)
-        parts.append(stroke_h(MX - 0.04 * W, mid_y, x1 - 0.35 * vw, hw * 1.02, serif_right=False, slope=0.016))
+        parts.append(stroke_h(MX - 0.04 * W, mid_y, x1 - 0.42 * vw, hw_g, serif_right=False, slope=0.0))
 
     elif ch == "H":
         parts.append(stroke_v(L, y1 - 0.12 * vw, y0 + 0.06 * vw, vw, top_serif=True, bot_style="flat"))
@@ -1003,8 +1114,8 @@ def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: f
         parts.append(stroke_v(R, y1 - 0.12 * vw_n, y0 + 0.06 * vw_n, vw_n * 0.96, top_serif=True, bot_style="flat"))
         dx_n = (R - L)
         dn_h = max(vw_n * 0.96, _horiz_slice(dx_n, H_tot, vw_n * 0.98, W_tot * 0.34))
-        diag = stroke_brush_diag((L - 0.22 * vw_n + 0.5 * dn_h, y1 - 0.06 * vw_n), (R + 0.22 * vw_n - 0.5 * dn_h, y0 + 0.06 * vw_n), dn_h, dn_h * 0.96, bow=-0.024, top_press=False)
-        parts.append(_clip_box(diag, L - 0.42 * vw_n, y0, R + 0.42 * vw_n, y1))
+        diag = stroke_brush_diag((L - 0.22 * vw_n + 0.5 * dn_h, y1 - 0.06 * vw_n), (R + 0.22 * vw_n - 0.5 * dn_h, y0 + 0.01 * vw_n), dn_h, dn_h * 0.96, bow=-0.024, top_press=False)
+        parts.append(_clip_box(diag, L - 0.42 * vw_n, y0, R + 0.34 * vw_n, y1))
 
     elif ch == "O":
         oy0, oy1 = y0 - ovs_r, y1 + ovs_r
@@ -1014,13 +1125,14 @@ def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: f
         parts.append(cal_ring(x0, oy0, x1, oy1, vw * 1.04, vw * 1.00, hw * 1.05, hw * 1.05, rx, rx, ry, ry, exp=2.12))
 
     elif ch == "P":
-        parts.append(stroke_v(L, y1 - 0.14 * hw, y0 + 0.05 * vw, vw, top_serif=True, bot_style="taper"))
+        # Single unbroken calligraphic stem + seamless attached bowl (ZERO mid-height cliff on left or right!)
+        parts.append(stroke_v(L, y1, y0 + 0.05 * vw, vw, top_serif="join_right", bot_style="taper"))
         py0 = y0 + 0.39 * H_tot
         bh_p = y1 - py0
-        parts.append(cal_ring(
-            x0, py0, x1, y1,
-            vw_l=vw, vw_r=vw * 0.98, hw_b=hw * 0.98, hw_t=hw * 1.02,
-            rx_l=0.0, rx_r=min(W_tot * 0.58, bh_p * 0.49),
+        parts.append(cal_bowl_attached(
+            L, py0, x1, y1,
+            vw_r=vw * 0.98, hw_b=hw * 0.98, hw_t=hw * 1.02,
+            rx_r=min(W_tot * 0.58, bh_p * 0.49),
             ry_b=bh_p * 0.49, ry_t=bh_p * 0.49, exp=2.14,
         ))
 
@@ -1036,13 +1148,14 @@ def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: f
         parts.append(_clip_box(q_tail, x0, y0 - 0.10 * H_tot, x1 + 4.0, y1))
 
     elif ch == "R":
-        parts.append(stroke_v(L, y1 - 0.14 * hw, y0 + 0.06 * vw, vw, top_serif=True, bot_style="flat"))
+        # Single unbroken calligraphic stem + seamless attached bowl (ZERO mid-height cliff on left or right!)
+        parts.append(stroke_v(L, y1, y0 + 0.06 * vw, vw, top_serif="join_right", bot_style="flat"))
         py0 = y0 + 0.43 * H_tot
         bh_r = y1 - py0
-        parts.append(cal_ring(
-            x0, py0, x1 - 0.02 * W_tot, y1,
-            vw_l=vw, vw_r=vw * 0.94, hw_b=hw * 0.98, hw_t=hw * 1.02,
-            rx_l=0.0, rx_r=min(W_tot * 0.56, bh_r * 0.49),
+        parts.append(cal_bowl_attached(
+            L, py0, x1 - 0.02 * W_tot, y1,
+            vw_r=vw * 0.94, hw_b=hw * 0.98, hw_t=hw * 1.02,
+            rx_r=min(W_tot * 0.56, bh_r * 0.49),
             ry_b=bh_r * 0.49, ry_t=bh_r * 0.49, exp=2.14,
         ))
         na_r = stroke_na(
@@ -1080,8 +1193,8 @@ def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: f
             parts.append(_diff_path(outer, inner))
         else:
             parts.append(outer)
-        parts.append(stroke_v(x0 + 0.5 * vw, y1, y1 - min(H_tot * 0.45, vw * 1.6), vw, top_serif=True, bot_style="flat"))
-        parts.append(stroke_v(x1 - 0.45 * vw, y1, y1 - min(H_tot * 0.45, vw * 1.6), vw * 0.90, top_serif=True, bot_style="flat"))
+        parts.append(stroke_v(x0 + 0.5 * vw, y1, y1 - min(H_tot * 0.45, vw * 1.6), vw, top_serif="flush", bot_style="flat"))
+        parts.append(stroke_v(x1 - 0.45 * vw, y1, y1 - min(H_tot * 0.45, vw * 1.6), vw * 0.90, top_serif="flush", bot_style="flat"))
 
     elif ch == "V":
         # Hand-brushed calligraphic V: subtle organic concave sweep + ZERO apex spikes at any aspect ratio!
@@ -1147,12 +1260,14 @@ def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: f
         parts.append(stroke_v(MX, jy + 0.06 * H_tot, y0 + 0.05 * vw, stem_w, top_serif=False, bot_style="taper"))
 
     elif ch == "Z":
-        # Clean flush calligraphic Z fold (ZERO top-right horn AND ZERO bottom-left overhang!) + authentic 扛肩 tilt!
+        # Clean flush calligraphic Z fold (ZERO top-right double point & ZERO bottom-left stair!)
         zh = _horiz_slice(W_tot * 0.82, H_tot, vw * 0.96, W_tot * 0.34)
-        diag = stroke_brush_diag((x1 - 0.5 * zh, y1), (x0 + 0.5 * zh, B - 0.24 * hw), zh, zh * 0.92, bow=0.025, top_press=False)
-        parts.append(stroke_h(L, T, x1 - 0.32 * zh, hw * 1.06, serif_right=False, slope=0.018))
-        parts.append(_clip_box(diag, x0 + 0.02 * vw, B - 0.42 * hw, x1, y1))
-        parts.append(stroke_h(x0 + 0.02 * vw, B, R, hw * 1.10, serif_right=True, slope=0.018))
+        diag = stroke_brush_diag((x1 - 0.5 * zh, y1), (x0 + 0.5 * zh, y0), zh, zh * 0.92, bow=0.024, top_press=False)
+        top_z = stroke_h(L, y1 - 0.53 * hw, x1 - 0.38 * zh, hw * 1.06, serif_right=False, slope=0.0)
+        bot_z = stroke_h(x0 + 0.34 * zh, y0 + 0.56 * hw, R, hw * 1.10, serif_right=True, slope=0.012)
+        parts.append(_clip_box(top_z, x0, y0, x1, y1))
+        parts.append(_clip_box(diag, x0, y0, x1, y1))
+        parts.append(_clip_box(bot_z, x0, y0, x1 + 25, y1))
 
     return union_paths(parts)
 

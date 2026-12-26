@@ -529,14 +529,14 @@ def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: f
         parts.append(hei_vstem(x0, y0, x0 + vw, y1, flare=0.028, top_bevel_deg=0.0))
         parts.append(hei_hbar(x0, y1 - hw, x1, y1, flare=0.024, right_cut_deg=18.0))
         mid_y = y0 + 0.51 * H
-        parts.append(hei_hbar(x0, mid_y - 0.46 * hw, x1 - 0.11 * W, mid_y + 0.46 * hw, flare=0.020, right_cut_deg=18.0))
+        parts.append(hei_hbar(x0 + 0.25 * vw, mid_y - 0.46 * hw, x1 - 0.11 * W, mid_y + 0.46 * hw, flare=0.020, right_cut_deg=18.0))
         parts.append(hei_hbar(x0, y0, x1, y0 + hw, flare=0.024, right_cut_deg=18.0))
 
     elif ch == "F":
         parts.append(hei_vstem(x0, y0, x0 + vw, y1, flare=0.030, top_bevel_deg=0.0))
         parts.append(hei_hbar(x0, y1 - hw, x1, y1, flare=0.024, right_cut_deg=18.0))
         mid_y = y0 + 0.50 * H
-        parts.append(hei_hbar(x0, mid_y - 0.46 * hw, x1 - 0.13 * W, mid_y + 0.46 * hw, flare=0.020, right_cut_deg=18.0))
+        parts.append(hei_hbar(x0 + 0.25 * vw, mid_y - 0.46 * hw, x1 - 0.13 * W, mid_y + 0.46 * hw, flare=0.020, right_cut_deg=18.0))
 
     elif ch == "G":
         gy0, gy1 = y0 - ovs_r, y1 + ovs_r
@@ -636,7 +636,7 @@ def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: f
         parts.append(super_ring(x0, oy0, x1, oy1, vw, hw, rx, rx, ry, ry, exp=2.36))
 
     elif ch == "P":
-        parts.append(hei_vstem(x0, y0, x0 + vw, y1, flare=0.028, top_bevel_deg=0.0))
+        parts.append(hei_vstem(x0, y0, x0 + vw, y1, flare=0.0, top_bevel_deg=0.0))
         py0 = y0 + 0.39 * H
         bh_p = y1 - py0
         parts.append(super_ring(x0, py0, x1, y1, vw, hw, 0.0, min(W * 0.55, bh_p * 0.49), bh_p * 0.49, bh_p * 0.49, exp=2.30, vw_right=vw * 0.98))
@@ -653,7 +653,7 @@ def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: f
         parts.append(diag_strip(p0, p1, tw, ext=0.0))
 
     elif ch == "R":
-        parts.append(hei_vstem(x0, y0, x0 + vw, y1, flare=0.028, top_bevel_deg=0.0))
+        parts.append(hei_vstem(x0, y0, x0 + vw, y1, flare=0.0, top_bevel_deg=0.0))
         py0 = y0 + 0.43 * H
         bh_r = y1 - py0
         parts.append(super_ring(x0, py0, x1 - 0.025 * W, y1, vw, hw, 0.0, min(W * 0.54, bh_r * 0.49), bh_r * 0.49, bh_r * 0.49, exp=2.30, vw_right=vw * 0.96))
