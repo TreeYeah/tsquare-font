@@ -1051,6 +1051,20 @@ def draw_enclosure(ch: str, frame: tuple[float, float, float, float] = (80, -52,
         rx, ry = min(W * 0.25, H * 0.25), min(H * 0.25, W * 0.25)
         parts.append(roman_ring(x0, y0, x1, y1, vw * 1.04, vw * 1.04, hw * 1.12, hw * 1.12, rx, rx, ry, ry, exp=2.34))
 
+    elif ch == "P":
+        # High-contrast Didone 尸 / 户 half-enclosure: proud left stem + razor hairline upper loop + thick right curve!
+        sx = x0 + ext_e * 0.55
+        x_join = sx + 0.50 * vw
+        py0 = y0 + 0.59 * H
+        bh_p = y1 - py0
+        parts.append(rect_path(sx, y0, sx + vw, y1))
+        parts.append(roman_serif(sx, sx + vw, y1, sh, ext_e * 0.55, 0.0, side="top", bracket_h=bh_br))
+        parts.append(roman_serif(sx, sx + vw, y0, sh, ext_e * 0.55, ext_e * 0.24, side="bot", bracket_h=bh_br))
+        parts.append(roman_bowl_attached(
+            x_join, py0, x1, y1, vw * 1.02, hw * 1.04, hw * 1.06,
+            min((x1 - sx) * 0.40, bh_p * 0.49), bh_p * 0.49, bh_p * 0.49, exp=2.10,
+        ))
+
     elif ch == "U":
         # High-contrast Didone 凵 cradle (凶 / 画 / 函): proud thick left wall, refined right wall, razor hairline base!
         sx_l, sx_r = x0 + ext_e * 0.55, x1 - ext_e * 0.55

@@ -1,5 +1,5 @@
 """
-Tsquare Type System v6.1 — 词方字族 (Word², English Squared.)
+Tsquare Type System v6.2 — 词方字族 (Word², English Squared.)
 Four contrasting, independently engineered OpenType English Square Word families (SIL OFL 1.1):
   1. Tsquare Press  (词方刻本 — Woodblock Calligraphic Serif):     Regular 400 & Bold 700 (.ttf + .woff)
   2. Tsquare Metric (词方尺规 — 18°/14° Chisel-Bevel Sans):        Regular 400 & Bold 700 (.ttf + .woff)
@@ -57,9 +57,12 @@ ENC_G = ["G"]
 ENC_L = ["L"]
 ENC_H = ["H", "M"]
 ENC_O = ["O"]
+ENC_P = ["P"]
 ENC_U = ["U"]
 TALL_LEFT = ["B", "D", "E", "I", "J", "K", "N", "P", "Q", "R", "S"]
 TOP_CAP = ["A", "T", "V", "W", "X", "Y", "Z"]
+VOWELS = list("AEIOUY")
+CONSONANTS = list("BCDFGHJKLMNPQRSTVWXZ")
 
 ADV_SQ = 1000
 ADV_W6 = 1090
@@ -122,7 +125,7 @@ def build_v30_slots(engine_mode: str = "shu", weight_boost: float = 1.00):
             "cont": {"solo": 0.82, "2a": 0.86, "2b": 0.73, 1: 0.86, 2: 0.79, 3: 0.73, 4: 0.68},
             "caps": {"solo": 1.46, "2a": 1.54, "2b": 1.54, 1: 1.50, 2: 1.46, 3: 1.44, 4: 1.42},
         }
-        # Snug Chinese-proportion Enclosure Cavities (建/起/广/区/同/国/凶 — Bold-700 & ALL-CAPS safe, ZERO L+E collision!)
+        # Snug Chinese-proportion Enclosure Cavities (建/起/广/区/同/国/尸/凶 — Bold-700 & ALL-CAPS safe, ZERO collision!)
         CAVS = {
             "c": ((222, 102, 918, 698), (222, 102, 1028, 698)),
             "f": ((248, -38, 928, 698), (248, -38, 1038, 698)),
@@ -130,13 +133,15 @@ def build_v30_slots(engine_mode: str = "shu", weight_boost: float = 1.00):
             "l": ((236, 98, 926, 812),  (236, 98, 1036, 812)),
             "h": ((222, -38, 778, 558), (222, -38, 888, 558)),
             "o": ((222, 106, 778, 694), (222, 106, 888, 694)),
-            "u": ((248, 122, 752, 780), (248, 122, 862, 780)),
         }
+        CAV_U3 = (248, 122, 752, 780)
+        CAV_P = (244, -40, 936, 434)
         IN1 = {
             "c": (232, 108, 882, 692),
             "f": (254, -34, 902, 690),
             "g": (232, 108, 732, 692),
             "l": (242, 100, 892, 796),
+            "p": (248, -36, 908, 434),
             "u": (256, 126, 744, 772),
         }
     else:
@@ -147,7 +152,7 @@ def build_v30_slots(engine_mode: str = "shu", weight_boost: float = 1.00):
             "cont": {"solo": 0.82, "2a": 0.86, "2b": 0.74, 1: 0.86, 2: 0.80, 3: 0.74, 4: 0.69},
             "caps": {"solo": 1.48, "2a": 1.58, "2b": 1.58, 1: 1.52, 2: 1.48, 3: 1.46, 4: 1.44},
         }
-        # Snug Chinese-proportion Enclosure Cavities (建/起/广/区/同/国/凶 — Bold-700 & ALL-CAPS safe, ZERO L+E collision!)
+        # Snug Chinese-proportion Enclosure Cavities (建/起/广/区/同/国/尸/凶 — Bold-700 & ALL-CAPS safe, ZERO collision!)
         CAVS = {
             "c": ((218, 80, 918, 720),  (218, 80, 1028, 720)),
             "f": ((246, -38, 928, 718), (246, -38, 1038, 718)),
@@ -155,13 +160,15 @@ def build_v30_slots(engine_mode: str = "shu", weight_boost: float = 1.00):
             "l": ((234, 80, 926, 814),  (234, 80, 1036, 814)),
             "h": ((220, -38, 780, 570), (220, -38, 890, 570)),
             "o": ((220, 88, 780, 712),  (220, 88, 890, 712)),
-            "u": ((248, 106, 752, 780), (248, 106, 862, 780)),
         }
+        CAV_U3 = (248, 106, 752, 780)
+        CAV_P = (242, -40, 936, 440)
         IN1 = {
             "c": (228, 86, 882, 714),
             "f": (252, -34, 902, 710),
             "g": (228, 86, 732, 714),
             "l": (240, 82, 892, 798),
+            "p": (246, -36, 908, 440),
             "u": (256, 112, 744, 772),
         }
 
@@ -207,6 +214,7 @@ def build_v30_slots(engine_mode: str = "shu", weight_boost: float = 1.00):
 
         add(f"enc2_cfg{sfx}", (55, -45, 945, 845), 0, letters=ENC_C + ENC_F + ENC_G, kind="enclosure", role=role, stage="2a", sx=sx)
         add(f"enc2_l{sfx}", (55, -45, 945, 845), 0, letters=ENC_L, kind="enclosure", role=role, stage="2a", sx=sx)
+        add(f"enc2_p{sfx}", (55, -45, 945, 845), 0, letters=ENC_P, kind="enclosure", role=role, stage="2a", sx=sx)
         add(f"enc2_u{sfx}", (55, -45, 945, 845), 0, letters=ENC_U, kind="enclosure", role=role, stage="2a", sx=sx)
         for pfx, bx in IN1.items():
             add(f"in_{pfx}_1{sfx}", bx, adv_sq, role=role, stage="2b", sx=sx)
@@ -215,13 +223,31 @@ def build_v30_slots(engine_mode: str = "shu", weight_boost: float = 1.00):
         add(f"enc_l{sfx}", (55, -45, 945, 845), 0, letters=ENC_L, kind="enclosure", role=role, stage=1, sx=sx)
         add(f"enc_h{sfx}", (55, -45, 945, 845), 0, letters=ENC_H, kind="enclosure", role=role, stage=1, sx=sx)
         add(f"enc_o{sfx}", (55, -45, 945, 845), 0, letters=ENC_O, kind="enclosure", role=role, stage=1, sx=sx)
+        add(f"enc_p{sfx}", (55, -45, 945, 845), 0, letters=ENC_P, kind="enclosure", role=role, stage=1, sx=sx)
         add(f"enc_u{sfx}", (55, -45, 945, 845), 0, letters=ENC_U, kind="enclosure", role=role, stage=1, sx=sx)
 
         add(f"enc6_cfg{sfx}", (55, -45, 1055, 845), 0, letters=ENC_C + ENC_F + ENC_G, kind="enclosure", role=role, stage=1, sx=sx)
         add(f"enc6_l{sfx}", (55, -45, 1055, 845), 0, letters=ENC_L, kind="enclosure", role=role, stage=1, sx=sx)
         add(f"enc6_h{sfx}", (55, -45, 1055, 845), 0, letters=ENC_H, kind="enclosure", role=role, stage=1, sx=sx)
         add(f"enc6_o{sfx}", (55, -45, 1055, 845), 0, letters=ENC_O, kind="enclosure", role=role, stage=1, sx=sx)
-        add(f"enc6_u{sfx}", (55, -45, 1055, 845), 0, letters=ENC_U, kind="enclosure", role=role, stage=1, sx=sx)
+
+        # 3-letter U 凵-cradle inner slots (UP/US use in_u_1; USE/URL/USB use in_u_l/r; 4-6 letter U words use syllable-friendly vertical stacking!)
+        ux0, uy0, ux1, uy1 = CAV_U3
+        umx_3 = 0.5 * (ux0 + ux1)
+        add(f"in_u_l{sfx}", (ux0, uy0, umx_3 - 19.0, uy1), 0, role=role, stage=2, sx=sx)
+        add(f"in_u_r{sfx}", (umx_3 + 19.0, uy0, ux1, uy1), adv_sq, role=role, stage=3, sx=sx)
+
+        # 3-letter & 4-letter P 尸/户 half-enclosure inner slots (2-letter uses in_p_1; 5-6 letter P words fall back cleanly to TALL_LEFT!)
+        px0, py0, px1, py1 = CAV_P
+        pmx = 0.5 * (px0 + px1)
+        gp2 = 36.0
+        add(f"in_p_l{sfx}", (px0, py0, pmx - gp2 * 0.5, py1), 0, role=role, stage=2, sx=sx)
+        add(f"in_p_r{sfx}", (pmx + gp2 * 0.5, py0, px1, py1), adv_sq, role=role, stage=3, sx=sx)
+        gp3 = 30.0
+        pw3 = (px1 - px0 - 2.0 * gp3) / 3.0
+        add(f"in_p_b1{sfx}", (px0, py0, px0 + pw3, py1), 0, role=role, stage=2, sx=sx)
+        add(f"in_p_b2{sfx}", (px0 + pw3 + gp3, py0, px0 + 2.0 * pw3 + gp3, py1), 0, role=role, stage=3, sx=sx)
+        add(f"in_p_b3{sfx}", (px0 + 2.0 * pw3 + 2.0 * gp3, py0, px1, py1), adv_sq, role=role, stage=4, sx=sx)
 
         for pfx, (cav5, cav6) in CAVS.items():
             x0, y0, x1, y1 = cav5
@@ -315,12 +341,18 @@ def generate_v30_fea(specs: dict) -> str:
     lines.append("@OPEN_BEFORE = [@L @LOWER @DIGITS parenleft bracketleft];")
     lines.append("@CLOSE_AFTER = [@L @LOWER @DIGITS period comma exclam question semicolon colon ellipsis parenright bracketright];")
     lines.append(f"@AC = [{' '.join(c + '.ac' for c in ALPHA)}];")
+    lines.append(f"@V = [{' '.join(VOWELS)}];")
+    lines.append(f"@C = [{' '.join(CONSONANTS)}];")
+    lines.append("@ONS_H = [C S T P W]; @ONS_L = [B C F G P]; @ONS_R = [B C D F G P T];")
+    lines.append(f"@V_AC = [{' '.join(c + '.ac' for c in VOWELS)}];")
+    lines.append(f"@C_AC = [{' '.join(c + '.ac' for c in CONSONANTS)}];")
+    lines.append("@ONS_H_AC = [C.ac S.ac T.ac P.ac W.ac]; @ONS_L_AC = [B.ac C.ac F.ac G.ac P.ac]; @ONS_R_AC = [B.ac C.ac D.ac F.ac G.ac P.ac T.ac];")
     lines.append(f"@LK1 = [{' '.join(c + '.lk1' for c in ALPHA)}];")
     lines.append(f"@LK2 = [{' '.join(c + '.lk2' for c in ALPHA)}];")
 
     for pfx, sfx in [("", ""), ("_AC", ".ac"), ("_LK1", ".lk1"), ("_LK2", ".lk2")]:
         lines.append(f"@ENC_C{pfx} = [C{sfx}]; @ENC_F{pfx} = [F{sfx}]; @ENC_G{pfx} = [G{sfx}]; @ENC_L{pfx} = [L{sfx}];")
-        lines.append(f"@ENC_H{pfx} = [H{sfx} M{sfx}]; @ENC_O{pfx} = [O{sfx}]; @ENC_U{pfx} = [U{sfx}];")
+        lines.append(f"@ENC_H{pfx} = [H{sfx} M{sfx}]; @ENC_O{pfx} = [O{sfx}]; @ENC_P{pfx} = [P{sfx}]; @ENC_U{pfx} = [U{sfx}];")
         lines.append(f"@TALL_LEFT{pfx} = [{' '.join(c + sfx for c in TALL_LEFT)}];")
         lines.append(f"@TOP_CAP{pfx} = [{' '.join(c + sfx for c in TOP_CAP)}];")
     lines.append("")
@@ -433,7 +465,7 @@ def generate_v30_fea(specs: dict) -> str:
             ("LAN", "GUAGE"), ("ALGO", "RITHM"), ("ARCHI", "TECT"), ("DEVEL", "OPER"),
             ("PARA", "GRAPH"), ("TYPO", "GRAPHY"), ("CALLI", "GRAPHY"), ("PHOTO", "GRAPHY"),
             ("SYM", "PHONY"), ("KNOW", "LEDGE"), ("TECH", "NOLOGY"), ("BIO", "LOGY"),
-            ("STAR", "DUST"), ("INFO", "GRAPH"),
+            ("STAR", "DUST"), ("INFO", "GRAPH"), ("SUG", "GEST"), ("RE", "QUEST"), ("HAR", "VEST"),
         ]:
             lp = [cf(x) for x in left[:-1]]
             ls = (" ".join(lp) + " " if lp else "") + f"{cf(left[-1])}'"
@@ -536,10 +568,9 @@ def generate_v30_fea(specs: dict) -> str:
         lines.append(f"}} split_sfx4{tag};")
 
         lines.append(f"lookup split_sfx3{tag} {{")
+        # Pure non-destructive English suffixes ONLY (weak syllable-splitting endings like INE/ITY/ERY/ORY/ARY/ATE/AGE/ANT/ENT are handed to the Orthographic Syllabification Layer!)
         for sfx in [
-            "ING", "FUL", "OUS", "IVE", "ITY", "EST", "ISM", "IST", "ANT", "ENT",
-            "IZE", "ISE", "ARY", "ORY", "ERY", "IAN", "ION", "ICS", "IDE", "INE",
-            "ITE", "ATE", "UTE", "UDE", "AGE", "DOM", "WAY", "DAY", "MAN", "MEN",
+            "ING", "FUL", "OUS", "EST", "ISM", "IST", "DOM", "WAY", "DAY", "MAN", "MEN",
         ]:
             sp = " ".join(cf(x) for x in sfx)
             lines.append(f"  ignore sub {ar} {ar} {ar} {ar}' {sp} {ar};")
@@ -564,43 +595,160 @@ def generate_v30_fea(specs: dict) -> str:
         lines.append(f"  sub {ps} lookup {ins} {ar} {ar} {ar} {ar} {ar};")
         lines.append(f"}} split_pfx2{tag};")
 
-        # --- Strictly Front-Light Fallback Chunker (Front <= Back!) ---
-        # A. Protect digraphs landing right across pos 3-4 on 7-8 letter words (e.g. MACH+INE instead of MAC|HINE!)
-        lines.append(f"lookup chunk_digraph34{tag} {{")
-        for d1, d2 in [("S", "H"), ("C", "H"), ("T", "H"), ("P", "H"), ("W", "H"), ("G", "H"), ("C", "K"), ("Q", "U")]:
-            lines.append(f"  ignore sub {ar} {ar} {ar} {cf(d1)} {cf(d2)}' {ar} {ar} {ar};")
-            lines.append(f"  ignore sub {ar} {ar} {cf(d1)} {cf(d2)}' {ar} {ar} {ar} {ar} {ar};")
-            lines.append(f"  sub {ar} {ar} {cf(d1)} {cf(d2)}' lookup {ins} {ar} {ar} {ar};")
-        lines.append(f"}} chunk_digraph34{tag};")
+        # --- Ultra-Compact Orthographic Syllabification Layer (Zero Extra Glyphs! Class-compressed 19 onsets -> 5 patterns!) ---
+        av = "@V_AC" if ac_mode else "@V"
+        ac = "@C_AC" if ac_mode else "@C"
+        oh = "@ONS_H_AC" if ac_mode else "@ONS_H"
+        ol = "@ONS_L_AC" if ac_mode else "@ONS_L"
+        or_ = "@ONS_R_AC" if ac_mode else "@ONS_R"
+        dbl_cons = list("BCDFGLMNPRSTZ")
+        onset_pats = [
+            (oh, cf("H")), (ol, cf("L")), (or_, cf("R")),
+            (cf("Q"), cf("U")), (cf("T"), cf("W")),
+        ]
+        guard_pats = onset_pats + [(cf("C"), cf("K"))]
+        syll_refs = []
 
-        # B. 14+ letter ultra-long runs: peel 4 from front until <= 13 remain
+        def emit_syll_stage(stage: str, min_len: int, pos_order: list[int], exact_len_pos: dict[int, int] | None = None, include_coda: bool = False):
+            exact_len_pos = exact_len_pos or {}
+
+            def tail_str(k: int) -> str:
+                return " ".join([ar] * k)
+
+            def add_lkp(lname: str, body: list[str]):
+                if not body:
+                    return
+                lines.append(f"lookup {lname} {{")
+                lines.extend(body)
+                lines.append(f"}} {lname};")
+                syll_refs.append(lname)
+
+            # Tier 1: Double consonant VC|CV (pos >= 3) — single wildcard ignore anchor!
+            for p in pos_order:
+                if p < 3:
+                    continue
+                rem = min_len - p
+                ts = tail_str(rem - 1)
+                pre = " ".join([ar] * (p - 2)) + f" {av}"
+                b = [f"  ignore sub {ar} {pre} {ac}' {ac} {ts};"]
+                if p in exact_len_pos:
+                    b.append(f"  ignore sub {pre} {ac}' {ac} {ts} {ar};")
+                for c in dbl_cons:
+                    cx = cf(c)
+                    b.append(f"  sub {pre} {cx}' lookup {ins} {cx} {ts};")
+                add_lkp(f"syll_{stage}_dbl_p{p}{tag}", b)
+
+            # Tier 2: Split BEFORE protected 2-letter Onset Cluster (5 class patterns cover all 19 onsets!)
+            for p in pos_order:
+                rem = min_len - p
+                if rem < 3:
+                    continue
+                ts = tail_str(rem - 3)
+                ts_sp = (" " + ts) if ts else ""
+                if p == 2:
+                    l_pats = [f"{av} {ar}'", f"{ac} {av}'"]
+                elif p == 3:
+                    l_pats = [f"{ar} {av} {ar}'", f"{av} {ac} {ac}'"]
+                elif p == 4:
+                    l_pats = [f"{ar} {ar} {av} {ar}'", f"{ar} {av} {ac} {ac}'"]
+                else:
+                    l_pats = [f"{ar} {ar} {ar} {av} {ar}'", f"{ar} {ar} {av} {ac} {ac}'"]
+                wild_l = " ".join([ar] * (p - 1)) + f" {ar}'"
+                b = [f"  ignore sub {ar} {wild_l} {ac} {ar} {av}{ts_sp};"]
+                if p in exact_len_pos:
+                    b.append(f"  ignore sub {wild_l} {ac} {ar} {av}{ts_sp} {ar};")
+                for lp in l_pats:
+                    for o1, o2 in onset_pats:
+                        b.append(f"  sub {lp} lookup {ins} {o1} {o2} {av}{ts_sp};")
+                add_lkp(f"syll_{stage}_onset_p{p}{tag}", b)
+
+            # Tier 3: Split AFTER Coda Pair CK (..CK|V)
+            if include_coda:
+                coda_ps = [4, 5, 3] if stage == "7" else [4, 5]
+                for p in coda_ps:
+                    rem = min_len - p
+                    if rem < 2:
+                        continue
+                    ts = tail_str(rem - 1)
+                    ts_sp = (" " + ts) if ts else ""
+                    pre = " ".join([ar] * (p - 2))
+                    c1, c2 = cf("C"), cf("K")
+                    b = [
+                        f"  ignore sub {ar} {pre} {c1} {c2}' {av}{ts_sp};",
+                        f"  sub {pre} {c1} {c2}' lookup {ins} {av}{ts_sp};",
+                    ]
+                    add_lkp(f"syll_{stage}_coda_p{p}{tag}", b)
+
+            # Tier 4: Hetero-consonant VC|CV (skipping all 19 onsets + CK via 6 class-compressed ignore guards!)
+            for p in pos_order:
+                rem = min_len - p
+                ts = tail_str(rem - 1)
+                if p == 2:
+                    l_pats = [f"{av} {ac}'"]
+                elif p == 3:
+                    l_pats = [f"{ar} {av} {ac}'", f"{av} {ac} {ac}'"]
+                elif p == 4:
+                    l_pats = [f"{ar} {ar} {av} {ac}'", f"{ar} {av} {ac} {ac}'"]
+                else:
+                    l_pats = [f"{ar} {ar} {ar} {av} {ac}'", f"{ar} {ar} {av} {ac} {ac}'"]
+                wild_pre = " ".join([ar] * (p - 1))
+                b = [f"  ignore sub {ar} {wild_pre} {ac}' {ac} {ts};"]
+                if p in exact_len_pos:
+                    b.append(f"  ignore sub {wild_pre} {ac}' {ac} {ts} {ar};")
+                for g1, g2 in guard_pats:
+                    b.append(f"  ignore sub {wild_pre} {g1}' {g2} {ts};")
+                for lp in l_pats:
+                    b.append(f"  sub {lp} lookup {ins} {ac} {ts};")
+                add_lkp(f"syll_{stage}_vccv_p{p}{tag}", b)
+
+            # Tier 5: Maximal Onset Open Syllable V|CV (IMA|GINE, QUA|LITY, POPU|LAR, CHOCO|LATE!)
+            for p in pos_order:
+                rem = min_len - p
+                if rem < 2:
+                    continue
+                ts = tail_str(rem - 2)
+                ts_sp = (" " + ts) if ts else ""
+                pre = " ".join([ar] * (p - 1))
+                b = [f"  ignore sub {ar} {pre} {av}' {ac} {av}{ts_sp};"]
+                if p in exact_len_pos:
+                    b.append(f"  ignore sub {pre} {av}' {ac} {av}{ts_sp} {ar};")
+                b.append(f"  sub {pre} {av}' lookup {ins} {ac} {av}{ts_sp};")
+                add_lkp(f"syll_{stage}_vcv_p{p}{tag}", b)
+
+        # A. 14+ letter ultra-long runs: peel 4 from front until <= 13 remain
         lines.append(f"lookup chunk_14plus{tag} {{")
         lines.append(f"  sub {ar} {ar} {ar} {ar}' lookup {ins} " + " ".join([ar] * 10) + ";")
         lines.append(f"}} chunk_14plus{tag};")
+        syll_refs.append(f"chunk_14plus{tag}")
 
-        # C. 11-13 letter runs: peel 3 from front -> leaves 8, 9, or 10 (cascades to 3+3+5, 3+4+5, 3+4+6!)
+        # B. 11-13 letter runs: peel at syllable boundary (pos 4 or 3 -> leaves 7..10), fallback 3
+        emit_syll_stage("11", 11, [4, 3])
         lines.append(f"lookup chunk_11_13{tag} {{")
         lines.append(f"  ignore sub {ar} {ar} {ar} {ar}' " + " ".join([ar] * 8) + ";")
         lines.append(f"  sub {ar} {ar} {ar}' lookup {ins} " + " ".join([ar] * 8) + ";")
         lines.append(f"}} chunk_11_13{tag};")
+        syll_refs.append(f"chunk_11_13{tag}")
 
-        # D. 9-10 letter runs: split 4+5 or 4+6 (strictly front < back, compact 2 blocks!)
+        # C. 9-10 letter runs: split into 2 compact blocks at syllable boundary (pos 4, 5, or 3 on len=9), fallback 4
+        emit_syll_stage("9", 9, [4, 5, 3], exact_len_pos={3: 9}, include_coda=True)
         lines.append(f"lookup chunk_9_10{tag} {{")
         lines.append(f"  ignore sub {ar} {ar} {ar} {ar} {ar}' " + " ".join([ar] * 5) + ";")
         lines.append(f"  sub {ar} {ar} {ar} {ar}' lookup {ins} " + " ".join([ar] * 5) + ";")
         lines.append(f"}} chunk_9_10{tag};")
+        syll_refs.append(f"chunk_9_10{tag}")
 
-        # E. 7-8 letter runs: split 3+4 or 3+5 (strictly front < back! IMA+GINA+TION, ENG+LISH, PER+FECT, LAN+GUAGE!)
+        # D. 7-8 letter runs: split into 2 compact blocks at syllable boundary (pos 3, 4, or 2), fallback 3
+        emit_syll_stage("7", 7, [3, 4, 2], include_coda=True)
         lines.append(f"lookup chunk_7_8{tag} {{")
         lines.append(f"  sub {ar} {ar} {ar}' lookup {ins} {ar} {ar} {ar} {ar};")
         lines.append(f"}} chunk_7_8{tag};")
+        syll_refs.append(f"chunk_7_8{tag}")
 
         calt_refs.extend([
             f"split_exact{tag}", f"split_pfx6{tag}", f"split_pfx5{tag}", f"split_pfx4{tag}",
             f"split_sfx6{tag}", f"split_sfx5{tag}", f"split_sfx4{tag}", f"split_sfx3{tag}",
             f"split_pfx3{tag}", f"split_pfx2{tag}",
-            f"chunk_digraph34{tag}", f"chunk_14plus{tag}", f"chunk_11_13{tag}", f"chunk_9_10{tag}", f"chunk_7_8{tag}",
-        ])
+        ] + syll_refs)
 
     emit_splits(ac_mode=False)
     emit_splits(ac_mode=True)
@@ -621,7 +769,7 @@ def generate_v30_fea(specs: dict) -> str:
     # 6. Atomic Length-Based Structural Shaping (6 -> 5 -> 4 -> 3 -> 2 -> 1)
     def emit_shape(tag_name: str, cf: str, rl: str, sfx: str, allow_apos: bool = False):
         ec = f"@ENC_C{cf}"; ef = f"@ENC_F{cf}"; eg = f"@ENC_G{cf}"
-        el = f"@ENC_L{cf}"; eh = f"@ENC_H{cf}"; eo = f"@ENC_O{cf}"; eu = f"@ENC_U{cf}"
+        el = f"@ENC_L{cf}"; eh = f"@ENC_H{cf}"; eo = f"@ENC_O{cf}"; ep = f"@ENC_P{cf}"; eu = f"@ENC_U{cf}"
         tl = f"@TALL_LEFT{cf}"; tc = f"@TOP_CAP{cf}"
         fl = f"@{cf[1:]}" if cf else "@L"
 
@@ -632,7 +780,7 @@ def generate_v30_fea(specs: dict) -> str:
         lines.append(f"  sub {el}' lookup to_enc6_l{sfx} {rl}' lookup to_in6_l_tl{sfx} {rl}' lookup to_in6_l_tr{sfx} {rl}' lookup to_in6_l_b1{sfx} {rl}' lookup to_in6_l_b2{sfx} {rl}' lookup to_in6_l_b3{sfx};")
         lines.append(f"  sub {eh}' lookup to_enc6_h{sfx} {rl}' lookup to_in6_h_tl{sfx} {rl}' lookup to_in6_h_tr{sfx} {rl}' lookup to_in6_h_b1{sfx} {rl}' lookup to_in6_h_b2{sfx} {rl}' lookup to_in6_h_b3{sfx};")
         lines.append(f"  sub {eo}' lookup to_enc6_o{sfx} {rl}' lookup to_in6_o_tl{sfx} {rl}' lookup to_in6_o_tr{sfx} {rl}' lookup to_in6_o_b1{sfx} {rl}' lookup to_in6_o_b2{sfx} {rl}' lookup to_in6_o_b3{sfx};")
-        lines.append(f"  sub {eu}' lookup to_enc6_u{sfx} {rl}' lookup to_in6_u_tl{sfx} {rl}' lookup to_in6_u_tr{sfx} {rl}' lookup to_in6_u_b1{sfx} {rl}' lookup to_in6_u_b2{sfx} {rl}' lookup to_in6_u_b3{sfx};")
+        lines.append(f"  sub {eu}' lookup to_w6_t1{sfx} {rl}' lookup to_w6_t2{sfx} {rl}' lookup to_w6_t3{sfx} {rl}' lookup to_w6_b1{sfx} {rl}' lookup to_w6_b2{sfx} {rl}' lookup to_w6_b3{sfx};")
         lines.append(f"  sub {tl}' lookup to_lr_l{sfx} {rl}' lookup to_lr6_rtl{sfx} {rl}' lookup to_lr6_rtr{sfx} {rl}' lookup to_lr6_rb1{sfx} {rl}' lookup to_lr6_rb2{sfx} {rl}' lookup to_lr6_rb3{sfx};")
         lines.append(f"  sub {tc}' lookup to_w6_t1{sfx} {rl}' lookup to_w6_t2{sfx} {rl}' lookup to_w6_t3{sfx} {rl}' lookup to_w6_b1{sfx} {rl}' lookup to_w6_b2{sfx} {rl}' lookup to_w6_b3{sfx};")
         lines.append(f"}} shape6_{tag_name};")
@@ -644,7 +792,7 @@ def generate_v30_fea(specs: dict) -> str:
         lines.append(f"  sub {el}' lookup to_enc_l{sfx} {rl}' lookup to_in_l_tl{sfx} {rl}' lookup to_in_l_tr{sfx} {rl}' lookup to_in_l_bl{sfx} {rl}' lookup to_in_l_br{sfx};")
         lines.append(f"  sub {eh}' lookup to_enc_h{sfx} {rl}' lookup to_in_h_tl{sfx} {rl}' lookup to_in_h_tr{sfx} {rl}' lookup to_in_h_bl{sfx} {rl}' lookup to_in_h_br{sfx};")
         lines.append(f"  sub {eo}' lookup to_enc_o{sfx} {rl}' lookup to_in_o_tl{sfx} {rl}' lookup to_in_o_tr{sfx} {rl}' lookup to_in_o_bl{sfx} {rl}' lookup to_in_o_br{sfx};")
-        lines.append(f"  sub {eu}' lookup to_enc_u{sfx} {rl}' lookup to_in_u_tl{sfx} {rl}' lookup to_in_u_tr{sfx} {rl}' lookup to_in_u_bl{sfx} {rl}' lookup to_in_u_br{sfx};")
+        lines.append(f"  sub {eu}' lookup to_t2l{sfx} {rl}' lookup to_t2r{sfx} {rl}' lookup to_tb_b3l{sfx} {rl}' lookup to_tb_b3m{sfx} {rl}' lookup to_tb_b3r{sfx};")
         lines.append(f"  sub {tl}' lookup to_lr_l{sfx} {rl}' lookup to_lr_rtl{sfx} {rl}' lookup to_lr_rtr{sfx} {rl}' lookup to_lr_rbl{sfx} {rl}' lookup to_lr_rbr{sfx};")
         lines.append(f"  sub {tc}' lookup to_t2l{sfx} {rl}' lookup to_t2r{sfx} {rl}' lookup to_tb_b3l{sfx} {rl}' lookup to_tb_b3m{sfx} {rl}' lookup to_tb_b3r{sfx};")
         lines.append(f"}} shape5_{tag_name};")
@@ -656,7 +804,8 @@ def generate_v30_fea(specs: dict) -> str:
         lines.append(f"  sub {el}' lookup to_enc_l{sfx} {rl}' lookup to_in_l_t{sfx} {rl}' lookup to_in_l_bl{sfx} {rl}' lookup to_in_l_br{sfx};")
         lines.append(f"  sub {eh}' lookup to_enc_h{sfx} {rl}' lookup to_in_h_t{sfx} {rl}' lookup to_in_h_bl{sfx} {rl}' lookup to_in_h_br{sfx};")
         lines.append(f"  sub {eo}' lookup to_enc_o{sfx} {rl}' lookup to_in_o_t{sfx} {rl}' lookup to_in_o_bl{sfx} {rl}' lookup to_in_o_br{sfx};")
-        lines.append(f"  sub {eu}' lookup to_enc_u{sfx} {rl}' lookup to_in_u_t{sfx} {rl}' lookup to_in_u_bl{sfx} {rl}' lookup to_in_u_br{sfx};")
+        lines.append(f"  sub {ep}' lookup to_enc_p{sfx} {rl}' lookup to_in_p_b1{sfx} {rl}' lookup to_in_p_b2{sfx} {rl}' lookup to_in_p_b3{sfx};")
+        lines.append(f"  sub {eu}' lookup to_t2l{sfx} {rl}' lookup to_t2r{sfx} {rl}' lookup to_tb_bl{sfx} {rl}' lookup to_tb_br{sfx};")
         lines.append(f"  sub {tl}' lookup to_lr_l{sfx} {rl}' lookup to_lr_rt{sfx} {rl}' lookup to_lr_rbl{sfx} {rl}' lookup to_lr_rbr{sfx};")
         lines.append(f"  sub {tc}' lookup to_tb_t{sfx} {rl}' lookup to_tb_b3l{sfx} {rl}' lookup to_tb_b3m{sfx} {rl}' lookup to_tb_b3r{sfx};")
         lines.append(f"}} shape4_{tag_name};")
@@ -668,6 +817,7 @@ def generate_v30_fea(specs: dict) -> str:
         lines.append(f"  sub {el}' lookup to_enc_l{sfx} {rl}' lookup to_in_l_l{sfx} {rl}' lookup to_in_l_r{sfx};")
         lines.append(f"  sub {eh}' lookup to_enc_h{sfx} {rl}' lookup to_in_h_l{sfx} {rl}' lookup to_in_h_r{sfx};")
         lines.append(f"  sub {eo}' lookup to_enc_o{sfx} {rl}' lookup to_in_o_l{sfx} {rl}' lookup to_in_o_r{sfx};")
+        lines.append(f"  sub {ep}' lookup to_enc_p{sfx} {rl}' lookup to_in_p_l{sfx} {rl}' lookup to_in_p_r{sfx};")
         lines.append(f"  sub {eu}' lookup to_enc_u{sfx} {rl}' lookup to_in_u_l{sfx} {rl}' lookup to_in_u_r{sfx};")
         lines.append(f"  sub {tl}' lookup to_lr_l{sfx} {rl}' lookup to_lr_rt{sfx} {rl}' lookup to_lr_rb{sfx};")
         lines.append(f"  sub {tc}' lookup to_tb_t{sfx} {rl}' lookup to_tb_bl{sfx} {rl}' lookup to_tb_br{sfx};")
@@ -681,6 +831,7 @@ def generate_v30_fea(specs: dict) -> str:
         lines.append(f"  sub {ef}' lookup to_enc2_cfg{sfx} {rl}' lookup to_in_f_1{sfx};")
         lines.append(f"  sub {eg}' lookup to_enc2_cfg{sfx} {rl}' lookup to_in_g_1{sfx};")
         lines.append(f"  sub {el}' lookup to_enc2_l{sfx} {rl}' lookup to_in_l_1{sfx};")
+        lines.append(f"  sub {ep}' lookup to_enc2_p{sfx} {rl}' lookup to_in_p_1{sfx};")
         lines.append(f"  sub {eu}' lookup to_enc2_u{sfx} {rl}' lookup to_in_u_1{sfx};")
         lines.append(f"  sub {tc}' lookup to_t2{sfx} {rl}' lookup to_b2{sfx};")
         lines.append(f"  sub {fl}' lookup to_l2{sfx} {rl}' lookup to_r2{sfx};")
@@ -849,11 +1000,11 @@ def build_font(
     fb.setupNameTable({
         "familyName": family_name,
         "styleName": style_name,
-        "uniqueFontIdentifier": f"6.100;{tag_id};{ps_name}",
+        "uniqueFontIdentifier": f"6.200;{tag_id};{ps_name}",
         "fullName": f"{family_name} {style_name}",
-        "version": "Version 6.100",
+        "version": "Version 6.200",
         "psName": ps_name,
-        "copyright": f"{family_name} ({zh_desc}, English Squared.) v6.1 — Automated English Square Word Typeface. SIL OFL 1.1.",
+        "copyright": f"{family_name} ({zh_desc}, English Squared.) v6.2 — Automated English Square Word Typeface. SIL OFL 1.1.",
         "licenseDescription": "This Font Software is licensed under the SIL Open Font License, Version 1.1.",
         "licenseInfoURL": "https://scripts.sil.org/OFL",
     })

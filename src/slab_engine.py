@@ -786,6 +786,21 @@ def draw_enclosure(ch: str, frame: tuple[float, float, float, float] = (80, -52,
         rx, ry = min(W * 0.26, H * 0.26), min(H * 0.26, W * 0.26)
         parts.append(super_ring(x0, y0, x1, y1, vw, hw, rx, rx, ry, ry, exp=2.55))
 
+    elif ch == "P":
+        # Warm rounded woodblock 尸 / 户 half-enclosure: sturdy stem + inward-safe bottom slab + sleek upper bowl!
+        sx = x0 + ext_e * 0.5
+        x_join = sx + 0.50 * vw
+        py0 = y0 + 0.59 * H
+        bh_p = y1 - py0
+        hw_p = min(hw * 0.94, bh_p * 0.26)
+        parts.append(rect_path(sx, y0, sx + vw, y1))
+        parts.append(slab_serif(sx, sx + vw, y1, sh, ext_e * 0.5, 0.0, side="top", bracket=0.34))
+        parts.append(slab_serif(sx, sx + vw, y0, sh, ext_e * 0.5, ext_e * 0.24, side="bot", bracket=0.34))
+        parts.append(slab_bowl_attached(
+            x_join, py0, x1, y1, vw * 0.96, hw_p, hw_p,
+            min((x1 - sx) * 0.40, bh_p * 0.49), bh_p * 0.49, bh_p * 0.49, exp=2.34,
+        ))
+
     elif ch == "U":
         # Warm rounded woodblock 凵 cradle (凶 / 画 / 函) with inward-safe top slab caps!
         sx_l, sx_r = x0 + ext_e * 0.5, x1 - ext_e * 0.5
