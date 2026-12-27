@@ -908,8 +908,8 @@ def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: f
         x0, x1 = mid_x - 0.5 * target_w, mid_x + 0.5 * target_w
 
     hw, vw = calc_stroke_weights(x0, y0, x1, y1)
-    max_vw_ratio = 0.305 if weight_boost > 1.22 else 0.275
-    max_hw_ratio = 0.195 if weight_boost > 1.22 else 0.175
+    max_vw_ratio = 0.365 if weight_boost > 1.38 else (0.305 if weight_boost > 1.22 else 0.275)
+    max_hw_ratio = 0.245 if weight_boost > 1.38 else (0.195 if weight_boost > 1.22 else 0.175)
     hw = min(hw * weight_boost, max(16.0, (y1 - y0) * max_hw_ratio))
     vw = min(vw * weight_boost, max(26.0, (x1 - x0) * max_vw_ratio))
 
@@ -1280,8 +1280,10 @@ def draw_enclosure(ch: str, frame: tuple[float, float, float, float] = (80, -52,
     ch = ch.upper()
     x0, y0, x1, y1 = frame
     hw, vw = calc_stroke_weights(x0, y0, x1, y1, role="enclosure")
-    hw = min(hw * weight_boost, 44.0)
-    vw = min(vw * weight_boost, 96.0)
+    hw_cap = 58.0 if weight_boost > 1.38 else 44.0
+    vw_cap = 116.0 if weight_boost > 1.38 else 96.0
+    hw = min(hw * weight_boost, hw_cap)
+    vw = min(vw * weight_boost, vw_cap)
     W_tot = x1 - x0
     H_tot = y1 - y0
     L = x0 + 0.50 * vw
@@ -1374,6 +1376,16 @@ def draw_enclosure(ch: str, frame: tuple[float, float, float, float] = (80, -52,
         ry = min(H_tot * 0.24, W_tot * 0.25)
         parts.append(cal_ring(x0, y0, x1, y1, vw * 1.02, vw * 1.02, hw * 1.08, hw * 1.08, rx, rx, ry, ry, exp=2.24))
 
+    elif ch == "U":
+        # Full-height Chinese 凵 three-sided cradle (凶 / 画 / 函): open top, continuous calligraphic U cup!
+        rx = min(W_tot * 0.25, H_tot * 0.26)
+        ry = min(H_tot * 0.26, W_tot * 0.26)
+        ring = cal_ring(x0, y0, x1, y1, vw * 1.02, vw * 1.02, hw * 1.12, hw * 1.04, rx, rx, ry, 0.0, exp=2.24)
+        cup = _diff_path(ring, _rect_path(x0 + vw * 1.02 + 2.0, y0 + hw * 1.12 + 2.0, x1 - vw * 1.02 - 2.0, y1 + 24.0))
+        parts.append(cup)
+        parts.append(stroke_v(L, y1 - 0.10 * vw, y1 - 0.26 * H_tot, vw * 1.02, top_serif=True, bot_style="flat"))
+        parts.append(stroke_v(R, y1 - 0.10 * vw, y1 - 0.26 * H_tot, vw * 1.02, top_serif=True, bot_style="flat"))
+
     return union_paths(parts)
 
 
@@ -1397,8 +1409,8 @@ def draw_word_link(style: str = "undertie", weight_boost: float = 1.0) -> skia.P
 def draw_digit(ch: str, box: tuple[float, float, float, float] = (52, -10, 528, 742), weight_boost: float = 1.0) -> skia.Path:
     x0, y0, x1, y1 = box
     hw, vw = calc_stroke_weights(x0, y0, x1, y1)
-    max_vw_ratio = 0.305 if weight_boost > 1.22 else 0.275
-    max_hw_ratio = 0.195 if weight_boost > 1.22 else 0.175
+    max_vw_ratio = 0.365 if weight_boost > 1.38 else (0.305 if weight_boost > 1.22 else 0.275)
+    max_hw_ratio = 0.245 if weight_boost > 1.38 else (0.195 if weight_boost > 1.22 else 0.175)
     hw = min(hw * weight_boost, max(16.0, (y1 - y0) * max_hw_ratio))
     vw = min(vw * weight_boost, max(26.0, (x1 - x0) * max_vw_ratio))
     W_tot, H_tot = x1 - x0, y1 - y0

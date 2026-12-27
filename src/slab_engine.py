@@ -264,8 +264,8 @@ def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: f
         x0, x1 = mid_x - 0.5 * target_w, mid_x + 0.5 * target_w
 
     hw, vw = calc_slab_weights(x0, y0, x1, y1)
-    max_vw_r = 0.295 if weight_boost > 1.20 else 0.265
-    max_hw_r = 0.235 if weight_boost > 1.20 else 0.212
+    max_vw_r = 0.345 if weight_boost > 1.38 else (0.295 if weight_boost > 1.20 else 0.265)
+    max_hw_r = 0.275 if weight_boost > 1.38 else (0.235 if weight_boost > 1.20 else 0.212)
     hw = min(hw * weight_boost, max(18.0, (y1 - y0) * max_hw_r))
     vw = min(vw * weight_boost, max(21.5, (x1 - x0) * max_vw_r))
     hw = min(hw, vw * 0.92)
@@ -705,8 +705,10 @@ def draw_enclosure(ch: str, frame: tuple[float, float, float, float] = (80, -52,
     ch = ch.upper()
     x0, y0, x1, y1 = frame
     hw, vw = calc_slab_weights(x0, y0, x1, y1, role="enclosure")
-    hw = min(hw * weight_boost, 86.0)
-    vw = min(vw * weight_boost, 96.0)
+    hw_cap = 102.0 if weight_boost > 1.38 else 86.0
+    vw_cap = 112.0 if weight_boost > 1.38 else 96.0
+    hw = min(hw * weight_boost, hw_cap)
+    vw = min(vw * weight_boost, vw_cap)
     W, H = x1 - x0, y1 - y0
     MX = 0.5 * (x0 + x1)
     sh = hw * 0.92
@@ -726,7 +728,7 @@ def draw_enclosure(ch: str, frame: tuple[float, float, float, float] = (80, -52,
         # Iconic Image-1 FOX frame: thick rounded top beam + rounded downward right beak + sturdy left stem with bottom slab!
         sx = x0 + ext_e * 0.5
         parts.append(rect_path(sx, y0, sx + vw, y1))
-        parts.append(slab_serif(sx, sx + vw, y0, sh, ext_e * 0.5, ext_e * 0.85, side="bot", bracket=0.38))
+        parts.append(slab_serif(sx, sx + vw, y0, sh, ext_e * 0.5, ext_e * 0.45, side="bot", bracket=0.36))
         parts.append(rrect(x0, y1 - hw, x1, y1, rc))
         parts.append(slab_beak(x1, y1, hw, vw * 0.92, hw * 0.72, side="top", align="right"))
         ty = y0 + 0.50 * H
@@ -742,10 +744,10 @@ def draw_enclosure(ch: str, frame: tuple[float, float, float, float] = (80, -52,
         parts.append(rrect(x1 - vw - 0.105 * W, gy - hw * 0.94, x1, gy, rc * 0.85))
 
     elif ch == "L":
-        # Iconic Image-1 LAZY frame: sturdy left stem + top slab + rounded bottom beam + rising rounded right beak!
+        # Iconic Image-1 LAZY frame: sturdy left stem + clean inward-safe top slab + rounded bottom beam + rising beak!
         sx = x0 + ext_e * 0.5
         parts.append(rect_path(sx, y0, sx + vw, y1))
-        parts.append(slab_serif(sx, sx + vw, y1, sh, ext_e * 0.5, ext_e * 0.85, side="top", bracket=0.38))
+        parts.append(slab_serif(sx, sx + vw, y1, sh, ext_e * 0.5, ext_e * 0.45, side="top", bracket=0.36))
         parts.append(rrect(x0, y0, x1, y0 + hw, rc))
         parts.append(slab_beak(x1, y0, hw, vw * 0.92, hw * 0.78, side="bot", align="right"))
 
@@ -783,6 +785,17 @@ def draw_enclosure(ch: str, frame: tuple[float, float, float, float] = (80, -52,
         # Iconic Image-1 OVER rounded squircle frame!
         rx, ry = min(W * 0.26, H * 0.26), min(H * 0.26, W * 0.26)
         parts.append(super_ring(x0, y0, x1, y1, vw, hw, rx, rx, ry, ry, exp=2.55))
+
+    elif ch == "U":
+        # Warm rounded woodblock 凵 cradle (凶 / 画 / 函) with inward-safe top slab caps!
+        sx_l, sx_r = x0 + ext_e * 0.5, x1 - ext_e * 0.5
+        uW = sx_r - sx_l
+        rx, ry = min(uW * 0.26, H * 0.26), min(H * 0.26, uW * 0.26)
+        ring = super_ring_4c(sx_l, y0, sx_r, y1, vw, hw, r_tl=(0.0, 0.0), r_tr=(0.0, 0.0), r_br=(rx, ry), r_bl=(rx, ry), exp=2.52)
+        cup = diff_path(ring, rect_path(sx_l + vw + 1.0, y0 + hw + 1.0, sx_r - vw - 1.0, y1 + 24.0))
+        parts.append(cup)
+        parts.append(slab_serif(sx_l, sx_l + vw, y1, sh, ext_e * 0.5, ext_e * 0.28, side="top", bracket=0.34))
+        parts.append(slab_serif(sx_r - vw, sx_r, y1, sh, ext_e * 0.28, ext_e * 0.5, side="top", bracket=0.34))
 
     return union_paths(parts)
 

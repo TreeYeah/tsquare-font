@@ -465,8 +465,8 @@ def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: f
         x0, x1 = mid_x - 0.5 * target_w, mid_x + 0.5 * target_w
 
     hw, vw = calc_hei_weights(x0, y0, x1, y1)
-    max_vw_r = 0.300 if weight_boost > 1.20 else 0.270
-    max_hw_r = 0.242 if weight_boost > 1.20 else 0.218
+    max_vw_r = 0.355 if weight_boost > 1.38 else (0.300 if weight_boost > 1.20 else 0.270)
+    max_hw_r = 0.285 if weight_boost > 1.38 else (0.242 if weight_boost > 1.20 else 0.218)
     hw = min(hw * weight_boost, max(17.5, (y1 - y0) * max_hw_r))
     vw = min(vw * weight_boost, max(20.5, (x1 - x0) * max_vw_r))
     hw = min(hw, vw * 0.94)
@@ -779,8 +779,10 @@ def draw_enclosure(ch: str, frame: tuple[float, float, float, float] = (80, -52,
     ch = ch.upper()
     x0, y0, x1, y1 = frame
     hw, vw = calc_hei_weights(x0, y0, x1, y1, role="enclosure")
-    hw = min(hw * weight_boost, 84.0)
-    vw = min(vw * weight_boost, 94.0)
+    hw_cap = 102.0 if weight_boost > 1.38 else 84.0
+    vw_cap = 112.0 if weight_boost > 1.38 else 94.0
+    hw = min(hw * weight_boost, hw_cap)
+    vw = min(vw * weight_boost, vw_cap)
     W, H = x1 - x0, y1 - y0
     MX = 0.5 * (x0 + x1)
     dx18 = hw * math.tan(math.radians(18.0))
@@ -841,6 +843,15 @@ def draw_enclosure(ch: str, frame: tuple[float, float, float, float] = (80, -52,
     elif ch == "O":
         rx, ry = min(W * 0.24, H * 0.25), min(H * 0.24, W * 0.25)
         parts.append(super_ring(x0, y0, x1, y1, vw, hw, rx, rx, ry, ry, exp=2.48))
+
+    elif ch == "U":
+        # Full-height 凵 architectural cradle with signature 14° chisel top bevels!
+        rx, ry = min(W * 0.25, H * 0.26), min(H * 0.26, W * 0.26)
+        ring = super_ring_4c(x0, y0, x1, y1, vw, hw, r_tl=(0.0, 0.0), r_tr=(0.0, 0.0), r_br=(rx, ry), r_bl=(rx, ry), exp=2.46)
+        cup = diff_path(ring, rect_path(x0 + vw + 1.0, y0 + hw + 1.0, x1 - vw - 1.0, y1 + 24.0))
+        trim_tl = _poly_path([(x0 - 2, y1 + 5), (x0 + vw + 2, y1 + 5), (x0 + vw + 2, y1 - dy14), (x0 - 2, y1)])
+        trim_tr = _poly_path([(x1 - vw - 2, y1 + 5), (x1 + 2, y1 + 5), (x1 + 2, y1 - dy14), (x1 - vw - 2, y1)])
+        parts.append(diff_path(diff_path(cup, trim_tl), trim_tr))
 
     return union_paths(parts)
 

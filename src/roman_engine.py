@@ -510,11 +510,12 @@ def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: f
         x0, x1 = mid_x - 0.5 * target_w, mid_x + 0.5 * target_w
 
     hw, vw = calc_roman_weights(x0, y0, x1, y1)
-    max_vw_r = 0.305 if weight_boost > 1.20 else 0.275
-    max_hw_r = 0.165 if weight_boost > 1.20 else 0.145
-    hw = min(hw * (0.75 + 0.25 * weight_boost), max(15.5, (y1 - y0) * max_hw_r))
+    max_vw_r = 0.360 if weight_boost > 1.38 else (0.305 if weight_boost > 1.20 else 0.275)
+    max_hw_r = 0.215 if weight_boost > 1.38 else (0.165 if weight_boost > 1.20 else 0.145)
+    hw_scale = (0.52 + 0.48 * weight_boost) if weight_boost > 1.38 else (0.75 + 0.25 * weight_boost)
+    hw = min(hw * hw_scale, max(15.5, (y1 - y0) * max_hw_r))
     vw = min(vw * weight_boost, max(28.0, (x1 - x0) * max_vw_r))
-    hw = min(hw, vw / 1.95)
+    hw = min(hw, vw / (1.75 if weight_boost > 1.38 else 1.95))
 
     W = max(8.0, x1 - x0)
     H = max(8.0, y1 - y0)
@@ -965,8 +966,9 @@ def draw_enclosure(ch: str, frame: tuple[float, float, float, float] = (80, -52,
     ch = ch.upper()
     x0, y0, x1, y1 = frame
     hw, vw = calc_roman_weights(x0, y0, x1, y1, role="enclosure")
-    hw = min(hw * (0.75 + 0.25 * weight_boost), 42.0)
-    vw = min(vw * weight_boost, 98.0)
+    hw_scale = (0.52 + 0.48 * weight_boost) if weight_boost > 1.38 else (0.75 + 0.25 * weight_boost)
+    hw = min(hw * hw_scale, 56.0 if weight_boost > 1.38 else 42.0)
+    vw = min(vw * weight_boost, 120.0 if weight_boost > 1.38 else 98.0)
     W, H = x1 - x0, y1 - y0
     MX = 0.5 * (x0 + x1)
     sh = hw * 0.94
@@ -983,11 +985,11 @@ def draw_enclosure(ch: str, frame: tuple[float, float, float, float] = (80, -52,
         parts.append(roman_beak(x1, y0, hw * 1.08, vw * 0.90, hw * 2.55, side="bot", align="right"))
 
     elif ch == "F":
-        # Iconic Image-2 FOX frame: proud thick left stem + hairline top beam + sharp downward Roman beak!
+        # Iconic Image-2 FOX frame: proud thick left stem + hairline top beam + inward-safe bottom serif!
         sx = x0 + ext_e * 0.55
         parts.append(rect_path(sx, y0, sx + vw, y1))
         parts.append(roman_serif(sx, sx + vw, y1, sh, ext_e * 0.55, 0.0, side="top", bracket_h=bh_br))
-        parts.append(roman_serif(sx, sx + vw, y0, sh, ext_e * 0.55, ext_e * 1.15, side="bot", bracket_h=bh_br))
+        parts.append(roman_serif(sx, sx + vw, y0, sh, ext_e * 0.55, ext_e * 0.30, side="bot", bracket_h=bh_br))
         parts.append(rect_path(sx, y1 - hw * 1.08, x1, y1))
         parts.append(roman_beak(x1, y1, hw * 1.08, vw * 0.92, hw * 2.80, side="top", align="right"))
         ty = y0 + 0.50 * H
@@ -1003,10 +1005,10 @@ def draw_enclosure(ch: str, frame: tuple[float, float, float, float] = (80, -52,
         parts.append(roman_serif(x1 - vw * 0.96, x1, gy, sh, 0.115 * W, ext_e * 0.25, side="top", bracket_h=bh_br * 0.75))
 
     elif ch == "L":
-        # Iconic Image-2 LAZY frame: proud thick left stem + hairline bottom beam + dramatic rising Roman beak!
+        # Iconic Image-2 LAZY frame: proud thick left stem + inward-safe top serif (ZERO L+E collision!) + rising Roman beak!
         sx = x0 + ext_e * 0.55
         parts.append(rect_path(sx, y0, sx + vw, y1))
-        parts.append(roman_serif(sx, sx + vw, y1, sh, ext_e * 0.55, ext_e * 1.15, side="top", bracket_h=bh_br))
+        parts.append(roman_serif(sx, sx + vw, y1, sh, ext_e * 0.55, ext_e * 0.30, side="top", bracket_h=bh_br))
         parts.append(roman_serif(sx, sx + vw, y0, sh, ext_e * 0.55, 0.0, side="bot", bracket_h=bh_br))
         parts.append(rect_path(sx, y0, x1, y0 + hw * 1.10))
         parts.append(roman_beak(x1, y0, hw * 1.10, vw * 0.95, hw * 3.10, side="bot", align="right"))
@@ -1016,10 +1018,10 @@ def draw_enclosure(ch: str, frame: tuple[float, float, float, float] = (80, -52,
         beam_y = y0 + 0.76 * H
         parts.append(rect_path(sx_l, y0, sx_l + vw, y1))
         parts.append(rect_path(sx_r, y0, sx_r + vw, y1))
-        parts.append(roman_serif(sx_l, sx_l + vw, y1, sh, ext_e * 0.55, ext_e * 0.85, side="top", bracket_h=bh_br))
-        parts.append(roman_serif(sx_l, sx_l + vw, y0, sh, ext_e * 0.55, ext_e * 0.85, side="bot", bracket_h=bh_br))
-        parts.append(roman_serif(sx_r, sx_r + vw, y1, sh, ext_e * 0.85, ext_e * 0.55, side="top", bracket_h=bh_br))
-        parts.append(roman_serif(sx_r, sx_r + vw, y0, sh, ext_e * 0.85, ext_e * 0.55, side="bot", bracket_h=bh_br))
+        parts.append(roman_serif(sx_l, sx_l + vw, y1, sh, ext_e * 0.55, ext_e * 0.52, side="top", bracket_h=bh_br))
+        parts.append(roman_serif(sx_l, sx_l + vw, y0, sh, ext_e * 0.55, ext_e * 0.52, side="bot", bracket_h=bh_br))
+        parts.append(roman_serif(sx_r, sx_r + vw, y1, sh, ext_e * 0.52, ext_e * 0.55, side="top", bracket_h=bh_br))
+        parts.append(roman_serif(sx_r, sx_r + vw, y0, sh, ext_e * 0.52, ext_e * 0.55, side="bot", bracket_h=bh_br))
         parts.append(rect_path(sx_l + 0.2 * vw, beam_y - 0.52 * hw, sx_r + 0.8 * vw, beam_y + 0.52 * hw))
 
     elif ch == "M":
@@ -1048,6 +1050,19 @@ def draw_enclosure(ch: str, frame: tuple[float, float, float, float] = (80, -52,
         # Iconic Image-2 OVER Didone squircle frame (thick vertical walls + razor hairline top & bottom arches!)
         rx, ry = min(W * 0.25, H * 0.25), min(H * 0.25, W * 0.25)
         parts.append(roman_ring(x0, y0, x1, y1, vw * 1.04, vw * 1.04, hw * 1.12, hw * 1.12, rx, rx, ry, ry, exp=2.34))
+
+    elif ch == "U":
+        # High-contrast Didone 凵 cradle (凶 / 画 / 函): proud thick left wall, refined right wall, razor hairline base!
+        sx_l, sx_r = x0 + ext_e * 0.55, x1 - ext_e * 0.55
+        uW = sx_r - sx_l
+        vw_lu = vw * 1.04
+        vw_ru = max(hw * 2.0, vw * 0.84)
+        rx, ry = min(uW * 0.26, H * 0.26), min(H * 0.26, uW * 0.26)
+        ring = roman_ring(sx_l, y0, sx_r, y1, vw_lu, vw_ru, hw * 1.14, hw * 1.04, rx, rx, ry, 0.0, exp=2.32)
+        cup = diff_path(ring, rect_path(sx_l + vw_lu + 1.0, y0 + hw * 1.14 + 1.0, sx_r - vw_ru - 1.0, y1 + 24.0))
+        parts.append(cup)
+        parts.append(roman_serif(sx_l, sx_l + vw_lu, y1, sh, ext_e * 0.55, ext_e * 0.25, side="top", bracket_h=bh_br))
+        parts.append(roman_serif(sx_r - vw_ru, sx_r, y1, sh, ext_e * 0.25, ext_e * 0.55, side="top", bracket_h=bh_br))
 
     return union_paths(parts)
 

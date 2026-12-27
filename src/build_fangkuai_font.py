@@ -1,5 +1,5 @@
 """
-Tsquare Type System v6.0 — 词方字族 (Word², English Squared.)
+Tsquare Type System v6.1 — 词方字族 (Word², English Squared.)
 Four contrasting, independently engineered OpenType English Square Word families (SIL OFL 1.1):
   1. Tsquare Press  (词方刻本 — Woodblock Calligraphic Serif):     Regular 400 & Bold 700 (.ttf + .woff)
   2. Tsquare Metric (词方尺规 — 18°/14° Chisel-Bevel Sans):        Regular 400 & Bold 700 (.ttf + .woff)
@@ -57,7 +57,8 @@ ENC_G = ["G"]
 ENC_L = ["L"]
 ENC_H = ["H", "M"]
 ENC_O = ["O"]
-TALL_LEFT = ["B", "D", "E", "I", "J", "K", "N", "P", "Q", "R", "S", "U"]
+ENC_U = ["U"]
+TALL_LEFT = ["B", "D", "E", "I", "J", "K", "N", "P", "Q", "R", "S"]
 TOP_CAP = ["A", "T", "V", "W", "X", "Y", "Z"]
 
 ADV_SQ = 1000
@@ -119,22 +120,24 @@ def build_v30_slots(engine_mode: str = "shu", weight_boost: float = 1.00):
             "std":  {"solo": 0.90, "2a": 1.00, "2b": 0.75, 1: 1.38, 2: 1.15, 3: 0.94, 4: 0.75},
             "lead": {"solo": 1.02, "2a": 1.10, "2b": 0.84, 1: 1.38, 2: 1.16, 3: 0.96, 4: 0.84},
             "cont": {"solo": 0.82, "2a": 0.86, "2b": 0.73, 1: 0.86, 2: 0.79, 3: 0.73, 4: 0.68},
-            "caps": {"solo": 1.12, "2a": 1.24, "2b": 1.24, 1: 1.25, 2: 1.25, 3: 1.25, 4: 1.25},
+            "caps": {"solo": 1.46, "2a": 1.54, "2b": 1.54, 1: 1.50, 2: 1.46, 3: 1.44, 4: 1.42},
         }
-        # Snug Chinese-proportion Enclosure Cavities (建/起/广/区/同/国 — Bold-700 safe & ZERO floating gaps!)
+        # Snug Chinese-proportion Enclosure Cavities (建/起/广/区/同/国/凶 — Bold-700 & ALL-CAPS safe, ZERO L+E collision!)
         CAVS = {
-            "c": ((218, 102, 918, 698), (218, 102, 1028, 698)),
+            "c": ((222, 102, 918, 698), (222, 102, 1028, 698)),
             "f": ((248, -38, 928, 698), (248, -38, 1038, 698)),
-            "g": ((218, 102, 728, 698), (218, 102, 838, 698)),
-            "l": ((204, 92, 926, 812),  (204, 92, 1036, 812)),
-            "h": ((216, -38, 784, 558), (216, -38, 894, 558)),
-            "o": ((218, 106, 782, 694), (218, 106, 892, 694)),
+            "g": ((222, 102, 728, 698), (222, 102, 838, 698)),
+            "l": ((236, 98, 926, 812),  (236, 98, 1036, 812)),
+            "h": ((222, -38, 778, 558), (222, -38, 888, 558)),
+            "o": ((222, 106, 778, 694), (222, 106, 888, 694)),
+            "u": ((248, 122, 752, 780), (248, 122, 862, 780)),
         }
         IN1 = {
-            "c": (228, 108, 882, 692),
+            "c": (232, 108, 882, 692),
             "f": (254, -34, 902, 690),
-            "g": (228, 108, 732, 692),
-            "l": (214, 94, 892, 796),
+            "g": (232, 108, 732, 692),
+            "l": (242, 100, 892, 796),
+            "u": (256, 126, 744, 772),
         }
     else:
         CURVES = {
@@ -142,22 +145,24 @@ def build_v30_slots(engine_mode: str = "shu", weight_boost: float = 1.00):
             "std":  {"solo": 0.90, "2a": 1.00, "2b": 0.76, 1: 1.36, 2: 1.15, 3: 0.94, 4: 0.76},
             "lead": {"solo": 1.02, "2a": 1.10, "2b": 0.85, 1: 1.36, 2: 1.15, 3: 0.96, 4: 0.84},
             "cont": {"solo": 0.82, "2a": 0.86, "2b": 0.74, 1: 0.86, 2: 0.80, 3: 0.74, 4: 0.69},
-            "caps": {"solo": 1.12, "2a": 1.24, "2b": 1.24, 1: 1.25, 2: 1.25, 3: 1.25, 4: 1.25},
+            "caps": {"solo": 1.48, "2a": 1.58, "2b": 1.58, 1: 1.52, 2: 1.48, 3: 1.46, 4: 1.44},
         }
-        # Snug Chinese-proportion Enclosure Cavities (建/起/广/区/同/国 — Bold-700 safe & ZERO floating gaps!)
+        # Snug Chinese-proportion Enclosure Cavities (建/起/广/区/同/国/凶 — Bold-700 & ALL-CAPS safe, ZERO L+E collision!)
         CAVS = {
-            "c": ((212, 80, 918, 720),  (212, 80, 1028, 720)),
-            "f": ((244, -38, 928, 718), (244, -38, 1038, 718)),
-            "g": ((212, 80, 724, 720),  (212, 80, 834, 720)),
-            "l": ((198, 74, 926, 814),  (198, 74, 1036, 814)),
-            "h": ((212, -38, 788, 570), (212, -38, 898, 570)),
-            "o": ((214, 88, 786, 712),  (214, 88, 896, 712)),
+            "c": ((218, 80, 918, 720),  (218, 80, 1028, 720)),
+            "f": ((246, -38, 928, 718), (246, -38, 1038, 718)),
+            "g": ((218, 80, 724, 720),  (218, 80, 834, 720)),
+            "l": ((234, 80, 926, 814),  (234, 80, 1036, 814)),
+            "h": ((220, -38, 780, 570), (220, -38, 890, 570)),
+            "o": ((220, 88, 780, 712),  (220, 88, 890, 712)),
+            "u": ((248, 106, 752, 780), (248, 106, 862, 780)),
         }
         IN1 = {
-            "c": (222, 86, 882, 714),
-            "f": (250, -34, 902, 710),
-            "g": (222, 86, 732, 714),
-            "l": (208, 74, 892, 798),
+            "c": (228, 86, 882, 714),
+            "f": (252, -34, 902, 710),
+            "g": (228, 86, 732, 714),
+            "l": (240, 82, 892, 798),
+            "u": (256, 112, 744, 772),
         }
 
     # Scientific CJK Solid-Box Parity Calibration (国/回/门 benchmark in Noto Sans SC & Noto Serif SC!):
@@ -202,6 +207,7 @@ def build_v30_slots(engine_mode: str = "shu", weight_boost: float = 1.00):
 
         add(f"enc2_cfg{sfx}", (55, -45, 945, 845), 0, letters=ENC_C + ENC_F + ENC_G, kind="enclosure", role=role, stage="2a", sx=sx)
         add(f"enc2_l{sfx}", (55, -45, 945, 845), 0, letters=ENC_L, kind="enclosure", role=role, stage="2a", sx=sx)
+        add(f"enc2_u{sfx}", (55, -45, 945, 845), 0, letters=ENC_U, kind="enclosure", role=role, stage="2a", sx=sx)
         for pfx, bx in IN1.items():
             add(f"in_{pfx}_1{sfx}", bx, adv_sq, role=role, stage="2b", sx=sx)
 
@@ -209,11 +215,13 @@ def build_v30_slots(engine_mode: str = "shu", weight_boost: float = 1.00):
         add(f"enc_l{sfx}", (55, -45, 945, 845), 0, letters=ENC_L, kind="enclosure", role=role, stage=1, sx=sx)
         add(f"enc_h{sfx}", (55, -45, 945, 845), 0, letters=ENC_H, kind="enclosure", role=role, stage=1, sx=sx)
         add(f"enc_o{sfx}", (55, -45, 945, 845), 0, letters=ENC_O, kind="enclosure", role=role, stage=1, sx=sx)
+        add(f"enc_u{sfx}", (55, -45, 945, 845), 0, letters=ENC_U, kind="enclosure", role=role, stage=1, sx=sx)
 
         add(f"enc6_cfg{sfx}", (55, -45, 1055, 845), 0, letters=ENC_C + ENC_F + ENC_G, kind="enclosure", role=role, stage=1, sx=sx)
         add(f"enc6_l{sfx}", (55, -45, 1055, 845), 0, letters=ENC_L, kind="enclosure", role=role, stage=1, sx=sx)
         add(f"enc6_h{sfx}", (55, -45, 1055, 845), 0, letters=ENC_H, kind="enclosure", role=role, stage=1, sx=sx)
         add(f"enc6_o{sfx}", (55, -45, 1055, 845), 0, letters=ENC_O, kind="enclosure", role=role, stage=1, sx=sx)
+        add(f"enc6_u{sfx}", (55, -45, 1055, 845), 0, letters=ENC_U, kind="enclosure", role=role, stage=1, sx=sx)
 
         for pfx, (cav5, cav6) in CAVS.items():
             x0, y0, x1, y1 = cav5
@@ -312,7 +320,7 @@ def generate_v30_fea(specs: dict) -> str:
 
     for pfx, sfx in [("", ""), ("_AC", ".ac"), ("_LK1", ".lk1"), ("_LK2", ".lk2")]:
         lines.append(f"@ENC_C{pfx} = [C{sfx}]; @ENC_F{pfx} = [F{sfx}]; @ENC_G{pfx} = [G{sfx}]; @ENC_L{pfx} = [L{sfx}];")
-        lines.append(f"@ENC_H{pfx} = [H{sfx} M{sfx}]; @ENC_O{pfx} = [O{sfx}];")
+        lines.append(f"@ENC_H{pfx} = [H{sfx} M{sfx}]; @ENC_O{pfx} = [O{sfx}]; @ENC_U{pfx} = [U{sfx}];")
         lines.append(f"@TALL_LEFT{pfx} = [{' '.join(c + sfx for c in TALL_LEFT)}];")
         lines.append(f"@TOP_CAP{pfx} = [{' '.join(c + sfx for c in TOP_CAP)}];")
     lines.append("")
@@ -422,6 +430,10 @@ def generate_v30_fea(specs: dict) -> str:
             ("HEAD", "LINE"), ("GUIDE", "LINE"), ("FOOT", "PRINT"), ("BLUE", "PRINT"),
             ("SCREEN", "SHOT"), ("SMART", "PHONE"), ("WATER", "FALL"), ("LAND", "SCAPE"),
             ("MASTER", "PIECE"), ("BLOCK", "CHAIN"), ("BENCH", "MARK"), ("STREAM", "LINE"),
+            ("LAN", "GUAGE"), ("ALGO", "RITHM"), ("ARCHI", "TECT"), ("DEVEL", "OPER"),
+            ("PARA", "GRAPH"), ("TYPO", "GRAPHY"), ("CALLI", "GRAPHY"), ("PHOTO", "GRAPHY"),
+            ("SYM", "PHONY"), ("KNOW", "LEDGE"), ("TECH", "NOLOGY"), ("BIO", "LOGY"),
+            ("STAR", "DUST"), ("INFO", "GRAPH"),
         ]:
             lp = [cf(x) for x in left[:-1]]
             ls = (" ".join(lp) + " " if lp else "") + f"{cf(left[-1])}'"
@@ -463,9 +475,9 @@ def generate_v30_fea(specs: dict) -> str:
         lines.append(f"lookup split_pfx4{tag} {{")
         for pfx in [
             "OVER", "ANTI", "AUTO", "SELF", "SEMI", "TELE", "SOME", "WITH",
-            "MOON", "STAR", "BOOK", "HAND", "HOME", "TIME", "WORK", "LIFE", "LOVE", "MIND",
+            "MOON", "BOOK", "HAND", "HOME", "TIME", "WORK", "LIFE", "LOVE", "MIND",
             "FIRE", "WIND", "SNOW", "KNOW", "META", "MEGA", "NANO", "MINI", "MONO", "POLY",
-            "OMNI", "PARA", "PERI", "POST", "ANTE", "ARCH", "EURO", "TECH", "INFO", "DATA",
+            "OMNI", "PARA", "PERI", "POST", "ANTE", "ARCH", "EURO", "TECH", "DATA",
             "CODE", "BYTE", "PLAY", "NEWS", "LAND", "BACK", "DOWN", "HIGH", "LONG", "FREE",
             "FULL", "GOOD", "HALF", "HARD", "SOFT", "HEAD", "FOOT", "FACE", "LINE", "LINK",
             "LOCK", "MARK", "NOTE", "OPEN", "PAGE", "PART", "PASS", "PATH", "PLAN", "PORT",
@@ -482,8 +494,9 @@ def generate_v30_fea(specs: dict) -> str:
 
         lines.append(f"lookup split_sfx6{tag} {{")
         for sfx in [
-            "GRAPHY", "PHOBIA", "SPHERE", "METRIC", "SCRIPT", "STREAM",
-            "SCREEN", "BRIDGE", "MASTER", "SYSTEM", "ENGINE", "THEORY",
+            "BILITY", "GRAPHY", "PHOBIA", "SPHERE", "METRIC", "SCRIPT", "STREAM",
+            "SCREEN", "BRIDGE", "MASTER", "SYSTEM", "ENGINE", "THEORY", "MENTAL",
+            "STRUCT", "ZATION",
         ]:
             sp = " ".join(cf(x) for x in sfx)
             lines.append(f"  ignore sub {ar} {ar} {ar}' {sp} {ar};")
@@ -492,6 +505,8 @@ def generate_v30_fea(specs: dict) -> str:
 
         lines.append(f"lookup split_sfx5{tag} {{")
         for sfx in [
+            "ATION", "ITION", "UTION", "ATIVE", "ITIVE", "ALITY", "ILITY", "FULLY",
+            "IZING", "ISING", "ISHED",
             "OLOGY", "GRAPH", "SCOPE", "PHONE", "METER", "PROOF", "CRAFT", "BOARD",
             "LIGHT", "HOUSE", "SPACE", "STYLE", "WORLD", "BOUND", "WORTH", "MAKER",
             "FIELD", "POINT", "SCALE", "SHAPE", "SHEET", "SOUND", "STAGE", "STONE",
@@ -606,7 +621,7 @@ def generate_v30_fea(specs: dict) -> str:
     # 6. Atomic Length-Based Structural Shaping (6 -> 5 -> 4 -> 3 -> 2 -> 1)
     def emit_shape(tag_name: str, cf: str, rl: str, sfx: str, allow_apos: bool = False):
         ec = f"@ENC_C{cf}"; ef = f"@ENC_F{cf}"; eg = f"@ENC_G{cf}"
-        el = f"@ENC_L{cf}"; eh = f"@ENC_H{cf}"; eo = f"@ENC_O{cf}"
+        el = f"@ENC_L{cf}"; eh = f"@ENC_H{cf}"; eo = f"@ENC_O{cf}"; eu = f"@ENC_U{cf}"
         tl = f"@TALL_LEFT{cf}"; tc = f"@TOP_CAP{cf}"
         fl = f"@{cf[1:]}" if cf else "@L"
 
@@ -617,6 +632,7 @@ def generate_v30_fea(specs: dict) -> str:
         lines.append(f"  sub {el}' lookup to_enc6_l{sfx} {rl}' lookup to_in6_l_tl{sfx} {rl}' lookup to_in6_l_tr{sfx} {rl}' lookup to_in6_l_b1{sfx} {rl}' lookup to_in6_l_b2{sfx} {rl}' lookup to_in6_l_b3{sfx};")
         lines.append(f"  sub {eh}' lookup to_enc6_h{sfx} {rl}' lookup to_in6_h_tl{sfx} {rl}' lookup to_in6_h_tr{sfx} {rl}' lookup to_in6_h_b1{sfx} {rl}' lookup to_in6_h_b2{sfx} {rl}' lookup to_in6_h_b3{sfx};")
         lines.append(f"  sub {eo}' lookup to_enc6_o{sfx} {rl}' lookup to_in6_o_tl{sfx} {rl}' lookup to_in6_o_tr{sfx} {rl}' lookup to_in6_o_b1{sfx} {rl}' lookup to_in6_o_b2{sfx} {rl}' lookup to_in6_o_b3{sfx};")
+        lines.append(f"  sub {eu}' lookup to_enc6_u{sfx} {rl}' lookup to_in6_u_tl{sfx} {rl}' lookup to_in6_u_tr{sfx} {rl}' lookup to_in6_u_b1{sfx} {rl}' lookup to_in6_u_b2{sfx} {rl}' lookup to_in6_u_b3{sfx};")
         lines.append(f"  sub {tl}' lookup to_lr_l{sfx} {rl}' lookup to_lr6_rtl{sfx} {rl}' lookup to_lr6_rtr{sfx} {rl}' lookup to_lr6_rb1{sfx} {rl}' lookup to_lr6_rb2{sfx} {rl}' lookup to_lr6_rb3{sfx};")
         lines.append(f"  sub {tc}' lookup to_w6_t1{sfx} {rl}' lookup to_w6_t2{sfx} {rl}' lookup to_w6_t3{sfx} {rl}' lookup to_w6_b1{sfx} {rl}' lookup to_w6_b2{sfx} {rl}' lookup to_w6_b3{sfx};")
         lines.append(f"}} shape6_{tag_name};")
@@ -628,6 +644,7 @@ def generate_v30_fea(specs: dict) -> str:
         lines.append(f"  sub {el}' lookup to_enc_l{sfx} {rl}' lookup to_in_l_tl{sfx} {rl}' lookup to_in_l_tr{sfx} {rl}' lookup to_in_l_bl{sfx} {rl}' lookup to_in_l_br{sfx};")
         lines.append(f"  sub {eh}' lookup to_enc_h{sfx} {rl}' lookup to_in_h_tl{sfx} {rl}' lookup to_in_h_tr{sfx} {rl}' lookup to_in_h_bl{sfx} {rl}' lookup to_in_h_br{sfx};")
         lines.append(f"  sub {eo}' lookup to_enc_o{sfx} {rl}' lookup to_in_o_tl{sfx} {rl}' lookup to_in_o_tr{sfx} {rl}' lookup to_in_o_bl{sfx} {rl}' lookup to_in_o_br{sfx};")
+        lines.append(f"  sub {eu}' lookup to_enc_u{sfx} {rl}' lookup to_in_u_tl{sfx} {rl}' lookup to_in_u_tr{sfx} {rl}' lookup to_in_u_bl{sfx} {rl}' lookup to_in_u_br{sfx};")
         lines.append(f"  sub {tl}' lookup to_lr_l{sfx} {rl}' lookup to_lr_rtl{sfx} {rl}' lookup to_lr_rtr{sfx} {rl}' lookup to_lr_rbl{sfx} {rl}' lookup to_lr_rbr{sfx};")
         lines.append(f"  sub {tc}' lookup to_t2l{sfx} {rl}' lookup to_t2r{sfx} {rl}' lookup to_tb_b3l{sfx} {rl}' lookup to_tb_b3m{sfx} {rl}' lookup to_tb_b3r{sfx};")
         lines.append(f"}} shape5_{tag_name};")
@@ -639,6 +656,7 @@ def generate_v30_fea(specs: dict) -> str:
         lines.append(f"  sub {el}' lookup to_enc_l{sfx} {rl}' lookup to_in_l_t{sfx} {rl}' lookup to_in_l_bl{sfx} {rl}' lookup to_in_l_br{sfx};")
         lines.append(f"  sub {eh}' lookup to_enc_h{sfx} {rl}' lookup to_in_h_t{sfx} {rl}' lookup to_in_h_bl{sfx} {rl}' lookup to_in_h_br{sfx};")
         lines.append(f"  sub {eo}' lookup to_enc_o{sfx} {rl}' lookup to_in_o_t{sfx} {rl}' lookup to_in_o_bl{sfx} {rl}' lookup to_in_o_br{sfx};")
+        lines.append(f"  sub {eu}' lookup to_enc_u{sfx} {rl}' lookup to_in_u_t{sfx} {rl}' lookup to_in_u_bl{sfx} {rl}' lookup to_in_u_br{sfx};")
         lines.append(f"  sub {tl}' lookup to_lr_l{sfx} {rl}' lookup to_lr_rt{sfx} {rl}' lookup to_lr_rbl{sfx} {rl}' lookup to_lr_rbr{sfx};")
         lines.append(f"  sub {tc}' lookup to_tb_t{sfx} {rl}' lookup to_tb_b3l{sfx} {rl}' lookup to_tb_b3m{sfx} {rl}' lookup to_tb_b3r{sfx};")
         lines.append(f"}} shape4_{tag_name};")
@@ -650,6 +668,7 @@ def generate_v30_fea(specs: dict) -> str:
         lines.append(f"  sub {el}' lookup to_enc_l{sfx} {rl}' lookup to_in_l_l{sfx} {rl}' lookup to_in_l_r{sfx};")
         lines.append(f"  sub {eh}' lookup to_enc_h{sfx} {rl}' lookup to_in_h_l{sfx} {rl}' lookup to_in_h_r{sfx};")
         lines.append(f"  sub {eo}' lookup to_enc_o{sfx} {rl}' lookup to_in_o_l{sfx} {rl}' lookup to_in_o_r{sfx};")
+        lines.append(f"  sub {eu}' lookup to_enc_u{sfx} {rl}' lookup to_in_u_l{sfx} {rl}' lookup to_in_u_r{sfx};")
         lines.append(f"  sub {tl}' lookup to_lr_l{sfx} {rl}' lookup to_lr_rt{sfx} {rl}' lookup to_lr_rb{sfx};")
         lines.append(f"  sub {tc}' lookup to_tb_t{sfx} {rl}' lookup to_tb_bl{sfx} {rl}' lookup to_tb_br{sfx};")
         lines.append(f"}} shape3_{tag_name};")
@@ -662,6 +681,7 @@ def generate_v30_fea(specs: dict) -> str:
         lines.append(f"  sub {ef}' lookup to_enc2_cfg{sfx} {rl}' lookup to_in_f_1{sfx};")
         lines.append(f"  sub {eg}' lookup to_enc2_cfg{sfx} {rl}' lookup to_in_g_1{sfx};")
         lines.append(f"  sub {el}' lookup to_enc2_l{sfx} {rl}' lookup to_in_l_1{sfx};")
+        lines.append(f"  sub {eu}' lookup to_enc2_u{sfx} {rl}' lookup to_in_u_1{sfx};")
         lines.append(f"  sub {tc}' lookup to_t2{sfx} {rl}' lookup to_b2{sfx};")
         lines.append(f"  sub {fl}' lookup to_l2{sfx} {rl}' lookup to_r2{sfx};")
         lines.append(f"}} shape2_{tag_name};")
@@ -829,11 +849,11 @@ def build_font(
     fb.setupNameTable({
         "familyName": family_name,
         "styleName": style_name,
-        "uniqueFontIdentifier": f"6.000;{tag_id};{ps_name}",
+        "uniqueFontIdentifier": f"6.100;{tag_id};{ps_name}",
         "fullName": f"{family_name} {style_name}",
-        "version": "Version 6.000",
+        "version": "Version 6.100",
         "psName": ps_name,
-        "copyright": f"{family_name} ({zh_desc}, English Squared.) v6.0 — Automated English Square Word Typeface. SIL OFL 1.1.",
+        "copyright": f"{family_name} ({zh_desc}, English Squared.) v6.1 — Automated English Square Word Typeface. SIL OFL 1.1.",
         "licenseDescription": "This Font Software is licensed under the SIL Open Font License, Version 1.1.",
         "licenseInfoURL": "https://scripts.sil.org/OFL",
     })
