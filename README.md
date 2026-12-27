@@ -11,14 +11,14 @@
 
 Built purely with OpenType GSUB lookups and parametric geometry, **Tsquare** folds standard Latin words into cohesive square word-blocks as you type in Microsoft Word, macOS, browsers, and design tools.
 
-- **一键下载字体**：前往本仓库 [Releases](https://github.com/TreeYeah/tsquare-font/releases) 下载最新 **`Tsquare-v6.3.zip`**（完整包含 4 字族 8 款桌面 `.ttf` 与网页 `.woff`）。
+- **一键下载字体**：前往本仓库 [Releases](https://github.com/TreeYeah/tsquare-font/releases) 下载最新 **`Tsquare-v6.4.zip`**（完整包含 4 字族 8 款桌面 `.ttf` 与网页 `.woff`）。
 - **在线试打体验**：直接在浏览器访问 [在线试打页 (GitHub Pages)](https://treeyeah.github.io/tsquare-font/)（本地也可直接双击根目录 `index.html` 打开）。
 
 ---
 
 ## 四大字族与字重 / Families & Weights
 
-`v6.3` 全系列包含 **4 套**风格截然不同、独立参数化绘制的字族，各含 `Regular (400)` 与 `Bold (700)` 两个字重（共 8 款字体）：
+`v6.4` 全系列包含 **4 套**风格截然不同、独立参数化绘制的字族，各含 `Regular (400)` 与 `Bold (700)` 两个字重（共 8 款字体）：
 
 | 字族名称 | 英文名 | 风格特征 | 推荐搭配中文字体 |
 | :--- | :--- | :--- | :--- |
@@ -35,7 +35,7 @@ Built purely with OpenType GSUB lookups and parametric geometry, **Tsquare** fol
 
 - **22,310 参数化独立字形，绝非生硬拉伸**：每个字母在不同长宽比槽位（窄长、正方、宽扁、全包围 `O`、三面包围 `U`、半包围 `C/F/G/L/H/M/P`）均通过参数引擎实时重算笔画粗细与结构比例；其中 `P`（2–4 字母）采用「尸 / 户」式扁圈半包围，`U`（2–3 字母）采用「凶 / 函」式三面包围，4–6 字母 `U` 词则自动走音节友好的上下堆叠（`US/ER`、`UN/DER`、`UNI/QUE`）。
 - **默认词内等粗 + 两大实用风格集（`ss01` / `ss02`）**：默认采用清爽均衡的词内均等字重与适中词距；提供 `ss01`（首重尾轻渐进字重引导）与 `ss02`（极小词距中文密排，模拟纯汉字方块阵列）按需切换。
-- **词根词缀 + 英语正字法音节双层分字**：支持**大写驼峰自动分字**（`OpenType`、`HeliFoli`、`GitHub`）与 420+ 条强词根词缀规则（`-bility`、`-ation`、`language`、`algorithm`），未命中词表时自动进入**正字法音节切分层**（`VC | CV`、`V | CV` 与首辅音簇保护），将长词自然拆为顺口音节块（如 `imagine -> IMA+GINE`、`chapter -> CHAP+TER`、`journey -> JOUR+NEY`、`chocolate -> CHOCO+LATE`）。
+- **词根词缀 + 英语正字法音节双层分字**：支持**大写驼峰自动分字**（`OpenType`、`HeliFoli`、`GitHub`）、420+ 条强词根词缀与重音辅音后缀归并规则（`innovation -> INNO+VATION`、`imagination -> IMAGI+NATION`、`education -> EDU+CATION`、`possibility -> POSSI+BILITY`），未命中词表时自动进入**正字法音节切分层**（`VC | CV`、`V | CV` 与首辅音簇保护），将长词自然拆为顺口音节块（如 `imagine -> IMA+GINE`、`chapter -> CHAP+TER`、`journey -> JOUR+NEY`、`chocolate -> CHOCO+LATE`）。
 - **高反差大小写与缩略词语义**：以黑体级字重反差清晰区分普通词与全大写缩写（如 `us / US`、`it / IT`、`ai / AI`、`api / API`），自然适配 `I'm`、`don't`、`you're`、`'cause` 等常见缩略形式，以及数字与常用标点。
 - **开箱即用**：核心折叠逻辑同时注册在 `ccmp / rclt / liga / calt` 特性中，Word 与现代浏览器无需手动开启高级排版开关即可自动生效。
 
@@ -44,7 +44,7 @@ Built purely with OpenType GSUB lookups and parametric geometry, **Tsquare** fol
 ## 安装与使用 / Installation & Usage
 
 ### 1. 桌面端安装（Windows / macOS）
-1. 下载 [Releases](https://github.com/TreeYeah/tsquare-font/releases) 中的 `Tsquare-v6.3.zip`，或进入 `fonts/ttf/` 目录获取 8 个 `.ttf` 文件。
+1. 下载 [Releases](https://github.com/TreeYeah/tsquare-font/releases) 中的 `Tsquare-v6.4.zip`，或进入 `fonts/ttf/` 目录获取 8 个 `.ttf` 文件。
 2. **Windows**：全选 8 个 `.ttf` 文件 → 右键 → 选择「为所有用户安装」（或「安装」）。安装后重启 Word / WPS / 设计软件即可在字体列表中找到 `Tsquare Press`、`Tsquare Metric`、`Tsquare Slab` 与 `Tsquare Roman`。
 3. **macOS**：双击 `.ttf` 文件，在「字体册」中点击安装即可。
 

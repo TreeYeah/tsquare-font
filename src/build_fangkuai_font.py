@@ -1,5 +1,5 @@
 """
-Tsquare Type System v6.3 — 词方字族 (Word², English Squared.)
+Tsquare Type System v6.4 — 词方字族 (Word², English Squared.)
 Four contrasting, independently engineered OpenType English Square Word families (SIL OFL 1.1):
   1. Tsquare Press  (词方刻本 — Woodblock Calligraphic Serif):     Regular 400 & Bold 700 (.ttf + .woff)
   2. Tsquare Metric (词方尺规 — 18°/14° Chisel-Bevel Sans):        Regular 400 & Bold 700 (.ttf + .woff)
@@ -63,6 +63,7 @@ TALL_LEFT = ["B", "D", "E", "I", "J", "K", "N", "P", "Q", "R", "S"]
 TOP_CAP = ["A", "T", "V", "W", "X", "Y", "Z"]
 VOWELS = list("AEIOUY")
 CONSONANTS = list("BCDFGHJKLMNPQRSTVWXZ")
+CONSONANTS_SFX = list("BCDFGHJKLMNPQRSTVWZ")  # Excludes X (/ks/) so TAXATION stays TAX+ATION!
 
 ADV_SQ = 1000
 ADV_W6 = 1090
@@ -350,9 +351,11 @@ def generate_v30_fea(specs: dict) -> str:
     lines.append(f"@AC = [{' '.join(c + '.ac' for c in ALPHA)}];")
     lines.append(f"@V = [{' '.join(VOWELS)}];")
     lines.append(f"@C = [{' '.join(CONSONANTS)}];")
+    lines.append(f"@C_SFX = [{' '.join(CONSONANTS_SFX)}];")
     lines.append("@ONS_H = [C S T P W]; @ONS_L = [B C F G P]; @ONS_R = [B C D F G P T];")
     lines.append(f"@V_AC = [{' '.join(c + '.ac' for c in VOWELS)}];")
     lines.append(f"@C_AC = [{' '.join(c + '.ac' for c in CONSONANTS)}];")
+    lines.append(f"@C_SFX_AC = [{' '.join(c + '.ac' for c in CONSONANTS_SFX)}];")
     lines.append("@ONS_H_AC = [C.ac S.ac T.ac P.ac W.ac]; @ONS_L_AC = [B.ac C.ac F.ac G.ac P.ac]; @ONS_R_AC = [B.ac C.ac D.ac F.ac G.ac P.ac T.ac];")
     lines.append(f"@LK1 = [{' '.join(c + '.lk1' for c in ALPHA)}];")
     lines.append(f"@LK2 = [{' '.join(c + '.lk2' for c in ALPHA)}];")
@@ -515,11 +518,11 @@ def generate_v30_fea(specs: dict) -> str:
         for pfx in [
             "OVER", "ANTI", "AUTO", "SELF", "SEMI", "TELE", "SOME", "WITH",
             "MOON", "BOOK", "HAND", "HOME", "TIME", "WORK", "LIFE", "LOVE", "MIND",
-            "FIRE", "WIND", "SNOW", "KNOW", "META", "MEGA", "NANO", "MINI", "MONO", "POLY",
+            "FIRE", "SNOW", "KNOW", "META", "MEGA", "NANO", "MINI", "MONO", "POLY",
             "OMNI", "PARA", "PERI", "POST", "ANTE", "ARCH", "EURO", "TECH", "DATA",
             "CODE", "BYTE", "PLAY", "NEWS", "LAND", "BACK", "DOWN", "HIGH", "LONG", "FREE",
             "FULL", "GOOD", "HALF", "HARD", "SOFT", "HEAD", "FOOT", "FACE", "LINE", "LINK",
-            "LOCK", "MARK", "NOTE", "OPEN", "PAGE", "PART", "PASS", "PATH", "PLAN", "PORT",
+            "LOCK", "NOTE", "OPEN", "PAGE", "PART", "PATH", "PLAN", "PORT",
             "RAIN", "ROAD", "ROOM", "RULE", "SAFE", "SAND", "SEED", "SHIP", "SHOP", "SHOW",
             "SIDE", "SIGN", "SITE", "STEP", "STOP", "BLUE", "GOLD", "DARK", "DEEP", "FAST",
             "WILD", "WOOD", "WORD", "TYPE", "FONT", "TEXT", "VIEW", "WAVE", "WIRE", "ZERO",
@@ -531,20 +534,41 @@ def generate_v30_fea(specs: dict) -> str:
             lines.append(f"  sub {ps} lookup {ins} {ar} {ar} {ar};")
         lines.append(f"}} split_pfx4{tag};")
 
+        av = "@V_AC" if ac_mode else "@V"
+        ac = "@C_AC" if ac_mode else "@C"
+        csfx = "@C_SFX_AC" if ac_mode else "@C_SFX"
+
         lines.append(f"lookup split_sfx6{tag} {{")
         for sfx in [
             "BILITY", "GRAPHY", "PHOBIA", "SPHERE", "METRIC", "SCRIPT", "STREAM",
             "SCREEN", "BRIDGE", "MASTER", "SYSTEM", "ENGINE", "THEORY", "MENTAL",
-            "STRUCT", "ZATION",
+            "STRUCT",
         ]:
             sp = " ".join(cf(x) for x in sfx)
             lines.append(f"  ignore sub {ar} {ar} {ar}' {sp} {ar};")
             lines.append(f"  sub {ar} {ar} {ar}' lookup {ins} {sp};")
+        # Phonological 6-letter consonant-onset Latin suffixes (9+ letters): INNO+VATION, IMAGI+NATION, EDU+CATION, EVO+LUTION, TRA+DITION, ALTER+NATIVE!
+        for tail in ("ATION", "ITION", "UTION", "ATIVE", "ITIVE"):
+            sp = f"{csfx} " + " ".join(cf(x) for x in tail)
+            lines.append(f"  ignore sub {ar} {ar} {ar}' {sp} {ar};")
+            lines.append(f"  sub {ar} {ar} {ar}' lookup {ins} {sp};")
         lines.append(f"}} split_sfx6{tag};")
+
+        lines.append(f"lookup split_sfx6_c2{tag} {{")
+        # 8-letter vowel-checked consonant-onset Latin suffixes (2+6): LO+CATION, VA+CATION, RE+LATION, PO+SITION, SO+LUTION, NE+GATIVE (blocks STATION & TAXATION!)
+        for tail in ("ATION", "ITION", "UTION", "ATIVE", "ITIVE"):
+            sp = f"{csfx} " + " ".join(cf(x) for x in tail)
+            lines.append(f"  ignore sub {ar} {av} {ar}' {sp};")
+            lines.append(f"  ignore sub {ar} {ac} {av}' {sp};")
+            lines.append(f"  ignore sub {av} {ar}' {sp} {ar};")
+            lines.append(f"  ignore sub {ac} {av}' {sp} {ar};")
+            lines.append(f"  sub {av} {ar}' lookup {ins} {sp};")
+            lines.append(f"  sub {ac} {av}' lookup {ins} {sp};")
+        lines.append(f"}} split_sfx6_c2{tag};")
 
         lines.append(f"lookup split_sfx5{tag} {{")
         for sfx in [
-            "ATION", "ITION", "UTION", "ATIVE", "ITIVE", "ALITY", "ILITY", "FULLY",
+            "ATION", "ITION", "UTION", "ATIVE", "ITIVE", "ALITY", "FULLY",
             "IZING", "ISING", "ISHED",
             "OLOGY", "GRAPH", "SCOPE", "PHONE", "METER", "PROOF", "CRAFT", "BOARD",
             "LIGHT", "HOUSE", "SPACE", "STYLE", "WORLD", "BOUND", "WORTH", "MAKER",
@@ -560,7 +584,7 @@ def generate_v30_fea(specs: dict) -> str:
         for sfx in [
             "TION", "SION", "MENT", "NESS", "ABLE", "IBLE", "LESS", "SHIP", "WARD",
             "TURE", "LOGY", "SURE", "TAIN", "CIAN", "RIAN", "TIAL", "CIAL", "SIVE",
-            "TIVE", "ATOR", "ITOR", "ERAL", "ICAL", "ENCE", "ANCE", "HOOD", "LIKE",
+            "TIVE", "ATOR", "ITOR", "ERAL", "ICAL", "ENCE", "ANCE", "LITY", "HOOD", "LIKE",
             "WISE", "WORK", "TIME", "LINE", "SIDE", "LAND", "WEAR", "WARE", "BOOK",
             "ROOM", "PORT", "FORM", "PLAY", "MARK", "MADE", "FREE", "FULL", "VIEW",
             "WAVE", "WIRE", "ZONE", "BASE", "CODE", "CORE", "FLOW", "GAME", "GRID",
@@ -598,13 +622,13 @@ def generate_v30_fea(specs: dict) -> str:
 
         lines.append(f"lookup split_pfx2{tag} {{")
         ps = f"{cf('U')} {cf('N')}'"
+        # Protect UNDER inside compounds like MIS+UNDER+STAND so it stays UNDER+STAND instead of UN+DER+STAND!
+        lines.append(f"  ignore sub {ps} {cf('D')} {cf('E')} {cf('R')};")
         lines.append(f"  ignore sub {ar} {ps} {ar} {ar} {ar} {ar} {ar};")
         lines.append(f"  sub {ps} lookup {ins} {ar} {ar} {ar} {ar} {ar};")
         lines.append(f"}} split_pfx2{tag};")
 
         # --- Ultra-Compact Orthographic Syllabification Layer (Zero Extra Glyphs! Class-compressed 19 onsets -> 5 patterns!) ---
-        av = "@V_AC" if ac_mode else "@V"
-        ac = "@C_AC" if ac_mode else "@C"
         oh = "@ONS_H_AC" if ac_mode else "@ONS_H"
         ol = "@ONS_L_AC" if ac_mode else "@ONS_L"
         or_ = "@ONS_R_AC" if ac_mode else "@ONS_R"
@@ -728,8 +752,8 @@ def generate_v30_fea(specs: dict) -> str:
         lines.append(f"}} chunk_14plus{tag};")
         syll_refs.append(f"chunk_14plus{tag}")
 
-        # B. 11-13 letter runs: peel at syllable boundary (pos 4 or 3 -> leaves 7..10), fallback 3
-        emit_syll_stage("11", 11, [4, 3])
+        # B. 11-13 letter runs: peel at syllable boundary (pos 4, 5, or 3 -> leaves 6..10, e.g. OPPOR+TUNITY!), fallback 3
+        emit_syll_stage("11", 11, [4, 5, 3])
         lines.append(f"lookup chunk_11_13{tag} {{")
         lines.append(f"  ignore sub {ar} {ar} {ar} {ar}' " + " ".join([ar] * 8) + ";")
         lines.append(f"  sub {ar} {ar} {ar}' lookup {ins} " + " ".join([ar] * 8) + ";")
@@ -753,7 +777,7 @@ def generate_v30_fea(specs: dict) -> str:
 
         calt_refs.extend([
             f"split_exact{tag}", f"split_pfx6{tag}", f"split_pfx5{tag}", f"split_pfx4{tag}",
-            f"split_sfx6{tag}", f"split_sfx5{tag}", f"split_sfx4{tag}", f"split_sfx3{tag}",
+            f"split_sfx6{tag}", f"split_sfx6_c2{tag}", f"split_sfx5{tag}", f"split_sfx4{tag}", f"split_sfx3{tag}",
             f"split_pfx3{tag}", f"split_pfx2{tag}",
         ] + syll_refs)
 
@@ -1007,11 +1031,11 @@ def build_font(
     fb.setupNameTable({
         "familyName": family_name,
         "styleName": style_name,
-        "uniqueFontIdentifier": f"6.300;{tag_id};{ps_name}",
+        "uniqueFontIdentifier": f"6.400;{tag_id};{ps_name}",
         "fullName": f"{family_name} {style_name}",
-        "version": "Version 6.300",
+        "version": "Version 6.400",
         "psName": ps_name,
-        "copyright": f"{family_name} ({zh_desc}, English Squared.) v6.3 — Automated English Square Word Typeface. SIL OFL 1.1.",
+        "copyright": f"{family_name} ({zh_desc}, English Squared.) v6.4 — Automated English Square Word Typeface. SIL OFL 1.1.",
         "licenseDescription": "This Font Software is licensed under the SIL Open Font License, Version 1.1.",
         "licenseInfoURL": "https://scripts.sil.org/OFL",
     })
