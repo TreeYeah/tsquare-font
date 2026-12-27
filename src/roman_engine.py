@@ -509,12 +509,19 @@ def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: f
         mid_x = 0.5 * (x0 + x1)
         x0, x1 = mid_x - 0.5 * target_w, mid_x + 0.5 * target_w
 
-    hw, vw = calc_roman_weights(x0, y0, x1, y1)
+    if ch == "I" and (x1 - x0) < (y1 - y0) * 0.38:
+        w_ref = max(x1 - x0, (y1 - y0) * 0.36)
+        hw, vw = calc_roman_weights(0.0, y0, w_ref, y1)
+    else:
+        w_ref = x1 - x0
+        hw, vw = calc_roman_weights(x0, y0, x1, y1)
     max_vw_r = 0.360 if weight_boost > 1.38 else (0.305 if weight_boost > 1.20 else 0.275)
     max_hw_r = 0.215 if weight_boost > 1.38 else (0.165 if weight_boost > 1.20 else 0.145)
     hw_scale = (0.52 + 0.48 * weight_boost) if weight_boost > 1.38 else (0.75 + 0.25 * weight_boost)
     hw = min(hw * hw_scale, max(15.5, (y1 - y0) * max_hw_r))
-    vw = min(vw * weight_boost, max(28.0, (x1 - x0) * max_vw_r))
+    vw = min(vw * weight_boost, max(28.0, w_ref * max_vw_r))
+    if ch == "I":
+        vw = min(vw, (x1 - x0) * 0.56)
     hw = min(hw, vw / (1.75 if weight_boost > 1.38 else 1.95))
 
     W = max(8.0, x1 - x0)

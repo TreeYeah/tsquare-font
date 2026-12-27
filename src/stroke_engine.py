@@ -907,11 +907,18 @@ def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: f
         mid_x = 0.5 * (x0 + x1)
         x0, x1 = mid_x - 0.5 * target_w, mid_x + 0.5 * target_w
 
-    hw, vw = calc_stroke_weights(x0, y0, x1, y1)
+    if ch == "I" and (x1 - x0) < (y1 - y0) * 0.38:
+        w_ref = max(x1 - x0, (y1 - y0) * 0.36)
+        hw, vw = calc_stroke_weights(0.0, y0, w_ref, y1)
+    else:
+        w_ref = x1 - x0
+        hw, vw = calc_stroke_weights(x0, y0, x1, y1)
     max_vw_ratio = 0.365 if weight_boost > 1.38 else (0.305 if weight_boost > 1.22 else 0.275)
     max_hw_ratio = 0.245 if weight_boost > 1.38 else (0.195 if weight_boost > 1.22 else 0.175)
     hw = min(hw * weight_boost, max(16.0, (y1 - y0) * max_hw_ratio))
-    vw = min(vw * weight_boost, max(26.0, (x1 - x0) * max_vw_ratio))
+    vw = min(vw * weight_boost, max(26.0, w_ref * max_vw_ratio))
+    if ch == "I":
+        vw = min(vw, (x1 - x0) * 0.56)
 
     W_tot = max(8.0, x1 - x0)
     H_tot = max(8.0, y1 - y0)
@@ -1047,7 +1054,7 @@ def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: f
         parts.append(stroke_h(L, MY + 0.02 * H, R, hw * 1.02, serif_right=False, slope=0.018))
 
     elif ch == "I":
-        cap_w = min(W_tot * 0.88, max(W_tot * 0.72, vw * 2.4))
+        cap_w = min(W_tot * 0.96, max(W_tot * 0.72, vw * 2.25))
         cx0, cx1 = MX - 0.5 * cap_w, MX + 0.5 * cap_w
         parts.append(stroke_v(MX, T + 0.25 * hw, B - 0.25 * hw, vw * 1.06, top_serif=False, bot_style="flat"))
         parts.append(stroke_h(cx0, T, cx1, hw * 1.02, serif_right=True, slope=0.018))

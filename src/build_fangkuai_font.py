@@ -1,5 +1,5 @@
 """
-Tsquare Type System v6.6 — 词方字族 (Word², English Squared.)
+Tsquare Type System v6.7 — 词方字族 (Word², English Squared.)
 Four contrasting, independently engineered OpenType English Square Word families (SIL OFL 1.1):
   1. Tsquare Press  (词方刻本 — Woodblock Calligraphic Serif):     Regular 400 & Bold 700 (.ttf + .woff)
   2. Tsquare Metric (词方尺规 — 18°/14° Chisel-Bevel Sans):        Regular 400 & Bold 700 (.ttf + .woff)
@@ -274,8 +274,8 @@ def build_v30_slots(engine_mode: str = "shu", weight_boost: float = 1.00):
         for ipfx in ("f", "c", "l"):
             ix0, iy0, ix1, iy1 = CAVS[ipfx][0]
             iW = ix1 - ix0
-            ig = 30.0
-            iw = max(118.0 if is_hei else 124.0, iW * 0.195)
+            ig = 28.0
+            iw = max(142.0, iW * 0.215)
             iw2 = (iW - iw - 2.0 * ig) * 0.5
             add(f"in_{ipfx}_i1{sfx}", (ix0, iy0, ix0 + iw, iy1), 0, letters=["I"], role=role, stage=2, sx=sx)
             add(f"in_{ipfx}_i2{sfx}", (ix0 + iw + ig, iy0, ix0 + iw + ig + iw2, iy1), 0, role=role, stage=3, sx=sx)
@@ -1158,11 +1158,11 @@ def build_font(
     fb.setupNameTable({
         "familyName": family_name,
         "styleName": style_name,
-        "uniqueFontIdentifier": f"6.600;{tag_id};{ps_name}",
+        "uniqueFontIdentifier": f"6.700;{tag_id};{ps_name}",
         "fullName": f"{family_name} {style_name}",
-        "version": "Version 6.600",
+        "version": "Version 6.700",
         "psName": ps_name,
-        "copyright": f"{family_name} ({zh_desc}, English Squared.) v6.6 — Automated English Square Word Typeface. SIL OFL 1.1.",
+        "copyright": f"{family_name} ({zh_desc}, English Squared.) v6.7 — Automated English Square Word Typeface. SIL OFL 1.1.",
         "licenseDescription": "This Font Software is licensed under the SIL Open Font License, Version 1.1.",
         "licenseInfoURL": "https://scripts.sil.org/OFL",
     })
