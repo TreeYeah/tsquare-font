@@ -1,5 +1,5 @@
 """
-Tsquare Type System v6.5 — 词方字族 (Word², English Squared.)
+Tsquare Type System v6.6 — 词方字族 (Word², English Squared.)
 Four contrasting, independently engineered OpenType English Square Word families (SIL OFL 1.1):
   1. Tsquare Press  (词方刻本 — Woodblock Calligraphic Serif):     Regular 400 & Bold 700 (.ttf + .woff)
   2. Tsquare Metric (词方尺规 — 18°/14° Chisel-Bevel Sans):        Regular 400 & Bold 700 (.ttf + .woff)
@@ -8,8 +8,9 @@ Four contrasting, independently engineered OpenType English Square Word families
 
 OpenType Modes:
   - Default (ccmp / rclt / liga / calt): Uniform intra-word weight, automatic folding & morpheme/CamelCase splitting
-  - ss01: Optional Progressive Intra-Word Weight Decay (heavy leads -> light follows; ALL-CAPS stays bold)
+  - ss01: Optional Progressive Intra-Word Weight Decay (heavy leads -> light follows; ALL-CAPS stays bold unless ss03 is on)
   - ss02: Optional Chinese-Grid Tight Spacing (ultra-compact inter-word spacing matching CJK grid)
+  - ss03: Optional Uniform Case Weight (disables ALL-CAPS bold emphasis for uniform weight across all letter cases)
 """
 
 import argparse
@@ -120,11 +121,11 @@ def build_v30_slots(engine_mode: str = "shu", weight_boost: float = 1.00):
     # Optional ss04 = Progressive Intra-Word Weight Decay (heavy leads -> light follows, monotonic across blocks)!
     if is_hei:
         CURVES = {
-            "uni":  {"solo": 0.94, "2a": 0.96, "2b": 0.96, 1: 0.97, 2: 0.97, 3: 0.97, 4: 0.97},
-            "std":  {"solo": 0.90, "2a": 1.00, "2b": 0.75, 1: 1.38, 2: 1.15, 3: 0.94, 4: 0.75},
-            "lead": {"solo": 1.02, "2a": 1.10, "2b": 0.84, 1: 1.38, 2: 1.16, 3: 0.96, 4: 0.84},
-            "cont": {"solo": 0.82, "2a": 0.86, "2b": 0.73, 1: 0.86, 2: 0.79, 3: 0.73, 4: 0.68},
-            "caps": {"solo": 1.46, "2a": 1.54, "2b": 1.54, 1: 1.50, 2: 1.46, 3: 1.44, 4: 1.42},
+            "uni":  {"solo": 0.94, "2a": 0.96, "2b": 0.96, 1: 0.97, 2: 0.97, 3: 0.97, 4: 0.97, "nest_l": 0.92},
+            "std":  {"solo": 0.90, "2a": 1.00, "2b": 0.75, 1: 1.38, 2: 1.15, 3: 0.94, 4: 0.75, "nest_l": 1.08},
+            "lead": {"solo": 1.02, "2a": 1.10, "2b": 0.84, 1: 1.38, 2: 1.16, 3: 0.96, 4: 0.84, "nest_l": 1.08},
+            "cont": {"solo": 0.82, "2a": 0.86, "2b": 0.73, 1: 0.86, 2: 0.79, 3: 0.73, 4: 0.68, "nest_l": 0.78},
+            "caps": {"solo": 1.46, "2a": 1.54, "2b": 1.54, 1: 1.50, 2: 1.46, 3: 1.44, 4: 1.42, "nest_l": 1.40},
         }
         # Snug Chinese-proportion Enclosure Cavities (建/起/广/区/同/国/尸/凶 — Bold-700 & ALL-CAPS safe, ZERO collision!)
         CAVS = {
@@ -147,11 +148,11 @@ def build_v30_slots(engine_mode: str = "shu", weight_boost: float = 1.00):
         }
     else:
         CURVES = {
-            "uni":  {"solo": 0.94, "2a": 0.96, "2b": 0.96, 1: 0.97, 2: 0.97, 3: 0.97, 4: 0.97},
-            "std":  {"solo": 0.90, "2a": 1.00, "2b": 0.76, 1: 1.36, 2: 1.15, 3: 0.94, 4: 0.76},
-            "lead": {"solo": 1.02, "2a": 1.10, "2b": 0.85, 1: 1.36, 2: 1.15, 3: 0.96, 4: 0.84},
-            "cont": {"solo": 0.82, "2a": 0.86, "2b": 0.74, 1: 0.86, 2: 0.80, 3: 0.74, 4: 0.69},
-            "caps": {"solo": 1.48, "2a": 1.58, "2b": 1.58, 1: 1.52, 2: 1.48, 3: 1.46, 4: 1.44},
+            "uni":  {"solo": 0.94, "2a": 0.96, "2b": 0.96, 1: 0.97, 2: 0.97, 3: 0.97, 4: 0.97, "nest_l": 0.92},
+            "std":  {"solo": 0.90, "2a": 1.00, "2b": 0.76, 1: 1.36, 2: 1.15, 3: 0.94, 4: 0.76, "nest_l": 1.08},
+            "lead": {"solo": 1.02, "2a": 1.10, "2b": 0.85, 1: 1.36, 2: 1.15, 3: 0.96, 4: 0.84, "nest_l": 1.08},
+            "cont": {"solo": 0.82, "2a": 0.86, "2b": 0.74, 1: 0.86, 2: 0.80, 3: 0.74, 4: 0.69, "nest_l": 0.78},
+            "caps": {"solo": 1.48, "2a": 1.58, "2b": 1.58, 1: 1.52, 2: 1.48, 3: 1.46, 4: 1.44, "nest_l": 1.42},
         }
         # Snug Chinese-proportion Enclosure Cavities (建/起/广/区/同/国/尸/凶 — Bold-700 & ALL-CAPS safe, ZERO collision!)
         CAVS = {
@@ -249,6 +250,36 @@ def build_v30_slots(engine_mode: str = "shu", weight_boost: float = 1.00):
         add(f"in_p_b1{sfx}", (px0, py0, px0 + pw3, py1), 0, role=role, stage=2, sx=sx)
         add(f"in_p_b2{sfx}", (px0 + pw3 + gp3, py0, px0 + 2.0 * pw3 + gp3, py1), 0, role=role, stage=3, sx=sx)
         add(f"in_p_b3{sfx}", (px0 + 2.0 * pw3 + 2.0 * gp3, py0, px1, py1), adv_sq, role=role, stage=4, sx=sx)
+
+        # Nested L-cradle inside F (FLAT/FLOW/FLAG/FLIP) & C (CLAP/CLUE/CLUB/CLAY) — Chinese 匿/匽 double-enclosure!
+        fx0, fy0, fx1, fy1 = CAVS["f"][0]
+        l_box_f = (fx0 + (18 if is_hei else 10), fy0, fx1, fy1)
+        add(f"in_fl_enc{sfx}", l_box_f, 0, letters=["L"], kind="enclosure", role=role, stage="nest_l", sx=sx)
+        flx0, fly0 = l_box_f[0] + (146 if is_hei else 140), l_box_f[1] + (152 if is_hei else 124)
+        flx1, fly1 = l_box_f[2] - 16, l_box_f[3] - 4
+        flmx, flg = 0.5 * (flx0 + flx1), 30.0
+        add(f"in_fl_l{sfx}", (flx0, fly0, flmx - flg * 0.5, fly1), 0, role=role, stage=3, sx=sx)
+        add(f"in_fl_r{sfx}", (flmx + flg * 0.5, fly0, flx1, fly1), adv_sq, role=role, stage=4, sx=sx)
+
+        cx0, cy0, cx1, cy1 = CAVS["c"][0]
+        l_box_c = (cx0 + (14 if is_hei else 10), cy0 + (14 if is_hei else 12), cx1, cy1 - 4)
+        add(f"in_cl_enc{sfx}", l_box_c, 0, letters=["L"], kind="enclosure", role=role, stage="nest_l", sx=sx)
+        clx0, cly0 = l_box_c[0] + (146 if is_hei else 140), l_box_c[1] + (144 if is_hei else 118)
+        clx1, cly1 = l_box_c[2] - 16, l_box_c[3] - 4
+        clmx, clg = 0.5 * (clx0 + clx1), 30.0
+        add(f"in_cl_l{sfx}", (clx0, cly0, clmx - clg * 0.5, cly1), 0, role=role, stage=3, sx=sx)
+        add(f"in_cl_r{sfx}", (clmx + clg * 0.5, cly0, clx1, cly1), adv_sq, role=role, stage=4, sx=sx)
+
+        # Proportional single-row I+X+Y inside wide cavities F/C/L (FIND/FILM/FINE, LIFE/LINE/LIKE, CITY/CITE!)
+        for ipfx in ("f", "c", "l"):
+            ix0, iy0, ix1, iy1 = CAVS[ipfx][0]
+            iW = ix1 - ix0
+            ig = 30.0
+            iw = max(118.0 if is_hei else 124.0, iW * 0.195)
+            iw2 = (iW - iw - 2.0 * ig) * 0.5
+            add(f"in_{ipfx}_i1{sfx}", (ix0, iy0, ix0 + iw, iy1), 0, letters=["I"], role=role, stage=2, sx=sx)
+            add(f"in_{ipfx}_i2{sfx}", (ix0 + iw + ig, iy0, ix0 + iw + ig + iw2, iy1), 0, role=role, stage=3, sx=sx)
+            add(f"in_{ipfx}_i3{sfx}", (ix0 + iw + 2.0 * ig + iw2, iy0, ix1, iy1), adv_sq, role=role, stage=4, sx=sx)
 
         for pfx, (cav5, cav6) in CAVS.items():
             x0, y0, x1, y1 = cav5
@@ -869,6 +900,8 @@ def generate_v30_fea(specs: dict) -> str:
         el = f"@ENC_L{cf}"; eh = f"@ENC_H{cf}"; eo = f"@ENC_O{cf}"; ep = f"@ENC_P{cf}"; eu = f"@ENC_U{cf}"
         tl = f"@TALL_LEFT{cf}"; tc = f"@TOP_CAP{cf}"
         fl = f"@{cf[1:]}" if cf else "@L"
+        dot_tag = {"_LK1": ".lk1", "_LK2": ".lk2", "_AC": ".ac", "": ""}[cf]
+        ch_l, ch_i = f"L{dot_tag}", f"I{dot_tag}"
 
         lines.append(f"lookup shape6_{tag_name} {{")
         lines.append(f"  sub {ec}' lookup to_enc6_cfg{sfx} {rl}' lookup to_in6_c_tl{sfx} {rl}' lookup to_in6_c_tr{sfx} {rl}' lookup to_in6_c_b1{sfx} {rl}' lookup to_in6_c_b2{sfx} {rl}' lookup to_in6_c_b3{sfx};")
@@ -895,9 +928,14 @@ def generate_v30_fea(specs: dict) -> str:
         lines.append(f"}} shape5_{tag_name};")
 
         lines.append(f"lookup shape4_{tag_name} {{")
+        lines.append(f"  sub {ec}' lookup to_enc_cfg{sfx} {ch_l}' lookup to_in_cl_enc{sfx} {rl}' lookup to_in_cl_l{sfx} {rl}' lookup to_in_cl_r{sfx};")
+        lines.append(f"  sub {ec}' lookup to_enc_cfg{sfx} {ch_i}' lookup to_in_c_i1{sfx} {rl}' lookup to_in_c_i2{sfx} {rl}' lookup to_in_c_i3{sfx};")
         lines.append(f"  sub {ec}' lookup to_enc_cfg{sfx} {rl}' lookup to_in_c_t{sfx} {rl}' lookup to_in_c_bl{sfx} {rl}' lookup to_in_c_br{sfx};")
+        lines.append(f"  sub {ef}' lookup to_enc_cfg{sfx} {ch_l}' lookup to_in_fl_enc{sfx} {rl}' lookup to_in_fl_l{sfx} {rl}' lookup to_in_fl_r{sfx};")
+        lines.append(f"  sub {ef}' lookup to_enc_cfg{sfx} {ch_i}' lookup to_in_f_i1{sfx} {rl}' lookup to_in_f_i2{sfx} {rl}' lookup to_in_f_i3{sfx};")
         lines.append(f"  sub {ef}' lookup to_enc_cfg{sfx} {rl}' lookup to_in_f_t{sfx} {rl}' lookup to_in_f_bl{sfx} {rl}' lookup to_in_f_br{sfx};")
         lines.append(f"  sub {eg}' lookup to_enc_cfg{sfx} {rl}' lookup to_in_g_t{sfx} {rl}' lookup to_in_g_bl{sfx} {rl}' lookup to_in_g_br{sfx};")
+        lines.append(f"  sub {el}' lookup to_enc_l{sfx} {ch_i}' lookup to_in_l_i1{sfx} {rl}' lookup to_in_l_i2{sfx} {rl}' lookup to_in_l_i3{sfx};")
         lines.append(f"  sub {el}' lookup to_enc_l{sfx} {rl}' lookup to_in_l_t{sfx} {rl}' lookup to_in_l_bl{sfx} {rl}' lookup to_in_l_br{sfx};")
         lines.append(f"  sub {eh}' lookup to_enc_h{sfx} {rl}' lookup to_in_h_t{sfx} {rl}' lookup to_in_h_bl{sfx} {rl}' lookup to_in_h_br{sfx};")
         lines.append(f"  sub {eo}' lookup to_enc_o{sfx} {rl}' lookup to_in_o_t{sfx} {rl}' lookup to_in_o_bl{sfx} {rl}' lookup to_in_o_br{sfx};")
@@ -960,11 +998,20 @@ def generate_v30_fea(specs: dict) -> str:
         lines.append(f"}} {feat_tag};")
         lines.append("")
 
-    # Optional Stylistic Set 1 (ss01): Progressive Intra-Word Weight Decay (heavy leads -> light follows!)
-    # Maps every single-block (std) slot -> _d, first block (_k1) -> _dk1, continuation block (_k2) -> _dk2!
-    # Preserves ALL-CAPS (_ac) bold distinction so us/US and ai/AI stay distinguishable!
-    lines.append("feature ss01 {")
-    lines.append('  featureNames { name 3 1 0x0409 "Progressive Intra-Word Weight Decay"; };')
+    # Named Stylistic Set lookups in exact execution order:
+    # ss03_unbold_ac runs BEFORE ss01_decay so enabling BOTH ss03+ss01 cleanly decays ALL-CAPS too!
+    lines.append("lookup ss03_unbold_ac {")
+    for sname, (_, _, _, letters, _) in specs.items():
+        if not sname.endswith("_ac"):
+            continue
+        base_s = sname[:-3]
+        if base_s in specs:
+            for ch in letters:
+                lines.append(f"  sub {ch}.{sname} by {ch}.{base_s};")
+    lines.append("} ss03_unbold_ac;")
+    lines.append("")
+
+    lines.append("lookup ss01_decay {")
     for sname, (_, _, _, letters, _) in specs.items():
         if sname.endswith(("_d", "_dk1", "_dk2", "_ac")):
             continue
@@ -979,6 +1026,13 @@ def generate_v30_fea(specs: dict) -> str:
         if target_s in specs:
             for ch in letters:
                 lines.append(f"  sub {ch}.{sname} by {ch}.{target_s};")
+    lines.append("} ss01_decay;")
+    lines.append("")
+
+    # Optional Stylistic Set 1 (ss01): Progressive Intra-Word Weight Decay (heavy leads -> light follows!)
+    lines.append("feature ss01 {")
+    lines.append('  featureNames { name 3 1 0x0409 "Progressive Intra-Word Weight Decay"; };')
+    lines.append("  lookup ss01_decay;")
     lines.append("} ss01;")
     lines.append("")
 
@@ -987,6 +1041,13 @@ def generate_v30_fea(specs: dict) -> str:
     lines.append('  featureNames { name 3 1 0x0409 "Chinese-Grid Tight Spacing"; };')
     lines.append("  sub space by space.tight;")
     lines.append("} ss02;")
+    lines.append("")
+
+    # Optional Stylistic Set 3 (ss03): Uniform Case Weight (disables ALL-CAPS bold emphasis!)
+    lines.append("feature ss03 {")
+    lines.append('  featureNames { name 3 1 0x0409 "Uniform Case Weight (No ALL-CAPS Bold)"; };')
+    lines.append("  lookup ss03_unbold_ac;")
+    lines.append("} ss03;")
     lines.append("")
 
     return "\n".join(lines)
@@ -1097,11 +1158,11 @@ def build_font(
     fb.setupNameTable({
         "familyName": family_name,
         "styleName": style_name,
-        "uniqueFontIdentifier": f"6.500;{tag_id};{ps_name}",
+        "uniqueFontIdentifier": f"6.600;{tag_id};{ps_name}",
         "fullName": f"{family_name} {style_name}",
-        "version": "Version 6.500",
+        "version": "Version 6.600",
         "psName": ps_name,
-        "copyright": f"{family_name} ({zh_desc}, English Squared.) v6.5 — Automated English Square Word Typeface. SIL OFL 1.1.",
+        "copyright": f"{family_name} ({zh_desc}, English Squared.) v6.6 — Automated English Square Word Typeface. SIL OFL 1.1.",
         "licenseDescription": "This Font Software is licensed under the SIL Open Font License, Version 1.1.",
         "licenseInfoURL": "https://scripts.sil.org/OFL",
     })

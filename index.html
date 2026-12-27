@@ -7,50 +7,50 @@
   <style>
     @font-face {
       font-family: "Tsquare Press";
-      src: url("./fonts/webfonts/TsquarePress-Regular.woff?v=6.5") format("woff"),
-           url("./fonts/ttf/TsquarePress-Regular.ttf?v=6.5") format("truetype");
+      src: url("./fonts/webfonts/TsquarePress-Regular.woff?v=6.6") format("woff"),
+           url("./fonts/ttf/TsquarePress-Regular.ttf?v=6.6") format("truetype");
       font-weight: 400; font-style: normal; font-display: swap;
     }
     @font-face {
       font-family: "Tsquare Press";
-      src: url("./fonts/webfonts/TsquarePress-Bold.woff?v=6.5") format("woff"),
-           url("./fonts/ttf/TsquarePress-Bold.ttf?v=6.5") format("truetype");
+      src: url("./fonts/webfonts/TsquarePress-Bold.woff?v=6.6") format("woff"),
+           url("./fonts/ttf/TsquarePress-Bold.ttf?v=6.6") format("truetype");
       font-weight: 700; font-style: normal; font-display: swap;
     }
     @font-face {
       font-family: "Tsquare Metric";
-      src: url("./fonts/webfonts/TsquareMetric-Regular.woff?v=6.5") format("woff"),
-           url("./fonts/ttf/TsquareMetric-Regular.ttf?v=6.5") format("truetype");
+      src: url("./fonts/webfonts/TsquareMetric-Regular.woff?v=6.6") format("woff"),
+           url("./fonts/ttf/TsquareMetric-Regular.ttf?v=6.6") format("truetype");
       font-weight: 400; font-style: normal; font-display: swap;
     }
     @font-face {
       font-family: "Tsquare Metric";
-      src: url("./fonts/webfonts/TsquareMetric-Bold.woff?v=6.5") format("woff"),
-           url("./fonts/ttf/TsquareMetric-Bold.ttf?v=6.5") format("truetype");
+      src: url("./fonts/webfonts/TsquareMetric-Bold.woff?v=6.6") format("woff"),
+           url("./fonts/ttf/TsquareMetric-Bold.ttf?v=6.6") format("truetype");
       font-weight: 700; font-style: normal; font-display: swap;
     }
     @font-face {
       font-family: "Tsquare Slab";
-      src: url("./fonts/webfonts/TsquareSlab-Regular.woff?v=6.5") format("woff"),
-           url("./fonts/ttf/TsquareSlab-Regular.ttf?v=6.5") format("truetype");
+      src: url("./fonts/webfonts/TsquareSlab-Regular.woff?v=6.6") format("woff"),
+           url("./fonts/ttf/TsquareSlab-Regular.ttf?v=6.6") format("truetype");
       font-weight: 400; font-style: normal; font-display: swap;
     }
     @font-face {
       font-family: "Tsquare Slab";
-      src: url("./fonts/webfonts/TsquareSlab-Bold.woff?v=6.5") format("woff"),
-           url("./fonts/ttf/TsquareSlab-Bold.ttf?v=6.5") format("truetype");
+      src: url("./fonts/webfonts/TsquareSlab-Bold.woff?v=6.6") format("woff"),
+           url("./fonts/ttf/TsquareSlab-Bold.ttf?v=6.6") format("truetype");
       font-weight: 700; font-style: normal; font-display: swap;
     }
     @font-face {
       font-family: "Tsquare Roman";
-      src: url("./fonts/webfonts/TsquareRoman-Regular.woff?v=6.5") format("woff"),
-           url("./fonts/ttf/TsquareRoman-Regular.ttf?v=6.5") format("truetype");
+      src: url("./fonts/webfonts/TsquareRoman-Regular.woff?v=6.6") format("woff"),
+           url("./fonts/ttf/TsquareRoman-Regular.ttf?v=6.6") format("truetype");
       font-weight: 400; font-style: normal; font-display: swap;
     }
     @font-face {
       font-family: "Tsquare Roman";
-      src: url("./fonts/webfonts/TsquareRoman-Bold.woff?v=6.5") format("woff"),
-           url("./fonts/ttf/TsquareRoman-Bold.ttf?v=6.5") format("truetype");
+      src: url("./fonts/webfonts/TsquareRoman-Bold.woff?v=6.6") format("woff"),
+           url("./fonts/ttf/TsquareRoman-Bold.ttf?v=6.6") format("truetype");
       font-weight: 700; font-style: normal; font-display: swap;
     }
 
@@ -332,7 +332,7 @@
     <header>
       <div class="brand">
         <h1>词方 Tsquare</h1>
-        <span class="ver">v6.5</span>
+        <span class="ver">v6.6</span>
       </div>
       <nav class="nav-links">
         <a href="https://github.com/TreeYeah/tsquare-font/releases/latest" target="_blank" rel="noopener">下载字体 ↗</a>
@@ -354,6 +354,7 @@
         </div>
         <button id="btnDecay" class="toggle-btn" title="OpenType ss01：词内首重尾轻渐进引读">字重递减</button>
         <button id="btnTight" class="toggle-btn" title="OpenType ss02：极小词距，模拟汉字密排矩阵">极密排</button>
+        <button id="btnNoCaps" class="toggle-btn" title="OpenType ss03：取消全大写单词加粗，统一大小写字重">大写等粗</button>
       </div>
 
       <div class="toolbar-right">
@@ -401,6 +402,7 @@
     const btnBold = document.getElementById("btnBold");
     const btnDecay = document.getElementById("btnDecay");
     const btnTight = document.getElementById("btnTight");
+    const btnNoCaps = document.getElementById("btnNoCaps");
     const swatches = document.querySelectorAll(".swatch");
 
     const CJK_PAIR = {
@@ -413,13 +415,14 @@
     let activeFam = "Tsquare Press";
     let isDecay = false;
     let isTight = false;
+    let isNoCaps = false;
 
     function applyFont() {
       editor.style.fontFamily = `"${activeFam}", ${CJK_PAIR[activeFam]}`;
     }
 
     function applyFeatures() {
-      editor.style.fontFeatureSettings = `"ccmp" 1, "rclt" 1, "liga" 1, "calt" 1, "ss01" ${isDecay ? 1 : 0}, "ss02" ${isTight ? 1 : 0}`;
+      editor.style.fontFeatureSettings = `"ccmp" 1, "rclt" 1, "liga" 1, "calt" 1, "ss01" ${isDecay ? 1 : 0}, "ss02" ${isTight ? 1 : 0}, "ss03" ${isNoCaps ? 1 : 0}`;
     }
 
     function setTheme(name) {
@@ -463,6 +466,11 @@
     btnTight.addEventListener("click", () => {
       isTight = !isTight;
       btnTight.classList.toggle("active", isTight);
+      applyFeatures();
+    });
+    btnNoCaps.addEventListener("click", () => {
+      isNoCaps = !isNoCaps;
+      btnNoCaps.classList.toggle("active", isNoCaps);
       applyFeatures();
     });
 
