@@ -458,8 +458,8 @@ def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: f
         mid_x = 0.5 * (x0 + x1)
         x0, x1 = mid_x - 0.5 * adj_w, mid_x + 0.5 * adj_w
 
-    # Special upright optical proportion for S in near-square solo slots (width <= 0.84*H so S stands proud & upright!)
-    if ch == "S" and bh > 1 and 0.86 < (x1 - x0) / bh < 1.25:
+    # Special upright optical proportion for S in full-height near-square solo slots ONLY (never shrink half-height quadrant S!)
+    if ch == "S" and bh > 540 and 0.86 < (x1 - x0) / bh < 1.25:
         target_w = bh * 0.84
         mid_x = 0.5 * (x0 + x1)
         x0, x1 = mid_x - 0.5 * target_w, mid_x + 0.5 * target_w
@@ -857,10 +857,13 @@ def draw_enclosure(ch: str, frame: tuple[float, float, float, float] = (80, -52,
         ))
 
     elif ch == "U":
-        # Full-height 凵 architectural cradle with signature 14° chisel top bevels!
+        # Full-height 凵 architectural cradle with smooth concentric bottom curves & signature 14° top chisel bevels!
         rx, ry = min(W * 0.25, H * 0.26), min(H * 0.26, W * 0.26)
-        ring = super_ring_4c(x0, y0, x1, y1, vw, hw, r_tl=(0.0, 0.0), r_tr=(0.0, 0.0), r_br=(rx, ry), r_bl=(rx, ry), exp=2.46)
-        cup = diff_path(ring, rect_path(x0 + vw + 1.0, y0 + hw + 1.0, x1 - vw - 1.0, y1 + 24.0))
+        outer = super_rect_4c(x0, y0, x1, y1, 0.0, 0.0, (rx, ry), (rx, ry), exp=2.46)
+        ix0, iy0, ix1 = x0 + vw, y0 + hw, x1 - vw
+        irx, iry = max(0.0, rx - vw * 0.88), max(0.0, ry - hw * 0.88)
+        inner = super_rect_4c(ix0, iy0, ix1, y1 + 36.0, 0.0, 0.0, (irx, iry), (irx, iry), exp=2.34)
+        cup = diff_path(outer, inner)
         trim_tl = _poly_path([(x0 - 2, y1 + 5), (x0 + vw + 2, y1 + 5), (x0 + vw + 2, y1 - dy14), (x0 - 2, y1)])
         trim_tr = _poly_path([(x1 - vw - 2, y1 + 5), (x1 + 2, y1 + 5), (x1 + 2, y1 - dy14), (x1 - vw - 2, y1)])
         parts.append(diff_path(diff_path(cup, trim_tl), trim_tr))

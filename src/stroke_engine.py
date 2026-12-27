@@ -901,8 +901,8 @@ def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: f
         mid_x = 0.5 * (x0 + x1)
         x0, x1 = mid_x - 0.5 * adj_w, mid_x + 0.5 * adj_w
 
-    # Upright poised width balance for S in near-square solo slots
-    if ch == "S" and bh > 1 and 0.86 < (x1 - x0) / bh < 1.25:
+    # Upright poised width balance for S in full-height near-square solo slots ONLY (never shrink half-height quadrant S!)
+    if ch == "S" and bh > 540 and 0.86 < (x1 - x0) / bh < 1.25:
         target_w = bh * 0.84
         mid_x = 0.5 * (x0 + x1)
         x0, x1 = mid_x - 0.5 * target_w, mid_x + 0.5 * target_w
@@ -1389,14 +1389,18 @@ def draw_enclosure(ch: str, frame: tuple[float, float, float, float] = (80, -52,
         ))
 
     elif ch == "U":
-        # Full-height Chinese 凵 three-sided cradle (凶 / 画 / 函): open top, continuous calligraphic U cup!
+        # Full-height Chinese 凵 three-sided cradle with smooth concentric calligraphic bottom curves (ZERO sharp-rect cut!)
         rx = min(W_tot * 0.25, H_tot * 0.26)
         ry = min(H_tot * 0.26, W_tot * 0.26)
-        ring = cal_ring(x0, y0, x1, y1, vw * 1.02, vw * 1.02, hw * 1.12, hw * 1.04, rx, rx, ry, 0.0, exp=2.24)
-        cup = _diff_path(ring, _rect_path(x0 + vw * 1.02 + 2.0, y0 + hw * 1.12 + 2.0, x1 - vw * 1.02 - 2.0, y1 + 24.0))
-        parts.append(cup)
-        parts.append(stroke_v(L, y1 - 0.10 * vw, y1 - 0.26 * H_tot, vw * 1.02, top_serif=True, bot_style="flat"))
-        parts.append(stroke_v(R, y1 - 0.10 * vw, y1 - 0.26 * H_tot, vw * 1.02, top_serif=True, bot_style="flat"))
+        vw_u = vw * 1.02
+        hw_u = hw * 1.12
+        outer = _poly_path(_cal_rect_pts(x0, y0, x1, y1, rx, rx, ry, 0.0, exp=2.24))
+        ix0, iy0, ix1 = x0 + vw_u, y0 + hw_u, x1 - vw_u
+        irx, iry = max(0.0, rx - vw_u * 0.80), max(0.0, ry - hw_u * 0.86)
+        inner = _poly_path(_cal_rect_pts(ix0, iy0, ix1, y1 + 36.0, irx, irx, iry, 0.0, exp=2.12))
+        parts.append(_diff_path(outer, inner))
+        parts.append(stroke_v(L, y1 - 0.10 * vw, y1 - 0.26 * H_tot, vw_u, top_serif=True, bot_style="flat"))
+        parts.append(stroke_v(R, y1 - 0.10 * vw, y1 - 0.26 * H_tot, vw_u, top_serif=True, bot_style="flat"))
 
     return union_paths(parts)
 

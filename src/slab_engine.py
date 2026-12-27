@@ -258,7 +258,7 @@ def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: f
         mid_x = 0.5 * (x0 + x1)
         x0, x1 = mid_x - 0.5 * adj_w, mid_x + 0.5 * adj_w
 
-    if ch == "S" and bh > 1 and 0.86 < (x1 - x0) / bh < 1.25:
+    if ch == "S" and bh > 540 and 0.86 < (x1 - x0) / bh < 1.25:
         target_w = bh * 0.84
         mid_x = 0.5 * (x0 + x1)
         x0, x1 = mid_x - 0.5 * target_w, mid_x + 0.5 * target_w
@@ -802,13 +802,15 @@ def draw_enclosure(ch: str, frame: tuple[float, float, float, float] = (80, -52,
         ))
 
     elif ch == "U":
-        # Warm rounded woodblock 凵 cradle (凶 / 画 / 函) with inward-safe top slab caps!
+        # Warm rounded woodblock 凵 cradle with smooth concentric bottom curves & inward-safe top slab caps!
         sx_l, sx_r = x0 + ext_e * 0.5, x1 - ext_e * 0.5
         uW = sx_r - sx_l
         rx, ry = min(uW * 0.26, H * 0.26), min(H * 0.26, uW * 0.26)
-        ring = super_ring_4c(sx_l, y0, sx_r, y1, vw, hw, r_tl=(0.0, 0.0), r_tr=(0.0, 0.0), r_br=(rx, ry), r_bl=(rx, ry), exp=2.52)
-        cup = diff_path(ring, rect_path(sx_l + vw + 1.0, y0 + hw + 1.0, sx_r - vw - 1.0, y1 + 24.0))
-        parts.append(cup)
+        outer = super_rect_4c(sx_l, y0, sx_r, y1, 0.0, 0.0, (rx, ry), (rx, ry), exp=2.52)
+        ix0, iy0, ix1 = sx_l + vw, y0 + hw, sx_r - vw
+        irx, iry = max(0.0, rx - vw * 0.88), max(0.0, ry - hw * 0.88)
+        inner = super_rect_4c(ix0, iy0, ix1, y1 + 36.0, 0.0, 0.0, (irx, iry), (irx, iry), exp=2.38)
+        parts.append(diff_path(outer, inner))
         parts.append(slab_serif(sx_l, sx_l + vw, y1, sh, ext_e * 0.5, ext_e * 0.28, side="top", bracket=0.34))
         parts.append(slab_serif(sx_r - vw, sx_r, y1, sh, ext_e * 0.28, ext_e * 0.5, side="top", bracket=0.34))
 

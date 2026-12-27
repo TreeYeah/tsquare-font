@@ -1,5 +1,5 @@
 """
-Tsquare Type System v6.2 — 词方字族 (Word², English Squared.)
+Tsquare Type System v6.3 — 词方字族 (Word², English Squared.)
 Four contrasting, independently engineered OpenType English Square Word families (SIL OFL 1.1):
   1. Tsquare Press  (词方刻本 — Woodblock Calligraphic Serif):     Regular 400 & Bold 700 (.ttf + .woff)
   2. Tsquare Metric (词方尺规 — 18°/14° Chisel-Bevel Sans):        Regular 400 & Bold 700 (.ttf + .woff)
@@ -135,7 +135,7 @@ def build_v30_slots(engine_mode: str = "shu", weight_boost: float = 1.00):
             "o": ((222, 106, 778, 694), (222, 106, 888, 694)),
         }
         CAV_U3 = (248, 122, 752, 780)
-        CAV_P = (244, -40, 936, 434)
+        CAV_P = (240, -40, 945, 434)
         IN1 = {
             "c": (232, 108, 882, 692),
             "f": (254, -34, 902, 690),
@@ -162,7 +162,7 @@ def build_v30_slots(engine_mode: str = "shu", weight_boost: float = 1.00):
             "o": ((220, 88, 780, 712),  (220, 88, 890, 712)),
         }
         CAV_U3 = (248, 106, 752, 780)
-        CAV_P = (242, -40, 936, 440)
+        CAV_P = (238, -40, 945, 440)
         IN1 = {
             "c": (228, 86, 882, 714),
             "f": (252, -34, 902, 710),
@@ -243,7 +243,7 @@ def build_v30_slots(engine_mode: str = "shu", weight_boost: float = 1.00):
         gp2 = 36.0
         add(f"in_p_l{sfx}", (px0, py0, pmx - gp2 * 0.5, py1), 0, role=role, stage=2, sx=sx)
         add(f"in_p_r{sfx}", (pmx + gp2 * 0.5, py0, px1, py1), adv_sq, role=role, stage=3, sx=sx)
-        gp3 = 30.0
+        gp3 = 26.0
         pw3 = (px1 - px0 - 2.0 * gp3) / 3.0
         add(f"in_p_b1{sfx}", (px0, py0, px0 + pw3, py1), 0, role=role, stage=2, sx=sx)
         add(f"in_p_b2{sfx}", (px0 + pw3 + gp3, py0, px0 + 2.0 * pw3 + gp3, py1), 0, role=role, stage=3, sx=sx)
@@ -302,6 +302,13 @@ def build_v30_slots(engine_mode: str = "shu", weight_boost: float = 1.00):
         t2_split = 480 if is_sym else 538
         add(f"t2l{sfx}", (55, 468, t2_split, 845), 0, role=role, stage=1, sx=sx)
         add(f"t2r{sfx}", (t2_split + 40, 468, 945, 845), 0, role=role, stage=2, sx=sx)
+
+        # True 50/50 equal-height 2x2 grid slots (top H=422, bot H=422, gap=46) for 4-letter U words (UNDO/USER/UNIT/UPON!)
+        q2_split = 480 if is_sym else 516
+        add(f"q2_tl{sfx}", (55, 423, q2_split, 845), 0, role=role, stage=1, sx=sx)
+        add(f"q2_tr{sfx}", (q2_split + 40, 423, 945, 845), 0, role=role, stage=2, sx=sx)
+        add(f"q2_bl{sfx}", (55, -45, 480, 377), 0, role=role, stage=3, sx=sx)
+        add(f"q2_br{sfx}", (520, -45, 945, 377), adv_sq, role=role, stage=4, sx=sx)
 
         w3_g = 36
         if is_sym:
@@ -805,7 +812,7 @@ def generate_v30_fea(specs: dict) -> str:
         lines.append(f"  sub {eh}' lookup to_enc_h{sfx} {rl}' lookup to_in_h_t{sfx} {rl}' lookup to_in_h_bl{sfx} {rl}' lookup to_in_h_br{sfx};")
         lines.append(f"  sub {eo}' lookup to_enc_o{sfx} {rl}' lookup to_in_o_t{sfx} {rl}' lookup to_in_o_bl{sfx} {rl}' lookup to_in_o_br{sfx};")
         lines.append(f"  sub {ep}' lookup to_enc_p{sfx} {rl}' lookup to_in_p_b1{sfx} {rl}' lookup to_in_p_b2{sfx} {rl}' lookup to_in_p_b3{sfx};")
-        lines.append(f"  sub {eu}' lookup to_t2l{sfx} {rl}' lookup to_t2r{sfx} {rl}' lookup to_tb_bl{sfx} {rl}' lookup to_tb_br{sfx};")
+        lines.append(f"  sub {eu}' lookup to_q2_tl{sfx} {rl}' lookup to_q2_tr{sfx} {rl}' lookup to_q2_bl{sfx} {rl}' lookup to_q2_br{sfx};")
         lines.append(f"  sub {tl}' lookup to_lr_l{sfx} {rl}' lookup to_lr_rt{sfx} {rl}' lookup to_lr_rbl{sfx} {rl}' lookup to_lr_rbr{sfx};")
         lines.append(f"  sub {tc}' lookup to_tb_t{sfx} {rl}' lookup to_tb_b3l{sfx} {rl}' lookup to_tb_b3m{sfx} {rl}' lookup to_tb_b3r{sfx};")
         lines.append(f"}} shape4_{tag_name};")
@@ -1000,11 +1007,11 @@ def build_font(
     fb.setupNameTable({
         "familyName": family_name,
         "styleName": style_name,
-        "uniqueFontIdentifier": f"6.200;{tag_id};{ps_name}",
+        "uniqueFontIdentifier": f"6.300;{tag_id};{ps_name}",
         "fullName": f"{family_name} {style_name}",
-        "version": "Version 6.200",
+        "version": "Version 6.300",
         "psName": ps_name,
-        "copyright": f"{family_name} ({zh_desc}, English Squared.) v6.2 — Automated English Square Word Typeface. SIL OFL 1.1.",
+        "copyright": f"{family_name} ({zh_desc}, English Squared.) v6.3 — Automated English Square Word Typeface. SIL OFL 1.1.",
         "licenseDescription": "This Font Software is licensed under the SIL Open Font License, Version 1.1.",
         "licenseInfoURL": "https://scripts.sil.org/OFL",
     })

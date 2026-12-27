@@ -504,7 +504,7 @@ def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: f
         mid_x = 0.5 * (x0 + x1)
         x0, x1 = mid_x - 0.5 * adj_w, mid_x + 0.5 * adj_w
 
-    if ch == "S" and bh > 1 and 0.86 < (x1 - x0) / bh < 1.25:
+    if ch == "S" and bh > 540 and 0.86 < (x1 - x0) / bh < 1.25:
         target_w = bh * 0.84
         mid_x = 0.5 * (x0 + x1)
         x0, x1 = mid_x - 0.5 * target_w, mid_x + 0.5 * target_w
@@ -1066,15 +1066,19 @@ def draw_enclosure(ch: str, frame: tuple[float, float, float, float] = (80, -52,
         ))
 
     elif ch == "U":
-        # High-contrast Didone 凵 cradle (凶 / 画 / 函): proud thick left wall, refined right wall, razor hairline base!
+        # High-contrast Didone 凵 cradle with smooth concentric bottom curves & razor hairline base!
         sx_l, sx_r = x0 + ext_e * 0.55, x1 - ext_e * 0.55
         uW = sx_r - sx_l
         vw_lu = vw * 1.04
         vw_ru = max(hw * 2.0, vw * 0.84)
+        hw_bu = hw * 1.14
         rx, ry = min(uW * 0.26, H * 0.26), min(H * 0.26, uW * 0.26)
-        ring = roman_ring(sx_l, y0, sx_r, y1, vw_lu, vw_ru, hw * 1.14, hw * 1.04, rx, rx, ry, 0.0, exp=2.32)
-        cup = diff_path(ring, rect_path(sx_l + vw_lu + 1.0, y0 + hw * 1.14 + 1.0, sx_r - vw_ru - 1.0, y1 + 24.0))
-        parts.append(cup)
+        outer = super_rect_4c(sx_l, y0, sx_r, y1, 0.0, 0.0, (rx, ry), (rx, ry), exp=2.32)
+        ix0, iy0, ix1 = sx_l + vw_lu, y0 + hw_bu, sx_r - vw_ru
+        irx_l, irx_r = max(0.0, rx - vw_lu * 0.74), max(0.0, rx - vw_ru * 0.74)
+        iry = max(0.0, ry - hw_bu * 0.86)
+        inner = super_rect_4c(ix0, iy0, ix1, y1 + 36.0, 0.0, 0.0, (irx_r, iry), (irx_l, iry), exp=2.18)
+        parts.append(diff_path(outer, inner))
         parts.append(roman_serif(sx_l, sx_l + vw_lu, y1, sh, ext_e * 0.55, ext_e * 0.25, side="top", bracket_h=bh_br))
         parts.append(roman_serif(sx_r - vw_ru, sx_r, y1, sh, ext_e * 0.25, ext_e * 0.55, side="top", bracket_h=bh_br))
 
