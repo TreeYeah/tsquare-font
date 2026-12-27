@@ -1,5 +1,5 @@
 """
-Tsquare Type System v6.4 — 词方字族 (Word², English Squared.)
+Tsquare Type System v6.5 — 词方字族 (Word², English Squared.)
 Four contrasting, independently engineered OpenType English Square Word families (SIL OFL 1.1):
   1. Tsquare Press  (词方刻本 — Woodblock Calligraphic Serif):     Regular 400 & Bold 700 (.ttf + .woff)
   2. Tsquare Metric (词方尺规 — 18°/14° Chisel-Bevel Sans):        Regular 400 & Bold 700 (.ttf + .woff)
@@ -352,11 +352,11 @@ def generate_v30_fea(specs: dict) -> str:
     lines.append(f"@V = [{' '.join(VOWELS)}];")
     lines.append(f"@C = [{' '.join(CONSONANTS)}];")
     lines.append(f"@C_SFX = [{' '.join(CONSONANTS_SFX)}];")
-    lines.append("@ONS_H = [C S T P W]; @ONS_L = [B C F G P]; @ONS_R = [B C D F G P T];")
+    lines.append("@ONS_H = [C S T P W G]; @ONS_L = [B C F G P]; @ONS_R = [B C D F G P T]; @UI = [U I];")
     lines.append(f"@V_AC = [{' '.join(c + '.ac' for c in VOWELS)}];")
     lines.append(f"@C_AC = [{' '.join(c + '.ac' for c in CONSONANTS)}];")
     lines.append(f"@C_SFX_AC = [{' '.join(c + '.ac' for c in CONSONANTS_SFX)}];")
-    lines.append("@ONS_H_AC = [C.ac S.ac T.ac P.ac W.ac]; @ONS_L_AC = [B.ac C.ac F.ac G.ac P.ac]; @ONS_R_AC = [B.ac C.ac D.ac F.ac G.ac P.ac T.ac];")
+    lines.append("@ONS_H_AC = [C.ac S.ac T.ac P.ac W.ac G.ac]; @ONS_L_AC = [B.ac C.ac F.ac G.ac P.ac]; @ONS_R_AC = [B.ac C.ac D.ac F.ac G.ac P.ac T.ac]; @UI_AC = [U.ac I.ac];")
     lines.append(f"@LK1 = [{' '.join(c + '.lk1' for c in ALPHA)}];")
     lines.append(f"@LK2 = [{' '.join(c + '.lk2' for c in ALPHA)}];")
 
@@ -476,6 +476,7 @@ def generate_v30_fea(specs: dict) -> str:
             ("PARA", "GRAPH"), ("TYPO", "GRAPHY"), ("CALLI", "GRAPHY"), ("PHOTO", "GRAPHY"),
             ("SYM", "PHONY"), ("KNOW", "LEDGE"), ("TECH", "NOLOGY"), ("BIO", "LOGY"),
             ("STAR", "DUST"), ("INFO", "GRAPH"), ("SUG", "GEST"), ("RE", "QUEST"), ("HAR", "VEST"),
+            ("VEGE", "TABLE"), ("WHO", "EVER"), ("BI", "CYCLE"), ("RE", "CYCLE"), ("EM", "PATHY"),
         ]:
             lp = [cf(x) for x in left[:-1]]
             ls = (" ".join(lp) + " " if lp else "") + f"{cf(left[-1])}'"
@@ -486,9 +487,12 @@ def generate_v30_fea(specs: dict) -> str:
         lines.append(f"}} split_exact{tag};")
 
         lines.append(f"lookup split_pfx6{tag} {{")
+        lines.append(f"  ignore sub {cf('C')} {cf('O')} {cf('N')} {cf('T')} {cf('R')} {cf('A')}' {cf('C')} {cf('T')};")
+        lines.append(f"  ignore sub {cf('C')} {cf('O')} {cf('N')} {cf('T')} {cf('R')} {cf('A')}' {cf('R')} {cf('Y')};")
         for pfx in [
             "CONTRA", "CIRCUM", "HETERO", "PSEUDO", "STEREO", "TECHNO", "CRYPTO",
             "THERMO", "PSYCHO", "CARDIO", "PHARMA", "PHYSIO", "DOUBLE", "TRIPLE",
+            "SYSTEM",
         ]:
             ps = " ".join(cf(x) for x in pfx[:5]) + f" {cf(pfx[5])}'"
             lines.append(f"  ignore sub {ar} {ps} {ar} {ar};")
@@ -496,10 +500,12 @@ def generate_v30_fea(specs: dict) -> str:
         lines.append(f"}} split_pfx6{tag};")
 
         lines.append(f"lookup split_pfx5{tag} {{")
+        lines.append(f"  ignore sub {cf('E')} {cf('X')} {cf('T')} {cf('R')} {cf('A')}' {cf('C')} {cf('T')};")
         for pfx in [
             "UNDER", "INTER", "SUPER", "TRANS", "MULTI", "AFTER", "EVERY", "THERE", "WHERE",
             "WATER", "WORLD", "LIGHT", "NIGHT", "HEART", "BLACK", "WHITE", "TEACH",
             "MICRO", "MACRO", "CYBER", "HYPER", "ULTRA", "EXTRA", "INFRA", "INTRA",
+            "INTRO", "MILLI", "CENTI", "ARCHI", "GRASS",
             "RETRO", "PROTO", "HYDRO", "ASTRO", "NEURO", "AUDIO", "VIDEO", "RADIO",
             "PHOTO", "SOCIO", "QUASI", "CROSS", "GRAND", "SOUND", "CLOUD", "SPACE",
             "POWER", "SHORT", "SMART", "FRONT", "GREEN", "HOUSE", "PAPER", "PRINT",
@@ -515,10 +521,17 @@ def generate_v30_fea(specs: dict) -> str:
         lines.append(f"}} split_pfx5{tag};")
 
         lines.append(f"lookup split_pfx4{tag} {{")
+        lines.append(f"  ignore sub {cf('M')} {cf('I')} {cf('N')} {cf('I')}' {cf('S')} {cf('T')};")
+        lines.append(f"  ignore sub {cf('P')} {cf('L')} {cf('A')} {cf('N')}' {cf('E')} {cf('T')};")
+        lines.append(f"  ignore sub {cf('P')} {cf('O')} {cf('R')} {cf('T')}' {cf('U')} {cf('G')};")
+        lines.append(f"  ignore sub {cf('P')} {cf('A')} {cf('R')} {cf('A')}' {cf('L')} {cf('L')};")
+        lines.append(f"  ignore sub {cf('A')} {cf('N')} {cf('T')} {cf('E')}' {cf('N')} {cf('N')};")
+        lines.append(f"  ignore sub {cf('A')} {cf('R')} {cf('C')} {cf('H')}' {cf('A')} {cf('E')} {cf('O')};")
         for pfx in [
             "OVER", "ANTI", "AUTO", "SELF", "SEMI", "TELE", "SOME", "WITH",
             "MOON", "BOOK", "HAND", "HOME", "TIME", "WORK", "LIFE", "LOVE", "MIND",
             "FIRE", "SNOW", "KNOW", "META", "MEGA", "NANO", "MINI", "MONO", "POLY",
+            "KILO", "GIGA", "TERA", "DECI",
             "OMNI", "PARA", "PERI", "POST", "ANTE", "ARCH", "EURO", "TECH", "DATA",
             "CODE", "BYTE", "PLAY", "NEWS", "LAND", "BACK", "DOWN", "HIGH", "LONG", "FREE",
             "FULL", "GOOD", "HALF", "HARD", "SOFT", "HEAD", "FOOT", "FACE", "LINE", "LINK",
@@ -573,7 +586,7 @@ def generate_v30_fea(specs: dict) -> str:
             "OLOGY", "GRAPH", "SCOPE", "PHONE", "METER", "PROOF", "CRAFT", "BOARD",
             "LIGHT", "HOUSE", "SPACE", "STYLE", "WORLD", "BOUND", "WORTH", "MAKER",
             "FIELD", "POINT", "SCALE", "SHAPE", "SHEET", "SOUND", "STAGE", "STONE",
-            "STORE", "STORM", "STORY", "WATER", "WORKS", "WRITE",
+            "STORE", "STORM", "STORY", "WATER", "WORKS", "WRITE", "FRUIT", "APPLE", "PATHY",
         ]:
             sp = " ".join(cf(x) for x in sfx)
             lines.append(f"  ignore sub {ar} {ar} {ar}' {sp} {ar};")
@@ -587,8 +600,8 @@ def generate_v30_fea(specs: dict) -> str:
             "TIVE", "ATOR", "ITOR", "ERAL", "ICAL", "ENCE", "ANCE", "LITY", "HOOD", "LIKE",
             "WISE", "WORK", "TIME", "LINE", "SIDE", "LAND", "WEAR", "WARE", "BOOK",
             "ROOM", "PORT", "FORM", "PLAY", "MARK", "MADE", "FREE", "FULL", "VIEW",
-            "WAVE", "WIRE", "ZONE", "BASE", "CODE", "CORE", "FLOW", "GAME", "GRID",
-            "LIFE", "LINK", "LIST", "LOAD", "LOCK", "MODE", "NAME", "NOTE", "PAGE",
+            "WAVE", "WIRE", "ZONE", "BASE", "CODE", "CORE", "FLOW", "GAME", "GRAM", "GRID",
+            "LIFE", "LINK", "LOAD", "LOCK", "MODE", "NAME", "NOTE", "PAGE",
             "PATH", "PLAN", "SAFE", "SELF", "SHOP", "SHOW", "SIGN", "SITE", "STAR",
             "STEP", "TECH", "TEXT", "TOOL", "TOWN", "TREE", "TYPE", "WALL", "WIND",
             "WOOD", "WORD",
@@ -596,9 +609,14 @@ def generate_v30_fea(specs: dict) -> str:
             sp = " ".join(cf(x) for x in sfx)
             lines.append(f"  ignore sub {ar} {ar} {ar}' {sp} {ar};")
             lines.append(f"  sub {ar} {ar} {ar}' lookup {ins} {sp};")
+        # Consonant-preceded -LIST compounds ONLY (CHECK|LIST, WISH|LIST, WAIT|LIST) — protects JOURNAL|IST, NOVEL|IST, SOCIAL|IST!
+        sp_list = " ".join(cf(x) for x in "LIST")
+        lines.append(f"  ignore sub {ar} {ar} {ac}' {sp_list} {ar};")
+        lines.append(f"  sub {ar} {ar} {ac}' lookup {ins} {sp_list};")
         lines.append(f"}} split_sfx4{tag};")
 
         lines.append(f"lookup split_sfx3{tag} {{")
+        lines.append(f"  ignore sub {cf('H')} {cf('O')} {cf('N')}' {cf('E')} {cf('S')} {cf('T')};")
         # Pure non-destructive English suffixes ONLY (weak syllable-splitting endings like INE/ITY/ERY/ORY/ARY/ATE/AGE/ANT/ENT are handed to the Orthographic Syllabification Layer!)
         for sfx in [
             "ING", "FUL", "OUS", "EST", "ISM", "IST", "DOM", "WAY", "DAY", "MAN", "MEN",
@@ -609,6 +627,7 @@ def generate_v30_fea(specs: dict) -> str:
         lines.append(f"}} split_sfx3{tag};")
 
         lines.append(f"lookup split_pfx3{tag} {{")
+        lines.append(f"  ignore sub {cf('D')} {cf('I')} {cf('S')}' {cf('H')} {ac};")
         for pfx in [
             "DIS", "PRE", "PRO", "CON", "COM", "OUT", "SUB", "NON", "MIS",
             "BIO", "GEO", "ECO", "NEO", "UNI", "TRI", "ISO", "SYN", "SYM",
@@ -669,7 +688,7 @@ def generate_v30_fea(specs: dict) -> str:
                     b.append(f"  sub {pre} {cx}' lookup {ins} {cx} {ts};")
                 add_lkp(f"syll_{stage}_dbl_p{p}{tag}", b)
 
-            # Tier 2: Split BEFORE protected 2-letter Onset Cluster (5 class patterns cover all 19 onsets!)
+            # Tier 2: Split BEFORE protected 2-letter Onset Cluster (5 class patterns cover all 20 onsets incl. GH!)
             for p in pos_order:
                 rem = min_len - p
                 if rem < 3:
@@ -678,24 +697,28 @@ def generate_v30_fea(specs: dict) -> str:
                 ts_sp = (" " + ts) if ts else ""
                 if p == 2:
                     l_pats = [f"{av} {ar}'", f"{ac} {av}'"]
-                elif p == 3:
-                    l_pats = [f"{ar} {av} {ar}'", f"{av} {ac} {ac}'"]
-                elif p == 4:
-                    l_pats = [f"{ar} {ar} {av} {ar}'", f"{ar} {av} {ac} {ac}'"]
                 else:
-                    l_pats = [f"{ar} {ar} {ar} {av} {ar}'", f"{ar} {ar} {av} {ac} {ac}'"]
+                    l_pats = [
+                        " ".join([ar] * (p - 1)) + f" {av}'",
+                        " ".join([ar] * (p - 2)) + f" {av} {ac}'",
+                        " ".join([ar] * (p - 3)) + f" {av} {ac} {ac}'",
+                    ]
                 wild_l = " ".join([ar] * (p - 1)) + f" {ar}'"
+                pre_ui = " ".join([ar] * (p - 1))
                 b = [f"  ignore sub {ar} {wild_l} {ac} {ar} {av}{ts_sp};"]
                 if p in exact_len_pos:
                     b.append(f"  ignore sub {wild_l} {ac} {ar} {av}{ts_sp} {ar};")
+                # Keep English UGH/IGH codas intact before vowels (TOUGH|ER, ROUGH|ER, WEIGH|ER) while allowing SPA|GHETTI!
+                ui = "@UI_AC" if ac_mode else "@UI"
+                b.append(f"  ignore sub {pre_ui} {ui}' {cf('G')} {cf('H')} {av}{ts_sp};")
                 for lp in l_pats:
                     for o1, o2 in onset_pats:
                         b.append(f"  sub {lp} lookup {ins} {o1} {o2} {av}{ts_sp};")
                 add_lkp(f"syll_{stage}_onset_p{p}{tag}", b)
 
-            # Tier 3: Split AFTER Coda Pair CK (..CK|V)
+            # Tier 3: Split AFTER Coda Clusters CK (..CK|V), GH (..GH|C, ..[UI]GH|V), and TCH (..TCH|L)
             if include_coda:
-                coda_ps = [4, 5, 3] if stage == "7" else [4, 5]
+                coda_ps = [4, 5, 3] if stage == "7" else [4, 5, 6]
                 for p in coda_ps:
                     rem = min_len - p
                     if rem < 2:
@@ -704,13 +727,29 @@ def generate_v30_fea(specs: dict) -> str:
                     ts_sp = (" " + ts) if ts else ""
                     pre = " ".join([ar] * (p - 2))
                     c1, c2 = cf("C"), cf("K")
+                    g1, g2 = cf("G"), cf("H")
+                    ui = "@UI_AC" if ac_mode else "@UI"
+                    pre_gh = (" ".join([ar] * (p - 3)) + " ") if p > 3 else ""
                     b = [
                         f"  ignore sub {ar} {pre} {c1} {c2}' {av}{ts_sp};",
                         f"  sub {pre} {c1} {c2}' lookup {ins} {av}{ts_sp};",
+                        f"  ignore sub {ar} {pre} {g1} {g2}' {ac}{ts_sp};",
+                        f"  sub {pre} {g1} {g2}' lookup {ins} {ac}{ts_sp};",
                     ]
+                    if p >= 3:
+                        b.extend([
+                            f"  ignore sub {ar} {pre_gh}{ui} {g1} {g2}' {av}{ts_sp};",
+                            f"  sub {pre_gh}{ui} {g1} {g2}' lookup {ins} {av}{ts_sp};",
+                        ])
+                    if p >= 4:
+                        pre_tch = " ".join([ar] * (p - 3))
+                        b.extend([
+                            f"  ignore sub {ar} {pre_tch} {cf('T')} {cf('C')} {cf('H')}' {ar}{ts_sp};",
+                            f"  sub {pre_tch} {cf('T')} {cf('C')} {cf('H')}' lookup {ins} {ar}{ts_sp};",
+                        ])
                     add_lkp(f"syll_{stage}_coda_p{p}{tag}", b)
 
-            # Tier 4: Hetero-consonant VC|CV (skipping all 19 onsets + CK via 6 class-compressed ignore guards!)
+            # Tier 4: Hetero-consonant VC|CV (skipping all 20 onsets + CK + TCH via class-compressed ignore guards!)
             for p in pos_order:
                 rem = min_len - p
                 ts = tail_str(rem - 1)
@@ -720,12 +759,22 @@ def generate_v30_fea(specs: dict) -> str:
                     l_pats = [f"{ar} {av} {ac}'", f"{av} {ac} {ac}'"]
                 elif p == 4:
                     l_pats = [f"{ar} {ar} {av} {ac}'", f"{ar} {av} {ac} {ac}'"]
+                elif p == 5:
+                    l_pats = [f"{ar} {ar} {ar} {av} {ac}'", f"{ar} {ar} {av} {ac} {ac}'", f"{ar} {av} {ac} {ac} {ac}'"]
                 else:
-                    l_pats = [f"{ar} {ar} {ar} {av} {ac}'", f"{ar} {ar} {av} {ac} {ac}'"]
+                    l_pats = [
+                        " ".join([ar] * (p - 2)) + f" {av} {ac}'",
+                        " ".join([ar] * (p - 3)) + f" {av} {ac} {ac}'",
+                        " ".join([ar] * (p - 4)) + f" {av} {ac} {ac} {ac}'",
+                    ]
                 wild_pre = " ".join([ar] * (p - 1))
                 b = [f"  ignore sub {ar} {wild_pre} {ac}' {ac} {ts};"]
                 if p in exact_len_pos:
                     b.append(f"  ignore sub {wild_pre} {ac}' {ac} {ts} {ar};")
+                if rem >= 2:
+                    ts_tch = tail_str(rem - 2)
+                    ts_tch_sp = (" " + ts_tch) if ts_tch else ""
+                    b.append(f"  ignore sub {wild_pre} {cf('T')}' {cf('C')} {cf('H')}{ts_tch_sp};")
                 for g1, g2 in guard_pats:
                     b.append(f"  ignore sub {wild_pre} {g1}' {g2} {ts};")
                 for lp in l_pats:
@@ -760,16 +809,33 @@ def generate_v30_fea(specs: dict) -> str:
         lines.append(f"}} chunk_11_13{tag};")
         syll_refs.append(f"chunk_11_13{tag}")
 
-        # C. 9-10 letter runs: split into 2 compact blocks at syllable boundary (pos 4, 5, or 3 on len=9), fallback 4
+        # C. 9-10 letter runs: front-light syllable boundary (pos 4, 5, or 3 on len=9), then p=6 syllable rescue (MILLEN|NIUM, CAPPUC|CINO, RESTAU|RANT, AUSTRA|LIAN!), fallback 4
         emit_syll_stage("9", 9, [4, 5, 3], exact_len_pos={3: 9}, include_coda=True)
+        emit_syll_stage("9p6", 9, [6])
         lines.append(f"lookup chunk_9_10{tag} {{")
         lines.append(f"  ignore sub {ar} {ar} {ar} {ar} {ar}' " + " ".join([ar] * 5) + ";")
         lines.append(f"  sub {ar} {ar} {ar} {ar}' lookup {ins} " + " ".join([ar] * 5) + ";")
         lines.append(f"}} chunk_9_10{tag};")
         syll_refs.append(f"chunk_9_10{tag}")
 
-        # D. 7-8 letter runs: split into 2 compact blocks at syllable boundary (pos 3, 4, or 2), fallback 3
+        # D. 7-8 letter runs: syllable boundary (pos 3, 4, or 2), then 3-consonant-onset/SQU pos-5 rescue (STRAN|GER, STREN|GTH, SQUIR|REL), then vowel-safe fallback
         emit_syll_stage("7", 7, [3, 4, 2], include_coda=True)
+        lines.append(f"lookup syll_7_ccc5{tag} {{")
+        lines.append(f"  ignore sub {ar} {ac} {ac} {ac} {av} {ac}' {ac} {ar};")
+        lines.append(f"  ignore sub {ar} {cf('S')} {cf('Q')} {cf('U')} {av} {ac}' {ac} {ar};")
+        lines.append(f"  ignore sub {ac} {ac} {ac} {av} {cf('T')}' {cf('C')} {cf('H')};")
+        for g1, g2 in guard_pats:
+            lines.append(f"  ignore sub {ac} {ac} {ac} {av} {g1}' {g2} {ar};")
+            lines.append(f"  ignore sub {cf('S')} {cf('Q')} {cf('U')} {av} {g1}' {g2} {ar};")
+        lines.append(f"  sub {ac} {ac} {ac} {av} {ac}' lookup {ins} {ac} {ar};")
+        lines.append(f"  sub {cf('S')} {cf('Q')} {cf('U')} {av} {ac}' lookup {ins} {ac} {ar};")
+        lines.append(f"}} syll_7_ccc5{tag};")
+        syll_refs.append(f"syll_7_ccc5{tag}")
+        lines.append(f"lookup chunk_7_8_ccc4{tag} {{")
+        lines.append(f"  ignore sub {ar} {ac} {ac} {ac} {av}' {ar} {ar} {ar};")
+        lines.append(f"  sub {ac} {ac} {ac} {av}' lookup {ins} {ar} {ar} {ar};")
+        lines.append(f"}} chunk_7_8_ccc4{tag};")
+        syll_refs.append(f"chunk_7_8_ccc4{tag}")
         lines.append(f"lookup chunk_7_8{tag} {{")
         lines.append(f"  sub {ar} {ar} {ar}' lookup {ins} {ar} {ar} {ar} {ar};")
         lines.append(f"}} chunk_7_8{tag};")
@@ -1031,11 +1097,11 @@ def build_font(
     fb.setupNameTable({
         "familyName": family_name,
         "styleName": style_name,
-        "uniqueFontIdentifier": f"6.400;{tag_id};{ps_name}",
+        "uniqueFontIdentifier": f"6.500;{tag_id};{ps_name}",
         "fullName": f"{family_name} {style_name}",
-        "version": "Version 6.400",
+        "version": "Version 6.500",
         "psName": ps_name,
-        "copyright": f"{family_name} ({zh_desc}, English Squared.) v6.4 — Automated English Square Word Typeface. SIL OFL 1.1.",
+        "copyright": f"{family_name} ({zh_desc}, English Squared.) v6.5 — Automated English Square Word Typeface. SIL OFL 1.1.",
         "licenseDescription": "This Font Software is licensed under the SIL Open Font License, Version 1.1.",
         "licenseInfoURL": "https://scripts.sil.org/OFL",
     })
