@@ -1384,14 +1384,14 @@ def draw_enclosure(ch: str, frame: tuple[float, float, float, float] = (80, -52,
         parts.append(cal_ring(x0, y0, x1, y1, vw * 1.02, vw * 1.02, hw * 1.08, hw * 1.08, rx, rx, ry, ry, exp=2.24))
 
     elif ch == "P":
-        # Chinese 尸 / 户 calligraphic half-enclosure: crisp tapered left stem + sleek flat upper loop cradling 1-3 letters!
+        # Chinese 尸 / 户 calligraphic half-enclosure: crisp tapered left stem + taut 32%-height upper loop cradling 1-3 tall letters!
         parts.append(stroke_v(L, y1, y0 + 0.05 * vw, vw * 1.04, top_serif="join_right", bot_style="taper"))
-        py0 = y0 + 0.59 * H_tot
+        py0 = y0 + 0.68 * H_tot
         bh_p = y1 - py0
         parts.append(cal_bowl_attached(
             L, py0, x1, y1,
             vw_r=vw * 1.00, hw_b=hw * 1.02, hw_t=hw * 1.06,
-            rx_r=min(W_tot * 0.40, bh_p * 0.49),
+            rx_r=min(W_tot * 0.38, bh_p * 0.49),
             ry_b=bh_p * 0.49, ry_t=bh_p * 0.49, exp=2.16,
         ))
 

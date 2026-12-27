@@ -1,5 +1,5 @@
 """
-Tsquare Type System v6.8 — 词方字族 (Word², English Squared.)
+Tsquare Type System v6.9 — 词方字族 (Word², English Squared.)
 Four contrasting, independently engineered OpenType English Square Word families (SIL OFL 1.1):
   1. Tsquare Press  (词方刻本 — Woodblock Calligraphic Serif):     Regular 400 & Bold 700 (.ttf + .woff)
   2. Tsquare Metric (词方尺规 — 18°/14° Chisel-Bevel Sans):        Regular 400 & Bold 700 (.ttf + .woff)
@@ -138,13 +138,13 @@ def build_v30_slots(engine_mode: str = "shu", weight_boost: float = 1.00):
             "o": ((222, 106, 778, 694), (222, 106, 888, 694)),
         }
         CAV_U3 = (248, 122, 752, 780)
-        CAV_P = (240, -40, 945, 434)
+        CAV_P = (240, -40, 945, 514)
         IN1 = {
             "c": (232, 108, 882, 692),
             "f": (254, -34, 902, 690),
             "g": (232, 108, 732, 692),
             "l": (242, 100, 892, 796),
-            "p": (248, -36, 908, 434),
+            "p": (248, -36, 908, 514),
             "u": (256, 126, 744, 772),
         }
     else:
@@ -165,13 +165,13 @@ def build_v30_slots(engine_mode: str = "shu", weight_boost: float = 1.00):
             "o": ((220, 88, 780, 712),  (220, 88, 890, 712)),
         }
         CAV_U3 = (248, 106, 752, 780)
-        CAV_P = (238, -40, 945, 440)
+        CAV_P = (238, -40, 945, 520)
         IN1 = {
             "c": (228, 86, 882, 714),
             "f": (252, -34, 902, 710),
             "g": (228, 86, 732, 714),
             "l": (240, 82, 892, 798),
-            "p": (246, -36, 908, 440),
+            "p": (246, -36, 908, 520),
             "u": (256, 112, 744, 772),
         }
 
@@ -1198,11 +1198,11 @@ def build_font(
     fb.setupNameTable({
         "familyName": family_name,
         "styleName": style_name,
-        "uniqueFontIdentifier": f"6.800;{tag_id};{ps_name}",
+        "uniqueFontIdentifier": f"6.900;{tag_id};{ps_name}",
         "fullName": f"{family_name} {style_name}",
-        "version": "Version 6.800",
+        "version": "Version 6.900",
         "psName": ps_name,
-        "copyright": f"{family_name} ({zh_desc}, English Squared.) v6.8 — Automated English Square Word Typeface. SIL OFL 1.1.",
+        "copyright": f"{family_name} ({zh_desc}, English Squared.) v6.9 — Automated English Square Word Typeface. SIL OFL 1.1.",
         "licenseDescription": "This Font Software is licensed under the SIL Open Font License, Version 1.1.",
         "licenseInfoURL": "https://scripts.sil.org/OFL",
     })

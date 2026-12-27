@@ -852,15 +852,15 @@ def draw_enclosure(ch: str, frame: tuple[float, float, float, float] = (80, -52,
         parts.append(super_ring(x0, y0, x1, y1, vw, hw, rx, rx, ry, ry, exp=2.48))
 
     elif ch == "P":
-        # Architectural 尸 / 户 half-enclosure: sleek upper stadium bowl (anti-clog counter) + clean vertical stem!
-        py0 = y0 + 0.59 * H
+        # Architectural 尸 / 户 half-enclosure: taut 32%-height upper stadium bowl (anti-clog counter) + clean vertical stem!
+        py0 = y0 + 0.68 * H
         bh_p = y1 - py0
-        hw_p = min(hw * 0.94, bh_p * 0.26)
+        hw_p = min(hw * 0.94, bh_p * 0.275)
         parts.append(hei_vstem(x0, y0, x0 + vw, y1, flare=0.024, top_bevel_deg=0.0))
         parts.append(super_ring(
             x0, py0, x1, y1, vw, hw_p,
-            0.0, min(W * 0.40, bh_p * 0.49), bh_p * 0.49, bh_p * 0.49,
-            exp=2.32, vw_right=vw * 0.98,
+            0.0, min(W * 0.38, bh_p * 0.49), bh_p * 0.49, bh_p * 0.49,
+            exp=2.34, vw_right=vw * 0.96,
         ))
 
     elif ch == "U":
