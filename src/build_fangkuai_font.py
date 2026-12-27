@@ -1,5 +1,5 @@
 """
-Tsquare Type System v6.7 — 词方字族 (Word², English Squared.)
+Tsquare Type System v6.8 — 词方字族 (Word², English Squared.)
 Four contrasting, independently engineered OpenType English Square Word families (SIL OFL 1.1):
   1. Tsquare Press  (词方刻本 — Woodblock Calligraphic Serif):     Regular 400 & Bold 700 (.ttf + .woff)
   2. Tsquare Metric (词方尺规 — 18°/14° Chisel-Bevel Sans):        Regular 400 & Bold 700 (.ttf + .woff)
@@ -11,6 +11,7 @@ OpenType Modes:
   - ss01: Optional Progressive Intra-Word Weight Decay (heavy leads -> light follows; ALL-CAPS stays bold unless ss03 is on)
   - ss02: Optional Chinese-Grid Tight Spacing (ultra-compact inter-word spacing matching CJK grid)
   - ss03: Optional Uniform Case Weight (disables ALL-CAPS bold emphasis for uniform weight across all letter cases)
+  - ss04: Optional Non-Enclosed O & U (disables O outer frame & U bottom cradle, using clean left-right layout)
 """
 
 import argparse
@@ -999,7 +1000,8 @@ def generate_v30_fea(specs: dict) -> str:
         lines.append("")
 
     # Named Stylistic Set lookups in exact execution order:
-    # ss03_unbold_ac runs BEFORE ss01_decay so enabling BOTH ss03+ss01 cleanly decays ALL-CAPS too!
+    # 1) ss03_unbold_ac -> 2) ss04_no_ou_enc -> 3) ss01_decay
+    # Ensures ALL 16 combinations of ss01/ss02/ss03/ss04 compose cleanly with ZERO extra glyphs!
     lines.append("lookup ss03_unbold_ac {")
     for sname, (_, _, _, letters, _) in specs.items():
         if not sname.endswith("_ac"):
@@ -1009,6 +1011,37 @@ def generate_v30_fea(specs: dict) -> str:
             for ch in letters:
                 lines.append(f"  sub {ch}.{sname} by {ch}.{base_s};")
     lines.append("} ss03_unbold_ac;")
+    lines.append("")
+
+    ou_slot_map = [
+        ("enc2_u",   "l2"),
+        ("in_u_1",   "r2"),
+        ("enc_u",    "lr_l"),
+        ("in_u_l",   "lr_rt"),
+        ("in_u_r",   "lr_rb"),
+        ("enc_o",    "lr_l"),
+        ("in_o_l",   "lr_rt"),
+        ("in_o_r",   "lr_rb"),
+        ("in_o_t",   "lr_rt"),
+        ("in_o_bl",  "lr_rbl"),
+        ("in_o_br",  "lr_rbr"),
+        ("in_o_tl",  "lr_rtl"),
+        ("in_o_tr",  "lr_rtr"),
+        ("enc6_o",   "lr_l"),
+        ("in6_o_tl", "lr6_rtl"),
+        ("in6_o_tr", "lr6_rtr"),
+        ("in6_o_b1", "lr6_rb1"),
+        ("in6_o_b2", "lr6_rb2"),
+        ("in6_o_b3", "lr6_rb3"),
+    ]
+    lines.append("lookup ss04_no_ou_enc {")
+    for sfx in ("", "_k1", "_k2", "_ac"):
+        for src_base, dst_base in ou_slot_map:
+            src_s, dst_s = f"{src_base}{sfx}", f"{dst_base}{sfx}"
+            if src_s in specs and dst_s in specs:
+                for ch in specs[src_s][3]:
+                    lines.append(f"  sub {ch}.{src_s} by {ch}.{dst_s};")
+    lines.append("} ss04_no_ou_enc;")
     lines.append("")
 
     lines.append("lookup ss01_decay {")
@@ -1048,6 +1081,13 @@ def generate_v30_fea(specs: dict) -> str:
     lines.append('  featureNames { name 3 1 0x0409 "Uniform Case Weight (No ALL-CAPS Bold)"; };')
     lines.append("  lookup ss03_unbold_ac;")
     lines.append("} ss03;")
+    lines.append("")
+
+    # Optional Stylistic Set 4 (ss04): Non-Enclosed O & U (O no outer frame, U no bottom cradle!)
+    lines.append("feature ss04 {")
+    lines.append('  featureNames { name 3 1 0x0409 "Non-Enclosed O & U (Left-Right Layout)"; };')
+    lines.append("  lookup ss04_no_ou_enc;")
+    lines.append("} ss04;")
     lines.append("")
 
     return "\n".join(lines)
@@ -1158,11 +1198,11 @@ def build_font(
     fb.setupNameTable({
         "familyName": family_name,
         "styleName": style_name,
-        "uniqueFontIdentifier": f"6.700;{tag_id};{ps_name}",
+        "uniqueFontIdentifier": f"6.800;{tag_id};{ps_name}",
         "fullName": f"{family_name} {style_name}",
-        "version": "Version 6.700",
+        "version": "Version 6.800",
         "psName": ps_name,
-        "copyright": f"{family_name} ({zh_desc}, English Squared.) v6.7 — Automated English Square Word Typeface. SIL OFL 1.1.",
+        "copyright": f"{family_name} ({zh_desc}, English Squared.) v6.8 — Automated English Square Word Typeface. SIL OFL 1.1.",
         "licenseDescription": "This Font Software is licensed under the SIL Open Font License, Version 1.1.",
         "licenseInfoURL": "https://scripts.sil.org/OFL",
     })
