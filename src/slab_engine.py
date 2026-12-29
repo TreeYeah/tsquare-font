@@ -943,11 +943,11 @@ def draw_punctuation(ch: str, weight_boost: float = 1.0, cjk_mode: bool = True) 
     rc = 14.0 * math.sqrt(wb)
     parts: list[skia.Path] = []
     if ch == ".":
-        # Image 1 iconic warm bold round dot / thick warm ring!
+        # Warm rounded solid English period dot!
         if cjk_mode:
             p = skia.Path()
-            p.addCircle(215, 58, 72 * math.sqrt(wb))
-            return p, 440
+            p.addCircle(175, 30, 66 * math.sqrt(wb))
+            return p, 350
         p = skia.Path()
         p.addCircle(155, 42, 54 * math.sqrt(wb))
         return p, 310

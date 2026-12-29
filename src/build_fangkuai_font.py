@@ -1,5 +1,5 @@
 """
-Tsquare Type System v6.9 — 词方字族 (Word², English Squared.)
+Tsquare Type System v7.0 — 词方字族 (Word², English Squared.)
 Four contrasting, independently engineered OpenType English Square Word families (SIL OFL 1.1):
   1. Tsquare Press  (词方刻本 — Woodblock Calligraphic Serif):     Regular 400 & Bold 700 (.ttf + .woff)
   2. Tsquare Metric (词方尺规 — 18°/14° Chisel-Bevel Sans):        Regular 400 & Bold 700 (.ttf + .woff)
@@ -77,10 +77,9 @@ ADV_LINK = 0
 
 def _draw_shu_cjk_punct(ch: str, wb: float) -> tuple[skia.Path, int]:
     if ch == ".":
-        outer = skia.Path(); outer.addCircle(225, 62, 104)
-        inner = skia.Path(); inner.addCircle(225, 62, max(30.0, 104 - 33 * wb))
-        res = skia.Op(outer, inner, skia.PathOp.kDifference_PathOp)
-        return (res if res is not None else outer), 500
+        p = skia.Path()
+        p.addCircle(165, 24, 58 * math.sqrt(wb))
+        return p, 330
     elif ch == ",":
         pts = shu_eng.sample_cubic((205, 104), (250, 40), (206, -42), (134, -100), 12)
         scales = [1.16 - 0.86 * (i / (len(pts) - 1)) for i in range(len(pts))]
@@ -1198,11 +1197,11 @@ def build_font(
     fb.setupNameTable({
         "familyName": family_name,
         "styleName": style_name,
-        "uniqueFontIdentifier": f"6.900;{tag_id};{ps_name}",
+        "uniqueFontIdentifier": f"7.000;{tag_id};{ps_name}",
         "fullName": f"{family_name} {style_name}",
-        "version": "Version 6.900",
+        "version": "Version 7.000",
         "psName": ps_name,
-        "copyright": f"{family_name} ({zh_desc}, English Squared.) v6.9 — Automated English Square Word Typeface. SIL OFL 1.1.",
+        "copyright": f"{family_name} ({zh_desc}, English Squared.) v7.0 — Automated English Square Word Typeface. SIL OFL 1.1.",
         "licenseDescription": "This Font Software is licensed under the SIL Open Font License, Version 1.1.",
         "licenseInfoURL": "https://scripts.sil.org/OFL",
     })

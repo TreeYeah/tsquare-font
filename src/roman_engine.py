@@ -1219,10 +1219,8 @@ def draw_punctuation(ch: str, weight_boost: float = 1.0, cjk_mode: bool = True) 
     parts: list[skia.Path] = []
     if ch == ".":
         if cjk_mode:
-            # Iconic Image-2 crisp thin editorial CJK circle `。`!
-            outer = _circle_poly(225, 62, 98, 28)
-            inner = _circle_poly(225, 62, max(36.0, 98 - 28 * (0.75 + 0.25 * wb)), 28)
-            return diff_path(outer, inner), 490
+            # Crisp Didone solid round English period dot!
+            return _circle_poly(165, 24, 56 * math.sqrt(wb), 24), 330
         return _circle_poly(145, 36, 48 * math.sqrt(wb), 22), 290
     elif ch == ",":
         pts = sample_cubic((205, 102), (244, 38), (204, -44), (138, -100), 12)

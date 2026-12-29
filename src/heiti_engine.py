@@ -1042,9 +1042,8 @@ def draw_punctuation(ch: str, weight_boost: float = 1.0, cjk_mode: bool = True) 
     parts: list[skia.Path] = []
     if ch == ".":
         if cjk_mode:
-            outer = skia.Path(); outer.addCircle(225, 62, 102)
-            inner = skia.Path(); inner.addCircle(225, 62, max(30.0, 102 - 39 * wb))
-            return diff_path(outer, inner), 500
+            p = skia.Path(); p.addCircle(165, 24, 56 * math.sqrt(wb))
+            return p, 330
         p = skia.Path(); p.addCircle(145, 34, 48 * math.sqrt(wb))
         return p, 290
     elif ch == ",":
