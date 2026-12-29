@@ -1034,35 +1034,87 @@ def draw_digit(ch: str, box: tuple[float, float, float, float] = (52, -10, 528, 
 
 
 # ---------------------------------------------------------------------------
-# Unified Jade-Bevel Punctuation & Full ASCII Symbols
+# Unified Architectural Rectilinear Punctuation & Full ASCII Symbols
 # ---------------------------------------------------------------------------
+
+def hei_dot(cx: float, cy: float, size: float) -> skia.Path:
+    """Crisp pure rectilinear architectural square dot (0° flat top & bottom, rock-solid baseline)."""
+    return rect_path(cx - 0.5 * size, cy - 0.5 * size, cx + 0.5 * size, cy + 0.5 * size)
+
+
+def hei_comma_wedge(cx: float, y_bot: float, head_sz: float, tail_drop: float, tail_shift: float, flip: bool = False) -> skia.Path:
+    """Clean rectilinear architectural comma/apostrophe: crisp square head (0° flat top) + straight tapered tail."""
+    x0 = cx - 0.5 * head_sz
+    x1 = cx + 0.5 * head_sz
+    y1 = y_bot + head_sz
+    tip_w = max(20.0, head_sz * 0.34)
+    tx_r = x1 - tail_shift
+    tx_l = tx_r - tip_w
+    ty = y_bot - tail_drop
+    ix_join = x0 + head_sz * 0.42
+    pts = [
+        (x0, y1),
+        (x1, y1),
+        (x1, y_bot - head_sz * 0.04),
+        (tx_r, ty),
+        (tx_l, ty),
+        (ix_join, y_bot),
+        (x0, y_bot),
+    ]
+    p = _poly_path(pts)
+    if flip:
+        m = skia.Matrix()
+        my = 0.5 * (y1 + ty)
+        m.setAll(-1.0, 0.0, 2.0 * cx, 0.0, -1.0, 2.0 * my, 0.0, 0.0, 1.0)
+        p.transform(m)
+    return p
+
 
 def draw_punctuation(ch: str, weight_boost: float = 1.0, cjk_mode: bool = True) -> tuple[skia.Path, int]:
     wb = weight_boost
     parts: list[skia.Path] = []
+    ds = 96.0 * math.sqrt(wb)
+    y_base = -38.0
+
     if ch == ".":
         if cjk_mode:
-            p = skia.Path(); p.addCircle(165, 24, 56 * math.sqrt(wb))
-            return p, 330
-        p = skia.Path(); p.addCircle(145, 34, 48 * math.sqrt(wb))
-        return p, 290
+            s = 102.0 * math.sqrt(wb)
+            return hei_dot(160.0, y_base + 0.5 * s, s), 320
+        s = 92.0 * math.sqrt(wb)
+        return hei_dot(140.0, y_base + 0.5 * s, s), 280
     elif ch == ",":
-        pts = sample_cubic((210, 104), (236, 36), (206, -42), (144, -96), 12)
-        scales = [1.08 - 0.70 * (i / (len(pts) - 1)) for i in range(len(pts))]
-        return smooth_ribbon(pts, 50 * wb, 56 * wb, width_scales=scales, cap_start="horizontal", cap_end="horizontal"), 460
+        s = 98.0 * math.sqrt(wb)
+        return hei_comma_wedge(185.0, y_base + 2.0, s, tail_drop=92.0, tail_shift=72.0), 350
     elif ch == "!":
-        parts.append(hei_vstem(235 - 33 * wb, 195, 235 + 33 * wb, 755, flare=0.026, top_bevel_deg=14.0))
-        c = skia.Path(); c.addCircle(235, 36, 48 * math.sqrt(wb))
-        parts.append(c)
-        return union_paths(parts), 480
+        cx = 215.0
+        tw = 38.0 * wb
+        bw = 26.0 * wb
+        stem = _poly_path([
+            (cx - tw, 772.0), (cx + tw, 772.0),
+            (cx + bw, 185.0), (cx - bw, 185.0),
+        ])
+        parts.append(stem)
+        parts.append(hei_dot(cx, y_base + 0.5 * ds, ds))
+        return union_paths(parts), 430
     elif ch == "?":
-        pts = (
-            sample_cubic((130, 620), (138, 785), (400, 785), (400, 610), 14)[:-1]
-            + sample_cubic((400, 610), (400, 480), (252, 460), (252, 215), 14)
-        )
-        parts.append(smooth_ribbon(pts, 56 * wb, 64 * wb, cap_start="horizontal", cap_end="horizontal"))
-        c = skia.Path(); c.addCircle(252, 36, 48 * math.sqrt(wb))
-        parts.append(c)
+        # Kink-free architectural superelliptical Question Mark (exp=2.40) + crisp pure square dot!
+        hw_q = 56.0 * wb
+        vw_q = 64.0 * wb
+        x_l, x_r = 96.0, 434.0
+        y_top = 776.0
+        cx_st = 252.0
+        L = x_l + 0.5 * vw_q
+        R = x_r - 0.5 * vw_q
+        T = y_top - 0.5 * hw_q
+        rx_u = 0.5 * (R - L)
+        ry_u = 166.0
+        cy_u = T - ry_u
+        arch_left = _super_arc(L + rx_u, cy_u, rx_u, ry_u, math.pi * 1.00, math.pi * 0.5, 2.40, 14)[:-1]
+        arch_right = _super_arc(R - rx_u, cy_u, rx_u, ry_u, math.pi * 0.5, 0.0, 2.40, 14)[:-1]
+        turn_s = sample_cubic((R, cy_u), (R, 468.0), (cx_st, 472.0), (cx_st, 322.0), 18)
+        pts_q = [(L, cy_u - 10.0)] + arch_left + arch_right + turn_s + [(cx_st, 185.0)]
+        parts.append(smooth_ribbon(pts_q, hw_q, vw_q, cap_start="horizontal", cap_end="horizontal"))
+        parts.append(hei_dot(cx_st, y_base + 0.5 * ds, ds))
         return union_paths(parts), 520
     elif ch == "-":
         return hei_hbar(75, 362 - 25 * wb, 425, 362 + 25 * wb, flare=0.0, right_cut_deg=18.0), 500
@@ -1071,40 +1123,41 @@ def draw_punctuation(ch: str, weight_boost: float = 1.0, cjk_mode: bool = True) 
     elif ch == "\u2014":
         return hei_hbar(55, 362 - 24 * wb, 945, 362 + 24 * wb, flare=0.0, right_cut_deg=18.0), 1000
     elif ch == "\u2026":
-        for cx in (155, 425, 695):
-            c = skia.Path(); c.addCircle(cx, 42, 46 * math.sqrt(wb))
-            parts.append(c)
-        return union_paths(parts), 850
+        s = 90.0 * math.sqrt(wb)
+        for cx in (135.0, 395.0, 655.0):
+            parts.append(hei_dot(cx, y_base + 0.5 * s, s))
+        return union_paths(parts), 790
     elif ch == "\u00b7":
-        p = skia.Path(); p.addCircle(230, 368, 52 * math.sqrt(wb))
-        return p, 460
+        s = 96.0 * math.sqrt(wb)
+        return hei_dot(210.0, 368.0, s), 420
     elif ch == "\u2022":
-        p = skia.Path(); p.addCircle(265, 368, 82 * math.sqrt(wb))
-        return p, 530
+        s = 148.0 * math.sqrt(wb)
+        return hei_dot(250.0, 368.0, s), 500
     elif ch == ":":
-        c1 = skia.Path(); c1.addCircle(225, 455, 46 * math.sqrt(wb))
-        c2 = skia.Path(); c2.addCircle(225, 52, 46 * math.sqrt(wb))
-        return union_paths([c1, c2]), 450
+        cx = 185.0
+        s = 94.0 * math.sqrt(wb)
+        return union_paths([hei_dot(cx, 468.0, s), hei_dot(cx, y_base + 0.5 * s, s)]), 370
     elif ch == ";":
-        c1 = skia.Path(); c1.addCircle(225, 455, 46 * math.sqrt(wb))
-        pts = sample_cubic((225, 74), (254, 16), (222, -56), (158, -108), 12)
-        scales = [1.08 - 0.70 * (i / (len(pts) - 1)) for i in range(len(pts))]
-        return union_paths([c1, smooth_ribbon(pts, 44 * wb, 50 * wb, width_scales=scales, cap_start="horizontal", cap_end="horizontal")]), 450
+        cx = 185.0
+        s = 94.0 * math.sqrt(wb)
+        return union_paths([hei_dot(cx, 468.0, s), hei_comma_wedge(cx, y_base + 2.0, s, tail_drop=92.0, tail_shift=70.0)]), 370
     elif ch in ("'", "\u2019"):
-        pts = sample_cubic((96, 748), (114, 692), (88, 608), (48, 562), 10)
-        scales = [1.08 - 0.68 * (i / (len(pts) - 1)) for i in range(len(pts))]
-        return smooth_ribbon(pts, 38 * wb, 44 * wb, width_scales=scales, cap_start="horizontal", cap_end="horizontal"), 175
+        s = 76.0 * math.sqrt(wb)
+        return hei_comma_wedge(102.0, 696.0, s, tail_drop=116.0, tail_shift=50.0), 185
     elif ch == "`":
         sh = horiz_slice_w(100, 165, 44 * wb, 74.0)
         return _poly_path([(105, 758), (105 + sh, 758), (215, 593), (215 - sh, 593)]), 310
     elif ch == "\u2018":
-        pts = sample_cubic((142, 562), (122, 618), (148, 702), (188, 748), 10)
-        scales = [1.08 - 0.68 * (i / (len(pts) - 1)) for i in range(len(pts))]
-        return smooth_ribbon(pts, 38 * wb, 44 * wb, width_scales=scales, cap_start="horizontal", cap_end="horizontal"), 230
+        s = 76.0 * math.sqrt(wb)
+        return hei_comma_wedge(108.0, 696.0, s, tail_drop=116.0, tail_shift=50.0, flip=True), 215
     elif ch == '"':
-        p1 = hei_vstem(145 - 24 * wb, 525, 145 + 24 * wb, 765, flare=0.0, top_bevel_deg=14.0)
-        p2 = hei_vstem(285 - 24 * wb, 525, 285 + 24 * wb, 765, flare=0.0, top_bevel_deg=14.0)
-        return union_paths([p1, p2]), 430
+        tw, bw = 26.0 * wb, 19.0 * wb
+        for cx in (140.0, 280.0):
+            parts.append(_poly_path([
+                (cx - tw, 772.0), (cx + tw, 772.0),
+                (cx + bw, 530.0), (cx - bw, 530.0),
+            ]))
+        return union_paths(parts), 420
     elif ch == "\u201c":
         if cjk_mode:
             w = 52 * wb; h = 48 * wb
@@ -1126,15 +1179,16 @@ def draw_punctuation(ch: str, weight_boost: float = 1.0, cjk_mode: bool = True) 
         p2 = skia.Path(p1); p2.offset(135, 0)
         return union_paths([p1, p2]), 380
     elif ch == "(":
-        pts = sample_cubic((325, 775), (145, 580), (145, 127), (325, -68), 22)
+        pts = sample_cubic((312, 775), (144, 582), (144, 128), (312, -68), 24)
         n = len(pts)
-        scales = [0.66 + 0.36 * math.sin(math.pi * i / (n - 1)) for i in range(n)]
-        return smooth_ribbon(pts, 48 * wb, 52 * wb, width_scales=scales, cap_start="flat", cap_end="flat"), 420
+        scales = [0.74 + 0.28 * math.sin(math.pi * i / (n - 1)) for i in range(n)]
+        return smooth_ribbon(pts, 46 * wb, 52 * wb, width_scales=scales, cap_start="flat", cap_end="flat"), 400
     elif ch == ")":
-        pts = sample_cubic((95, 775), (275, 580), (275, 127), (95, -68), 22)
-        n = len(pts)
-        scales = [0.66 + 0.36 * math.sin(math.pi * i / (n - 1)) for i in range(n)]
-        return smooth_ribbon(pts, 48 * wb, 52 * wb, width_scales=scales, cap_start="flat", cap_end="flat"), 420
+        p, adv = draw_punctuation("(", wb, cjk_mode=cjk_mode)
+        m = skia.Matrix()
+        m.setAll(-1.0, 0.0, adv, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0)
+        p.transform(m)
+        return p, adv
     elif ch == "[":
         w = 50 * wb; h = 46 * wb
         parts += [rect_path(145, -68, 145 + w, 775), hei_hbar(145, 775 - h, 345, 775, flare=0.0, right_cut_deg=18.0), hei_hbar(145, -68, 345, -68 + h, flare=0.0, right_cut_deg=18.0)]
@@ -1186,7 +1240,7 @@ def draw_punctuation(ch: str, weight_boost: float = 1.0, cjk_mode: bool = True) 
     elif ch == "^":
         return miter_chevron((125, 495), (340, 765), (555, 495), 48 * wb), 680
     elif ch == "*":
-        cx, cy, r = 290.0, 525.0, 166.0
+        cx, cy, r = 290.0, 560.0, 164.0
         for k in range(3):
             ang = math.pi / 2 + k * math.pi / 3
             parts.append(diag_strip((cx + r * math.cos(ang), cy + r * math.sin(ang)), (cx - r * math.cos(ang), cy - r * math.sin(ang)), 42 * wb))
@@ -1212,7 +1266,25 @@ def draw_punctuation(ch: str, weight_boost: float = 1.0, cjk_mode: bool = True) 
         ]
         return union_paths(parts), 780
     elif ch == "@":
-        return draw_single_stroke_at(wb, 44.0, 48.0, is_hei=True), 875
+        w_adj = 1.0 + 0.78 * (wb - 1.0)
+        hw_a, vw_a = 49.0 * w_adj, 55.0 * w_adj
+        inner = (
+            sample_cubic((598, 488), (552, 588), (342, 592), (288, 442), 16)[:-1]
+            + sample_cubic((288, 442), (248, 330), (298, 192), (432, 192), 16)[:-1]
+            + sample_cubic((432, 192), (538, 192), (582, 282), (598, 365), 12)
+        )
+        outer = (
+            sample_cubic((604, 562), (598, 425), (582, 275), (602, 224), 14)[:-1]
+            + sample_cubic((602, 224), (634, 162), (776, 194), (788, 385), 16)[:-1]
+            + sample_cubic((788, 385), (804, 655), (642, 776), (455, 776), 18)[:-1]
+            + sample_cubic((455, 776), (220, 776), (104, 610), (104, 372), 18)[:-1]
+            + sample_cubic((104, 372), (104, 108), (272, -40), (498, -40), 18)[:-1]
+            + sample_cubic((498, -40), (618, -40), (695, -8), (748, 28), 10)
+        )
+        return union_paths([
+            smooth_ribbon(inner, hw_a, vw_a, cap_start="flat", cap_end="flat"),
+            smooth_ribbon(outer, hw_a * 0.96, vw_a * 0.96, cap_start="horizontal", cap_end="vertical"),
+        ]), 880
     return skia.Path(), 480
 
 

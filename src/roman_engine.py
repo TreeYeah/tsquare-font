@@ -447,17 +447,162 @@ def draw_didone_S(x0: float, y0: float, x1: float, y1: float, vw: float, hw: flo
 
 
 def draw_didone_ampersand(wb: float) -> skia.Path:
+    """High-Contrast Didone Ampersand (`&`) with generous upper counter & crisp flush Didot hairline terminal serifs."""
+    hw_e = 24.0 * (0.75 + 0.25 * wb)
+    vw_e = 78.0 * wb
     pts = (
-        sample_cubic((725, -22), (572, 128), (396, 315), (266, 515), 18)[:-1]
-        + sample_cubic((266, 515), (212, 600), (222, 766), (378, 766), 16)[:-1]
-        + sample_cubic((378, 766), (512, 766), (532, 636), (475, 535), 16)[:-1]
-        + sample_cubic((475, 535), (415, 435), (140, 368), (140, 178), 20)[:-1]
-        + sample_cubic((140, 178), (140, -18), (345, -48), (485, 48), 18)[:-1]
-        + sample_cubic((485, 48), (578, 112), (636, 228), (682, 355), 16)
+        sample_cubic((734, -38), (578, 126), (396, 315), (262, 515), 18)[:-1]
+        + sample_cubic((262, 515), (206, 604), (218, 770), (382, 770), 16)[:-1]
+        + sample_cubic((382, 770), (522, 770), (540, 636), (482, 534), 16)[:-1]
+        + sample_cubic((482, 534), (420, 434), (138, 368), (138, 178), 20)[:-1]
+        + sample_cubic((138, 178), (138, -22), (346, -48), (492, 46), 18)[:-1]
+        + sample_cubic((492, 46), (594, 112), (664, 226), (694, 344), 16)
     )
     n = len(pts)
-    scales = [0.96 + 0.28 * math.exp(-((i / (n - 1) - 0.10) / 0.14) ** 2) - 0.14 * math.exp(-((i / (n - 1) - 0.50) / 0.11) ** 2) for i in range(n)]
-    return smooth_ribbon(pts, 25.0 * wb, 80.0 * wb, width_scales=scales, cap_start="horizontal", cap_end="horizontal")
+    scales = [0.98 - 0.12 * math.exp(-((i / (n - 1) - 0.50) / 0.12) ** 2) for i in range(n)]
+    body = clip_box(smooth_ribbon(pts, hw_e, vw_e, width_scales=scales, cap_start="horizontal", cap_end="horizontal"), 60.0, -38.0, 820.0, 800.0)
+    sh = max(16.0, hw_e * 0.90)
+    s_arm = rect_path(624.0, 344.0 - sh, 760.0, 344.0)
+    s_foot = rect_path(662.0, -38.0, 778.0, -38.0 + sh)
+    return union_paths([body, s_arm, s_foot])
+
+
+def draw_didone_at(wb: float) -> skia.Path:
+    """True High-Contrast Didone `@` (thick vertical outer flanks, hairline crowns, seamless inner `a`)."""
+    w_adj = 1.0 + 0.80 * (wb - 1.0)
+    hw_a = 21.0 * (0.75 + 0.25 * w_adj)
+    vw_a = 60.0 * w_adj
+    inner = (
+        sample_cubic((598, 496), (546, 590), (334, 594), (276, 434), 16)[:-1]
+        + sample_cubic((276, 434), (234, 314), (294, 178), (434, 178), 16)[:-1]
+        + sample_cubic((434, 178), (534, 178), (580, 272), (595, 366), 12)
+    )
+    outer = (
+        sample_cubic((602, 542), (596, 412), (578, 266), (602, 212), 14)[:-1]
+        + sample_cubic((602, 212), (634, 152), (776, 188), (792, 386), 16)[:-1]
+        + sample_cubic((792, 386), (808, 662), (642, 778), (452, 778), 18)[:-1]
+        + sample_cubic((452, 778), (212, 778), (98, 608), (98, 372), 18)[:-1]
+        + sample_cubic((98, 372), (98, 104), (272, -44), (506, -44), 18)[:-1]
+        + sample_cubic((506, -44), (622, -44), (696, -12), (748, 22), 10)
+    )
+    n_out = len(outer)
+    sc_out = [1.0 - 0.35 * max(0.0, (i / (n_out - 1) - 0.88) / 0.12) for i in range(n_out)]
+    return union_paths([
+        smooth_ribbon(inner, hw_a, vw_a * 0.96, cap_start="flat", cap_end="flat"),
+        smooth_ribbon(outer, hw_a * 0.96, vw_a, width_scales=sc_out, cap_start="horizontal", cap_end="flat"),
+    ])
+
+
+def _didone_comma_path(cx: float, cy: float, r: float, tail_dx: float, tail_dy: float, flip: bool = False) -> skia.Path:
+    """TRUE single-closed-contour Bodoni/Didot pearl-crescent comma/apostrophe (ZERO glued circle bump!)."""
+    a_out = math.radians(-4.0)
+    arc_pearl = _arc_pts(cx, cy, r, a_out, math.radians(276.0), steps=28)
+    p_out = arc_pearl[0]
+    p_in = arc_pearl[-1]
+    tip = (cx - tail_dx, cy - tail_dy)
+    c_in = sample_cubic(
+        p_in,
+        (p_in[0] + 0.04 * r, p_in[1] - 0.45 * tail_dy),
+        (tip[0] + 0.56 * tail_dx, tip[1] + 0.24 * tail_dy),
+        tip,
+        16,
+    )
+    t_arr_x, t_arr_y = -math.sin(a_out), math.cos(a_out)
+    ctrl_out_2 = (p_out[0] - t_arr_x * (0.48 * tail_dy), p_out[1] - t_arr_y * (0.48 * tail_dy))
+    ctrl_out_1 = (tip[0] + 0.78 * tail_dx, tip[1] + 0.14 * tail_dy)
+    c_out = sample_cubic(tip, ctrl_out_1, ctrl_out_2, p_out, 18)
+    pts = arc_pearl + c_in[1:] + c_out[1:-1]
+    p = _poly_path(pts)
+    if flip:
+        my = 0.5 * ((cy + r) + tip[1])
+        m = skia.Matrix()
+        m.setAll(-1.0, 0.0, 2.0 * cx, 0.0, -1.0, 2.0 * my, 0.0, 0.0, 1.0)
+        p.transform(m)
+    return p
+
+
+def _didone_teardrop_club(cx: float, y_top: float, y_bot: float, rx_top: float, ry_top: float, half_bot: float) -> skia.Path:
+    """Classical Bodoni/Didot sculpted teardrop club (for `!`, `"`, and tilted `` ` ``)."""
+    cy_t = y_top - ry_top
+    top_arc = [
+        (cx + rx_top * math.cos(math.pi * i / 20), cy_t + ry_top * math.sin(math.pi * i / 20))
+        for i in range(21)
+    ]
+    H_t = cy_t - y_bot
+    left_c = sample_cubic(
+        (cx - rx_top, cy_t),
+        (cx - rx_top, cy_t - 0.34 * H_t),
+        (cx - half_bot - 0.18 * (rx_top - half_bot), y_bot + 0.32 * H_t),
+        (cx - half_bot, y_bot),
+        16,
+    )
+    right_c = sample_cubic(
+        (cx + half_bot, y_bot),
+        (cx + half_bot + 0.18 * (rx_top - half_bot), y_bot + 0.32 * H_t),
+        (cx + rx_top, cy_t - 0.34 * H_t),
+        (cx + rx_top, cy_t),
+        16,
+    )
+    return _poly_path(top_arc + left_c[1:] + right_c[1:-1])
+
+
+def _didone_question_mark(wb: float) -> skia.Path:
+    """Museum-grade Bodoni/Didot Question Mark: single closed contour with C1 teardrop ball & G2 stem!"""
+    hw_c = 23.0 * (0.75 + 0.25 * wb)
+    vw_r = 84.0 * wb
+    st_w = 25.0 * (0.75 + 0.25 * wb)
+    st_w_mid = 33.0 * (0.75 + 0.25 * wb)
+    r_b = 43.0 * math.sqrt(wb)
+    x_left, x_right = 104.0, 436.0
+    y_top, cx_st, y_stem_bot = 776.0, 250.0, 198.0
+    ball_cx, ball_cy = x_left + r_b, 620.0
+    x_crown, y_belly = 258.0, 610.0
+
+    c_out1 = sample_cubic((x_left, ball_cy), (x_left, y_top - 48.0), (x_left + 58.0, y_top), (x_crown, y_top), 16)
+    c_out2 = sample_cubic((x_crown, y_top), (x_right - 50.0, y_top), (x_right, y_top - 52.0), (x_right, y_belly), 16)
+    c_out3 = sample_cubic((x_right, y_belly), (x_right, 472.0), (cx_st + 0.5 * st_w_mid, 456.0), (cx_st + 0.5 * st_w_mid, 326.0), 18)
+    c_out4 = sample_cubic((cx_st + 0.5 * st_w_mid, 326.0), (cx_st + 0.5 * st_w_mid, 275.0), (cx_st + 0.5 * st_w, 240.0), (cx_st + 0.5 * st_w, y_stem_bot), 8)
+    c_in4 = sample_cubic((cx_st - 0.5 * st_w, y_stem_bot), (cx_st - 0.5 * st_w, 240.0), (cx_st - 0.5 * st_w_mid, 275.0), (cx_st - 0.5 * st_w_mid, 332.0), 8)
+    x_in_r = x_right - vw_r
+    c_in3 = sample_cubic((cx_st - 0.5 * st_w_mid, 332.0), (cx_st - 0.5 * st_w_mid, 466.0), (x_in_r, 488.0), (x_in_r, y_belly + 6.0), 18)
+    c_in2 = sample_cubic((x_in_r, y_belly + 6.0), (x_in_r, y_top - hw_c - 42.0), (x_in_r - 36.0, y_top - hw_c), (x_crown, y_top - hw_c), 16)
+    th_in = math.radians(24.0)
+    arc_ball = _arc_pts(ball_cx, ball_cy, r_b, th_in, -math.pi, steps=20)
+    p_in = arc_ball[0]
+    dy_neck = max(8.0, (y_top - hw_c) - p_in[1])
+    c_in1 = sample_cubic(
+        (x_crown, y_top - hw_c),
+        (ball_cx + r_b + 0.16 * max(8.0, x_crown - (ball_cx + r_b)), y_top - hw_c),
+        (p_in[0] - math.sin(th_in) * (0.42 * dy_neck), p_in[1] + math.cos(th_in) * (0.42 * dy_neck)),
+        p_in,
+        14,
+    )
+    poly = c_out1 + c_out2[1:] + c_out3[1:] + c_out4[1:] + c_in4 + c_in3[1:] + c_in2[1:] + c_in1[1:] + arc_ball[1:-1]
+    r_dot = 47.0 * math.sqrt(wb)
+    return union_paths([_poly_path(poly), _circle_poly(cx_st, -38.0 + r_dot + 2.0, r_dot, 24)])
+
+
+def draw_didone_asterisk(wb: float) -> skia.Path:
+    """Classical 6-petal Didone flared teardrop asterisk."""
+    cx, cy = 295.0, 558.0
+    r_outer = 160.0
+    r_tip = 25.0 * math.sqrt(wb)
+    r_core = 13.0 * wb
+    parts = []
+    for k in range(6):
+        ang = math.pi / 2 + k * math.pi / 3
+        ux, uy = math.cos(ang), math.sin(ang)
+        nx, ny = -uy, ux
+        tx, ty = cx + (r_outer - r_tip) * ux, cy + (r_outer - r_tip) * uy
+        parts.append(_poly_path([
+            (cx + r_core * nx, cy + r_core * ny),
+            (tx + r_tip * 0.92 * nx, ty + r_tip * 0.92 * ny),
+            (tx - r_tip * 0.92 * nx, ty - r_tip * 0.92 * ny),
+            (cx - r_core * nx, cy - r_core * ny),
+        ]))
+        parts.append(_circle_poly(tx, ty, r_tip, 16))
+    parts.append(_circle_poly(cx, cy, r_core * 1.3, 14))
+    return union_paths(parts)
 
 
 # ---------------------------------------------------------------------------
@@ -1215,30 +1360,25 @@ def draw_digit(ch: str, box: tuple[float, float, float, float] = (52, -10, 528, 
 def draw_punctuation(ch: str, weight_boost: float = 1.0, cjk_mode: bool = True) -> tuple[skia.Path, int]:
     wb = weight_boost
     hw_p = 26.0 * (0.75 + 0.25 * wb)
-    vw_p = 68.0 * wb
+    y_base = -38.0
     parts: list[skia.Path] = []
     if ch == ".":
         if cjk_mode:
-            # Crisp Didone solid round English period dot!
-            return _circle_poly(165, 24, 56 * math.sqrt(wb), 24), 330
-        return _circle_poly(145, 36, 48 * math.sqrt(wb), 22), 290
+            r = 50.0 * math.sqrt(wb)
+            return _circle_poly(162, y_base + r + 2.0, r, 26), 325
+        r = 45.0 * math.sqrt(wb)
+        return _circle_poly(142, y_base + r + 2.0, r, 24), 285
     elif ch == ",":
-        pts = sample_cubic((205, 102), (244, 38), (204, -44), (138, -100), 12)
-        scales = [1.14 - 0.86 * (i / (len(pts) - 1)) for i in range(len(pts))]
-        return union_paths([_circle_poly(205, 96, 46 * math.sqrt(wb), 20), smooth_ribbon(pts, 36 * wb, 52 * wb, width_scales=scales, cap_start="flat", cap_end="point")]), 450
+        r = 46.0 * math.sqrt(wb)
+        return _didone_comma_path(188, y_base + r + 8.0, r, tail_dx=92.0, tail_dy=136.0), 355
     elif ch == "!":
-        # Classical tapered Didone exclamation mark + crisp round dot!
-        pts_ex = [(235 - 38 * wb, 758), (235 + 38 * wb, 758), (235 + 14 * wb, 200), (235 - 14 * wb, 200)]
-        parts.append(_poly_path(pts_ex))
-        parts.append(_circle_poly(235, 38, 48 * math.sqrt(wb), 22))
-        return union_paths(parts), 470
+        cx = 225.0
+        r_dot = 47.0 * math.sqrt(wb)
+        parts.append(_didone_teardrop_club(cx, 774.0, 198.0, 42.0 * math.sqrt(wb), 52.0 * math.sqrt(wb), 10.5 * wb))
+        parts.append(_circle_poly(cx, y_base + r_dot + 2.0, r_dot, 24))
+        return union_paths(parts), 450
     elif ch == "?":
-        rq = 35.0 * wb
-        pts = sample_cubic((136, 622), (136, 778), (402, 778), (402, 608), 16)[:-1] + sample_cubic((402, 608), (402, 478), (252, 460), (252, 215), 14)
-        parts.append(smooth_ribbon(pts, 28 * wb, 70 * wb, cap_start="flat", cap_end="horizontal"))
-        parts.append(_circle_poly(136, 622, rq, 22))
-        parts.append(_circle_poly(252, 38, 48 * math.sqrt(wb), 22))
-        return union_paths(parts), 520
+        return _didone_question_mark(wb), 520
     elif ch == "-":
         return rect_path(75, 362 - 0.5 * hw_p, 425, 362 + 0.5 * hw_p), 500
     elif ch == "\u2013":
@@ -1246,54 +1386,55 @@ def draw_punctuation(ch: str, weight_boost: float = 1.0, cjk_mode: bool = True) 
     elif ch == "\u2014":
         return rect_path(55, 362 - 0.5 * hw_p, 945, 362 + 0.5 * hw_p), 1000
     elif ch == "\u2026":
-        for cx in (155, 425, 695):
-            parts.append(_circle_poly(cx, 40, 44 * math.sqrt(wb), 20))
-        return union_paths(parts), 850
+        r = 43.0 * math.sqrt(wb)
+        for cx in (135, 395, 655):
+            parts.append(_circle_poly(cx, y_base + r + 2.0, r, 22))
+        return union_paths(parts), 790
     elif ch == "\u00b7":
-        return _circle_poly(235, 372, 48 * math.sqrt(wb), 20), 470
+        return _circle_poly(210, 368, 46 * math.sqrt(wb), 22), 420
     elif ch == "\u2022":
-        return _circle_poly(275, 372, 82 * math.sqrt(wb), 24), 550
+        return _circle_poly(255, 368, 78 * math.sqrt(wb), 26), 510
     elif ch == ":":
-        return union_paths([_circle_poly(225, 455, 46 * math.sqrt(wb), 20), _circle_poly(225, 48, 46 * math.sqrt(wb), 20)]), 450
+        r = 45.0 * math.sqrt(wb)
+        return union_paths([_circle_poly(185, 452, r, 24), _circle_poly(185, y_base + r + 2.0, r, 24)]), 370
     elif ch == ";":
-        c1 = _circle_poly(225, 455, 46 * math.sqrt(wb), 20)
-        pts = sample_cubic((225, 74), (260, 18), (222, -56), (156, -110), 12)
-        scales = [1.14 - 0.86 * (i / (len(pts) - 1)) for i in range(len(pts))]
-        return union_paths([c1, _circle_poly(225, 70, 42 * math.sqrt(wb), 20), smooth_ribbon(pts, 34 * wb, 48 * wb, width_scales=scales, cap_start="flat", cap_end="point")]), 450
+        r = 45.0 * math.sqrt(wb)
+        return union_paths([_circle_poly(185, 452, r, 24), _didone_comma_path(185, y_base + r + 8.0, r, tail_dx=90.0, tail_dy=134.0)]), 370
     elif ch in ("'", "\u2019"):
-        pts = sample_cubic((96, 748), (120, 694), (90, 610), (48, 562), 10)
-        scales = [1.12 - 0.82 * (i / (len(pts) - 1)) for i in range(len(pts))]
-        return union_paths([_circle_poly(96, 742, 34 * math.sqrt(wb), 18), smooth_ribbon(pts, 26 * wb, 42 * wb, width_scales=scales, cap_start="flat", cap_end="point")]), 175
+        r = 37.0 * math.sqrt(wb)
+        return _didone_comma_path(104, 736.0, r, tail_dx=64.0, tail_dy=138.0), 180
     elif ch == "`":
-        pts = sample_cubic((112, 758), (150, 706), (186, 648), (215, 592), 10)
-        scales = [1.12 - 0.80 * (i / (len(pts) - 1)) for i in range(len(pts))]
-        return smooth_ribbon(pts, 26 * wb, 44 * wb, width_scales=scales, cap_start="flat", cap_end="point"), 310
+        # Sleek tilted Didone teardrop grave accent (angled down-right cleanly!)
+        p_g = _didone_teardrop_club(155.0, 774.0, 586.0, 31.0 * math.sqrt(wb), 35.0 * math.sqrt(wb), 8.0 * wb)
+        m = skia.Matrix()
+        m.setRotate(26.0, 155.0, 680.0)
+        p_g.transform(m)
+        return p_g, 295
     elif ch == "\u2018":
-        pts = sample_cubic((144, 562), (118, 618), (148, 702), (192, 748), 10)
-        scales = [1.12 - 0.82 * (i / (len(pts) - 1)) for i in range(len(pts))]
-        return union_paths([_circle_poly(144, 568, 34 * math.sqrt(wb), 18), smooth_ribbon(pts, 26 * wb, 42 * wb, width_scales=scales, cap_start="flat", cap_end="point")]), 230
+        r = 37.0 * math.sqrt(wb)
+        return _didone_comma_path(112, 736.0, r, tail_dx=64.0, tail_dy=138.0, flip=True), 215
     elif ch == '"':
-        p1 = _poly_path([(145 - 24 * wb, 765), (145 + 24 * wb, 765), (145 + 10 * wb, 525), (145 - 10 * wb, 525)])
-        p2 = _poly_path([(285 - 24 * wb, 765), (285 + 24 * wb, 765), (285 + 10 * wb, 525), (285 - 10 * wb, 525)])
-        return union_paths([p1, p2]), 430
+        p1 = _didone_teardrop_club(142.0, 774.0, 520.0, 24.0 * math.sqrt(wb), 30.0 * math.sqrt(wb), 8.0 * wb)
+        p2 = _didone_teardrop_club(282.0, 774.0, 520.0, 24.0 * math.sqrt(wb), 30.0 * math.sqrt(wb), 8.0 * wb)
+        return union_paths([p1, p2]), 424
     elif ch == "\u201c":
         if cjk_mode:
-            # Iconic Image-2 razor-crisp hairline CJK corner bracket `「`!
-            w = 34 * (0.75 + 0.25 * wb)
-            h = 26 * (0.75 + 0.25 * wb)
-            return union_paths([rect_path(185, 435, 185 + w, 785), rect_path(185, 785 - h, 455, 785)]), 475
+            # High-contrast luxury editorial Didone CJK corner bracket `「`!
+            w = 44.0 * wb
+            h = 22.0 * (0.75 + 0.25 * wb)
+            return union_paths([rect_path(182, 435, 182 + w, 785), rect_path(182, 785 - h, 455, 785)]), 475
         p1, _ = draw_punctuation("\u2018", wb, cjk_mode=False)
-        p2 = skia.Path(p1); p2.offset(135, 0)
-        return union_paths([p1, p2]), 400
+        p2 = skia.Path(p1); p2.offset(130, 0)
+        return union_paths([p1, p2]), 390
     elif ch == "\u201d":
         if cjk_mode:
-            # Iconic Image-2 razor-crisp hairline CJK corner bracket `」`!
-            w = 34 * (0.75 + 0.25 * wb)
-            h = 26 * (0.75 + 0.25 * wb)
+            # High-contrast luxury editorial Didone CJK corner bracket `」`!
+            w = 44.0 * wb
+            h = 22.0 * (0.75 + 0.25 * wb)
             return union_paths([rect_path(295 - w, -48, 295, 305), rect_path(20, -48, 295, -48 + h)]), 450
         p1, _ = draw_punctuation("\u2019", wb, cjk_mode=False)
-        p2 = skia.Path(p1); p2.offset(135, 0)
-        return union_paths([p1, p2]), 380
+        p2 = skia.Path(p1); p2.offset(130, 0)
+        return union_paths([p1, p2]), 370
     elif ch == "(":
         pts = sample_cubic((332, 785), (146, 588), (146, 127), (332, -70), 22)
         n = len(pts)
@@ -1309,15 +1450,23 @@ def draw_punctuation(ch: str, weight_boost: float = 1.0, cjk_mode: bool = True) 
     elif ch == "]":
         return union_paths([rect_path(270 - 48 * wb, -68, 270, 775), rect_path(75, 775 - hw_p, 270, 775), rect_path(75, -68, 270, -68 + hw_p)]), 420
     elif ch == "{":
-        pts1 = sample_cubic((340, 775), (195, 775), (218, 560), (218, 465), 14)[:-1] + sample_cubic((218, 465), (218, 385), (175, 362), (105, 355), 10)
-        pts2 = sample_cubic((105, 355), (175, 348), (218, 325), (218, 245), 10)[:-1] + sample_cubic((218, 245), (218, 150), (195, -68), (340, -68), 14)
-        tip = _poly_path([(100, 355), (155, 372), (155, 338)])
-        return union_paths([smooth_ribbon(pts1, hw_p, 52 * wb), smooth_ribbon(pts2, hw_p, 52 * wb), tip]), 420
+        pts1 = sample_cubic((340, 775), (195, 775), (218, 560), (218, 465), 14)[:-1] + sample_cubic((218, 465), (218, 385), (175, 362), (104, 355), 10)
+        pts2 = sample_cubic((104, 355), (175, 348), (218, 325), (218, 245), 10)[:-1] + sample_cubic((218, 245), (218, 150), (195, -68), (340, -68), 14)
+        n1, n2 = len(pts1), len(pts2)
+        sc1 = [0.65 + 0.35 * math.sin(math.pi * i / (n1 - 1)) for i in range(n1)]
+        sc2 = [0.65 + 0.35 * math.sin(math.pi * i / (n2 - 1)) for i in range(n2)]
+        tip = _poly_path([(96, 355), (160, 372), (160, 338)])
+        return union_paths([
+            smooth_ribbon(pts1, hw_p * 0.92, 56 * wb, width_scales=sc1, cap_start="vertical", cap_end="flat"),
+            smooth_ribbon(pts2, hw_p * 0.92, 56 * wb, width_scales=sc2, cap_start="flat", cap_end="vertical"),
+            tip,
+        ]), 420
     elif ch == "}":
-        pts1 = sample_cubic((80, 775), (225, 775), (202, 560), (202, 465), 14)[:-1] + sample_cubic((202, 465), (202, 385), (245, 362), (315, 355), 10)
-        pts2 = sample_cubic((315, 355), (245, 348), (202, 325), (202, 245), 10)[:-1] + sample_cubic((202, 245), (202, 150), (225, -68), (80, -68), 14)
-        tip = _poly_path([(320, 355), (265, 372), (265, 338)])
-        return union_paths([smooth_ribbon(pts1, hw_p, 52 * wb), smooth_ribbon(pts2, hw_p, 52 * wb), tip]), 420
+        p, adv = draw_punctuation("{", wb, cjk_mode=cjk_mode)
+        m = skia.Matrix()
+        m.setAll(-1.0, 0.0, adv, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0)
+        p.transform(m)
+        return p, adv
     elif ch == "/":
         sh_s = horiz_slice_w(360, 855, 34 * wb, 64.0)
         return _poly_path([(455 - sh_s, 785), (455, 785), (95 + sh_s, -70), (95, -70)]), 540
@@ -1339,18 +1488,15 @@ def draw_punctuation(ch: str, weight_boost: float = 1.0, cjk_mode: bool = True) 
         from heiti_engine import miter_chevron
         return miter_chevron((145, 615), (575, 370), (145, 125), 34 * wb), 720
     elif ch == "~":
-        pts = sample_cubic((90, 355), (240, 500), (460, 230), (620, 385), 18)
-        return smooth_ribbon(pts, hw_p * 1.1, 46 * wb, cap_start="vertical", cap_end="vertical"), 710
+        pts = sample_cubic((90, 355), (240, 505), (460, 225), (620, 385), 20)
+        n = len(pts)
+        scales = [0.46 + 0.64 * math.sin(math.pi * i / (n - 1)) for i in range(n)]
+        return smooth_ribbon(pts, hw_p * 0.95, 58 * wb, width_scales=scales, cap_start="vertical", cap_end="vertical"), 710
     elif ch == "^":
         from heiti_engine import miter_chevron
         return miter_chevron((130, 505), (350, 785), (570, 505), 34 * wb), 700
     elif ch == "*":
-        from heiti_engine import diag_strip
-        cx, cy, r = 300.0, 540.0, 172.0
-        for k in range(3):
-            ang = math.pi / 2 + k * math.pi / 3
-            parts.append(diag_strip((cx + r * math.cos(ang), cy + r * math.sin(ang)), (cx - r * math.cos(ang), cy - r * math.sin(ang)), 32 * wb))
-        return union_paths(parts), 600
+        return draw_didone_asterisk(wb), 590
     elif ch == "$":
         parts.append(draw_letter("S", (135, 38, 635, 702), weight_boost=wb))
         parts.append(rect_path(385 - 16 * wb, -68, 385 + 16 * wb, 795))
@@ -1371,7 +1517,7 @@ def draw_punctuation(ch: str, weight_boost: float = 1.0, cjk_mode: bool = True) 
             rect_path(100, 225 - 0.55 * hw_p, 680, 225 + 0.55 * hw_p),
         ]), 780
     elif ch == "@":
-        return draw_single_stroke_at(wb, 24.0, 56.0, is_hei=True), 875
+        return draw_didone_at(wb), 885
     return skia.Path(), 500
 
 

@@ -11,14 +11,14 @@
 
 A playful open-source OpenType typeface that folds standard English words into square blocks as you type in Word, macOS, browsers, and design tools.
 
-- **一键下载字体**：前往本仓库 [Releases](https://github.com/TreeYeah/tsquare-font/releases) 下载最新 **`Tsquare-v7.0.zip`**（完整包含 4 字族 8 款桌面 `.ttf` 与网页 `.woff`）。
+- **一键下载字体**：前往本仓库 [Releases](https://github.com/TreeYeah/tsquare-font/releases) 下载最新 **`Tsquare-v7.1.zip`**（完整包含 4 字族 8 款桌面 `.ttf` 与网页 `.woff`）。
 - **在线试打体验**：直接在浏览器访问 [在线试打页 (GitHub Pages)](https://treeyeah.github.io/tsquare-font/)（本地也可直接双击根目录 `index.html` 打开）。
 
 ---
 
 ## 四大字族与字重 / Families & Weights
 
-`v7.0` 全系列包含 **4 套**风格截然不同、独立参数化绘制的字族，各含 `Regular (400)` 与 `Bold (700)` 两个字重（共 8 款字体）：
+`v7.1` 全系列包含 **4 套**风格截然不同、独立参数化绘制的字族，各含 `Regular (400)` 与 `Bold (700)` 两个字重（共 8 款字体）：
 
 | 字族名称 | 英文名 | 风格特征 | 推荐搭配中文字体 |
 | :--- | :--- | :--- | :--- |
@@ -44,7 +44,7 @@ A playful open-source OpenType typeface that folds standard English words into s
 ## 安装与使用 / Installation & Usage
 
 ### 1. 桌面端安装（Windows / macOS）
-1. 下载 [Releases](https://github.com/TreeYeah/tsquare-font/releases) 中的 `Tsquare-v7.0.zip`，或进入 `fonts/ttf/` 目录获取 8 个 `.ttf` 文件。
+1. 下载 [Releases](https://github.com/TreeYeah/tsquare-font/releases) 中的 `Tsquare-v7.1.zip`，或进入 `fonts/ttf/` 目录获取 8 个 `.ttf` 文件。
 2. **Windows**：全选 8 个 `.ttf` 文件 → 右键 → 选择「为所有用户安装」（或「安装」）。安装后重启 Word / WPS / 设计软件即可在字体列表中找到 `Tsquare Press`、`Tsquare Metric`、`Tsquare Slab` 与 `Tsquare Roman`。
 3. **macOS**：双击 `.ttf` 文件，在「字体册」中点击安装即可。
 

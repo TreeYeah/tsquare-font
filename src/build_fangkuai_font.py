@@ -1,5 +1,5 @@
 """
-Tsquare Type System v7.0 — 词方字族 (Word², English Squared.)
+Tsquare Type System v7.1 — 词方字族 (Word², English Squared.)
 Four contrasting, independently engineered OpenType English Square Word families (SIL OFL 1.1):
   1. Tsquare Press  (词方刻本 — Woodblock Calligraphic Serif):     Regular 400 & Bold 700 (.ttf + .woff)
   2. Tsquare Metric (词方尺规 — 18°/14° Chisel-Bevel Sans):        Regular 400 & Bold 700 (.ttf + .woff)
@@ -1197,11 +1197,11 @@ def build_font(
     fb.setupNameTable({
         "familyName": family_name,
         "styleName": style_name,
-        "uniqueFontIdentifier": f"7.000;{tag_id};{ps_name}",
+        "uniqueFontIdentifier": f"7.100;{tag_id};{ps_name}",
         "fullName": f"{family_name} {style_name}",
-        "version": "Version 7.000",
+        "version": "Version 7.100",
         "psName": ps_name,
-        "copyright": f"{family_name} ({zh_desc}, English Squared.) v7.0 — Automated English Square Word Typeface. SIL OFL 1.1.",
+        "copyright": f"{family_name} ({zh_desc}, English Squared.) v7.1 — Automated English Square Word Typeface. SIL OFL 1.1.",
         "licenseDescription": "This Font Software is licensed under the SIL Open Font License, Version 1.1.",
         "licenseInfoURL": "https://scripts.sil.org/OFL",
     })
