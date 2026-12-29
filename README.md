@@ -7,9 +7,9 @@
 
 ## 简介 / Overview
 
-**词方 Tsquare** 是一个做来好玩、但在字形工程上认真打磨的实验性开源字族。无需任何插件、输入法或脚本，装上字体后在 Word、PPT、WPS、设计软件或网页里正常输入英文，OpenType 引擎就会把每个单词实时折叠成类似汉字结构的方块字。
+**词方 Tsquare** 是一个做来好玩的开源英文字族。无需任何插件、输入法或脚本，装上字体后在 Word、PPT、WPS、设计软件或网页里正常输入英文，就能把每个单词实时折成类似汉字结构的方块字。
 
-Built purely with OpenType GSUB lookups and parametric geometry, **Tsquare** folds standard Latin words into cohesive square word-blocks as you type in Microsoft Word, macOS, browsers, and design tools.
+A playful open-source OpenType typeface that folds standard English words into square blocks as you type in Word, macOS, browsers, and design tools.
 
 - **一键下载字体**：前往本仓库 [Releases](https://github.com/TreeYeah/tsquare-font/releases) 下载最新 **`Tsquare-v7.0.zip`**（完整包含 4 字族 8 款桌面 `.ttf` 与网页 `.woff`）。
 - **在线试打体验**：直接在浏览器访问 [在线试打页 (GitHub Pages)](https://treeyeah.github.io/tsquare-font/)（本地也可直接双击根目录 `index.html` 打开）。
