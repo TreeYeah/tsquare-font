@@ -1565,7 +1565,7 @@ def draw_punctuation(ch: str, weight_boost: float = 1.0) -> tuple[skia.Path, int
         parts.append(c)
         return union_paths(parts), 520
     elif ch == "-":
-        return stroke_h(75, 362, 425, 34 * wb, serif_right=False, slope=0.0), 500
+        return stroke_h(55, 362, 305, 34 * wb, serif_right=False, slope=0.0), 360
     elif ch == "\u2013":
         return stroke_h(75, 362, 605, 34 * wb, serif_right=False, slope=0.0), 680
     elif ch == "\u2014":
@@ -1721,7 +1721,7 @@ def _signed_area(pts: list[tuple[float, float]]) -> float:
     return 0.5 * a
 
 
-def skia_path_to_ttglyph(path: skia.Path) -> Glyph:
+def skia_path_to_ttglyph(path: skia.Path, fit_curves: bool = True) -> Glyph:
     if path is None or path.isEmpty():
         g = Glyph()
         g.numberOfContours = 0
@@ -1834,7 +1834,17 @@ def skia_path_to_ttglyph(path: skia.Path) -> Glyph:
     coords = []
     flags = []
     end_pts = []
+    if fit_curves:
+        import bezier_utils
     for c in fixed_contours:
+        if fit_curves and len(c) > 6 and all(p[2] == 1 for p in c):
+            fitted = bezier_utils.fit_polygon_contour_to_tt([(p[0], p[1]) for p in c], max_err=0.90)
+            if len(fitted) >= 3:
+                for ix, iy, on in fitted:
+                    coords.append((ix, iy))
+                    flags.append(on)
+                end_pts.append(len(coords) - 1)
+                continue
         for x, y, on in c:
             coords.append((int(round(x)), int(round(y))))
             flags.append(1 if on else 0)

@@ -269,8 +269,8 @@ def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: f
     else:
         w_ref = x1 - x0
         hw, vw = calc_slab_weights(x0, y0, x1, y1)
-    max_vw_r = 0.345 if weight_boost > 1.38 else (0.295 if weight_boost > 1.20 else 0.265)
-    max_hw_r = 0.275 if weight_boost > 1.38 else (0.235 if weight_boost > 1.20 else 0.212)
+    max_vw_r = 0.292 if weight_boost > 1.32 else (0.278 if weight_boost > 1.18 else 0.262)
+    max_hw_r = 0.255 if weight_boost > 1.32 else (0.230 if weight_boost > 1.18 else 0.212)
     hw = min(hw * weight_boost, max(18.0, (y1 - y0) * max_hw_r))
     vw = min(vw * weight_boost, max(21.5, w_ref * max_vw_r))
     if ch == "I":
@@ -294,26 +294,29 @@ def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: f
     if ch == "A":
         y_top = y1 + ovs_p
         H_a = y_top - y0
-        ax0, ax1 = x0 + ext * 0.68, x1 - ext * 0.68
+        is_narrow_a = H_a > 1.35 * W
+        ax0 = x0 + ext * (0.34 if is_narrow_a else 0.64)
+        ax1 = x1 - ext * (0.34 if is_narrow_a else 0.64)
         aW = max(vw * 2.2, ax1 - ax0)
-        apex_w = min(vw * 1.16, aW * 0.26)
+        apex_w = min(vw * (0.94 if is_narrow_a else 1.14), aW * 0.23)
         dx_leg = (MX - 0.5 * apex_w) - ax0
-        leg_h = max(apex_w * 0.56, horiz_slice_w(dx_leg, H_a, vw * 0.94, aW * 0.35))
-        leg_l = _poly_path([(MX - 0.5 * apex_w, y_top), (MX - 0.5 * apex_w + leg_h * 0.92, y_top), (ax0 + leg_h, y0), (ax0, y0)])
-        leg_r = _poly_path([(MX + 0.5 * apex_w - leg_h * 0.92, y_top), (MX + 0.5 * apex_w, y_top), (ax1, y0), (ax1 - leg_h, y0)])
+        leg_h = max(apex_w * 0.56, horiz_slice_w(dx_leg, H_a, vw * (0.82 if is_narrow_a else 0.94), aW * (0.255 if is_narrow_a else 0.33)))
+        leg_l = _poly_path([(MX - 0.5 * apex_w, y_top), (MX - 0.5 * apex_w + leg_h * 0.90, y_top), (ax0 + leg_h, y0), (ax0, y0)])
+        leg_r = _poly_path([(MX + 0.5 * apex_w - leg_h * 0.90, y_top), (MX + 0.5 * apex_w, y_top), (ax1, y0), (ax1 - leg_h, y0)])
         leg_l = clip_left_of(leg_l, (MX + 0.5 * apex_w, y_top), (ax1, y0), y0 - 20, y_top + 20, x0 - 80)
         leg_r = clip_right_of(leg_r, (MX - 0.5 * apex_w, y_top), (ax0, y0), y0 - 20, y_top + 20, x1 + 80)
         parts.append(clip_box(leg_l, x0, y0, x1, y_top))
         parts.append(clip_box(leg_r, x0, y0, x1, y_top))
         # Softly rounded top cap on A apex
-        parts.append(rrect(MX - 0.52 * apex_w, y_top - sh * 0.90, MX + 0.52 * apex_w, y_top, rc * 0.8))
-        # Warm rounded bilateral bottom foot slabs (bracket=0.0 on diagonal -> ZERO outer shark-fin ear!)
+        parts.append(rrect(MX - 0.52 * apex_w, y_top - sh * 0.88, MX + 0.52 * apex_w, y_top, rc * 0.8))
+        # Warm rounded bilateral bottom foot slabs (trimmed inner feet in narrow slots so A NEVER clogs!)
         in_gap = max(0.0, (ax1 - leg_h) - (ax0 + leg_h))
-        in_e = min(ext_in * 0.72, in_gap * 0.34)
-        parts.append(slab_serif(ax0, ax0 + leg_h, y0, sh, ext * 0.68, in_e, side="bot", bracket=0.0))
-        parts.append(slab_serif(ax1 - leg_h, ax1, y0, sh, in_e, ext * 0.68, side="bot", bracket=0.0))
-        bar_h = hw * 0.88
-        bar_y0 = y0 + 0.28 * H
+        in_e = min(ext_in * (0.42 if is_narrow_a else 0.72), in_gap * 0.28)
+        out_e = ext * (0.54 if is_narrow_a else 0.68)
+        parts.append(slab_serif(ax0, ax0 + leg_h, y0, sh, out_e, in_e, side="bot", bracket=0.0))
+        parts.append(slab_serif(ax1 - leg_h, ax1, y0, sh, in_e, out_e, side="bot", bracket=0.0))
+        bar_h = hw * (0.82 if is_narrow_a else 0.88)
+        bar_y0 = y0 + (0.265 if is_narrow_a else 0.28) * H
         t_bar = (bar_y0 + 0.5 * bar_h - y0) / H_a
         bx_l = ax0 + t_bar * dx_leg + leg_h * 0.22
         bx_r = ax1 - t_bar * dx_leg - leg_h * 0.22
@@ -452,28 +455,39 @@ def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: f
         parts.append(rect_path(sx, y0, sx + vw, y1))
         parts.append(slab_serif(sx, sx + vw, y1, sh, ext * 0.72, min(ext_in * 0.75, W * 0.09), side="top", bracket=0.36))
         parts.append(slab_serif(sx, sx + vw, y0, sh, ext * 0.72, min(ext_in * 0.85, W * 0.11), side="bot", bracket=0.36))
-        ky_meet = y0 + 0.38 * H
-        u_h = horiz_slice_w(rx_end - (sx + vw), y1 - ky_meet, vw * 0.92, W * 0.34)
-        upper_arm = _poly_path([
-            (rx_end - u_h, y1), (rx_end, y1),
-            (sx + vw + 0.12 * u_h, ky_meet - 0.42 * hw),
-            (sx + vw * 0.48, ky_meet - 0.42 * hw),
-            (sx + vw * 0.48, ky_meet + 0.50 * hw),
-        ])
-        parts.append(clip_box(upper_arm, x0, y0, x1, y1))
-        t_j = 0.28
-        jx = (sx + vw * 0.85) + t_j * (rx_end - 0.5 * u_h - (sx + vw * 0.85))
-        jy = ky_meet + t_j * (y1 - ky_meet)
-        l_h = horiz_slice_w(rx_end - jx, jy - y0, vw * 0.94, W * 0.35)
-        lower_leg = _poly_path([(jx - 0.28 * l_h, jy + 0.10 * H), (jx + 0.54 * l_h, jy + 0.04 * H), (rx_end, y0), (rx_end - l_h, y0)])
-        ax0, ay0 = sx + vw * 0.48, ky_meet + 0.50 * hw
-        ax1, ay1 = rx_end - u_h, y1
-        halfplane = _poly_path([(x0 - 50, y0 - 50), (x1 + 50, y0 - 50), (x1 + 50, y1 + 50), (ax1, ay1), (ax0, ay0), (x0 - 50, ay0)])
+        # True constant-width parallel diagonal bands (ZERO wedge taper in wide-flat slots like LOOK/BOOK!)
+        ky_meet = y0 + 0.36 * H
+        p_u0 = (sx + 0.72 * vw, ky_meet)
+        dx_est = max(12.0, rx_end - p_u0[0] - 0.55 * vw)
+        dy_u = max(12.0, y1 - ky_meet)
+        L_u = math.hypot(dx_est, dy_u)
+        sw_u = math.hypot(hw * 0.94 * (dx_est / L_u), vw * 0.92 * (dy_u / L_u))
+        u_h = min(sw_u * L_u / dy_u, (rx_end - sx - vw) * 0.42)
+        p_u1 = (rx_end - 0.50 * u_h, y1)
+        upper_arm = diag_strip(p_u0, p_u1, sw_u, ext=max(sw_u * 2.4, 140.0))
+        parts.append(clip_box(upper_arm, sx + 0.45 * vw, y0, rx_end, y1))
+
+        t_j = 0.32
+        jx = p_u0[0] + t_j * (p_u1[0] - p_u0[0])
+        jy = p_u0[1] + t_j * (p_u1[1] - p_u0[1])
+        dx_l = max(12.0, rx_end - jx - 0.50 * vw)
+        dy_l = max(12.0, jy - y0)
+        L_l = math.hypot(dx_l, dy_l)
+        sw_l = math.hypot(hw * 0.95 * (dx_l / L_l), vw * 0.94 * (dy_l / L_l))
+        l_h = min(sw_l * L_l / dy_l, (rx_end - sx - vw) * 0.44)
+        p_l1 = (rx_end - 0.50 * l_h, y0)
+        lower_leg = diag_strip((jx, jy), p_l1, sw_l, ext=max(sw_l * 2.4, 140.0))
+        # Clip cleanly below upper_arm's upper-left boundary so zero spur pokes above the arm!
+        dux, duy = p_u1[0] - p_u0[0], p_u1[1] - p_u0[1]
+        ul = max(1e-6, math.hypot(dux, duy))
+        nx_u, ny_u = -duy / ul, dux / ul  # points up-left
+        ax0, ay0 = p_u0[0] + nx_u * (0.48 * sw_u), p_u0[1] + ny_u * (0.48 * sw_u)
+        ax1, ay1 = p_u1[0] + nx_u * (0.48 * sw_u), p_u1[1] + ny_u * (0.48 * sw_u)
+        halfplane = _poly_path([(x0 - 80, y0 - 80), (x1 + 80, y0 - 80), (x1 + 80, y1 + 80), (ax1, ay1), (ax0, ay0), (x0 - 80, ay0)])
         leg_c = skia.Op(lower_leg, halfplane, skia.PathOp.kIntersect_PathOp)
-        parts.append(clip_box(leg_c if leg_c is not None else lower_leg, x0, y0, x1, y1))
-        # Warm rounded slab tips on upper-right & lower-right K feet (bracket=0 on diagonals -> ZERO outer ear!)
-        parts.append(slab_serif(rx_end - u_h, rx_end, y1, sh, min(ext_in * 0.50, W * 0.08), ext * 0.55, side="top", bracket=0.0))
-        parts.append(slab_serif(rx_end - l_h, rx_end, y0, sh, min(ext_in * 0.50, W * 0.08), ext * 0.55, side="bot", bracket=0.0))
+        parts.append(clip_box(leg_c if leg_c is not None else lower_leg, sx + 0.45 * vw, y0, rx_end, y1))
+        parts.append(slab_serif(rx_end - u_h, rx_end, y1, sh, min(ext_in * 0.45, W * 0.07), ext * 0.52, side="top", bracket=0.0))
+        parts.append(slab_serif(rx_end - l_h, rx_end, y0, sh, min(ext_in * 0.45, W * 0.07), ext * 0.52, side="bot", bracket=0.0))
 
     elif ch == "L":
         sx = x0 + ext * 0.72
@@ -856,8 +870,12 @@ def draw_digit(ch: str, box: tuple[float, float, float, float] = (52, -10, 528, 
             + sample_cubic((R, T - 0.24 * H), (R, MY - 0.02 * H), (L + 0.22 * W, y0 + 0.26 * H), (x0 + 0.55 * vw, y0 + 0.50 * hw), 18)
         )
         parts.append(clip_box(rounded_ribbon(pts, hw, vw * 0.96, cap_start_round=True, cap_end_round=False), x0 - 30, y0, x1 + 30, y1 + ovs + 15))
-        parts.append(rrect(x0, y0, x1, y0 + hw, rc))
-        parts.append(slab_beak(x1, y0, hw, vw * 0.88, hw * 0.65, side="bot", align="right"))
+        # Warm Clarendon ball terminal on top-left entry of 2!
+        b2 = skia.Path()
+        b2.addCircle(L + 0.075 * W, T - 0.195 * H, vw * 0.62)
+        parts.append(b2)
+        parts.append(rrect(x0, y0, x1, y0 + hw * 1.04, rc))
+        parts.append(slab_beak(x1, y0, hw * 1.04, vw * 0.92, hw * 0.92, side="bot", align="right"))
     elif ch == "3":
         L, R = x0 + 0.50 * vw, x1 - 0.50 * vw
         B, T = y0 - ovs + 0.50 * hw, y1 + ovs - 0.50 * hw
@@ -873,15 +891,20 @@ def draw_digit(ch: str, box: tuple[float, float, float, float] = (52, -10, 528, 
         )
         parts.append(rounded_ribbon(pts_u, hw * 0.95, vw * 0.94, cap_start_round=True, cap_end_round=True))
         parts.append(rounded_ribbon(pts_d, hw * 0.98, vw * 0.98, cap_start_round=True, cap_end_round=True))
+        # Iconic Clarendon teardrop ball terminals on upper & lower left tips of 3!
+        b3u = skia.Path(); b3u.addCircle(L + 0.095 * W, T - 0.145 * H, vw * 0.59)
+        b3d = skia.Path(); b3d.addCircle(L + 0.075 * W, B + 0.145 * H, vw * 0.62)
+        parts.extend([b3u, b3d])
     elif ch == "4":
         sx = x0 + 0.62 * W
         jy = y0 + 0.27 * H
         parts.append(rrect(sx, y0, sx + vw, y1, rc * 0.6))
-        parts.append(slab_serif(sx, sx + vw, y0, sh, vw * 0.42, vw * 0.42, side="bot", bracket=0.34))
+        parts.append(slab_serif(sx, sx + vw, y0, sh, vw * 0.52, vw * 0.52, side="bot", bracket=0.40))
         d4_h = horiz_slice_w(sx - x0, y1 - jy, vw * 0.92, W * 0.34)
         diag = _poly_path([(sx, y1), (sx + d4_h * 0.90, y1), (x0 + d4_h, jy), (x0, jy)])
         parts.append(clip_box(diag, x0, jy, sx + vw, y1))
         parts.append(rrect(x0, jy, x1, jy + hw, rc))
+        parts.append(slab_beak(x1, jy + hw, hw, vw * 0.78, hw * 0.45, side="top", align="right"))
     elif ch == "5":
         x_st = x0 + 0.06 * W
         mid_top = y0 + 0.59 * H
@@ -894,13 +917,13 @@ def draw_digit(ch: str, box: tuple[float, float, float, float] = (52, -10, 528, 
         bowl = diff_path(bowl, rect_path(x0 - 20.0, cut_y_bot, MX, cut_y_top))
         if x_st > x0 + 0.5:
             bowl = diff_path(bowl, rect_path(x0 - 20.0, cut_y_top - 2.0, x_st, mid_top + 20.0))
-        parts.append(rrect(x_st, y1 - hw, x1 - 0.04 * W, y1, rc))
-        parts.append(slab_beak(x1 - 0.04 * W, y1, hw, vw * 0.84, hw * 0.52, side="top", align="right"))
+        parts.append(rrect(x_st, y1 - hw * 1.04, x1 - 0.04 * W, y1, rc))
+        parts.append(slab_beak(x1 - 0.04 * W, y1, hw * 1.04, vw * 0.88, hw * 0.82, side="top", align="right"))
         parts.append(rrect(x_st, cut_y_top, x_st + vw * 0.96, y1, rc * 0.7))
         parts.append(bowl)
-        # Soft rounded cap strictly aligned inside bottom-left tip of 5 (ZERO outer bulge!)
+        # Warm Clarendon ball terminal on bottom-left tip of 5!
         c5 = skia.Path()
-        c5.addCircle(x0 + 0.54 * vw, cut_y_bot + 0.04 * hw, 0.44 * vw)
+        c5.addCircle(x0 + 0.60 * vw, cut_y_bot + 0.08 * hw, 0.59 * vw)
         parts.append(c5)
     elif ch == "6":
         by0 = y0 - ovs
@@ -909,14 +932,20 @@ def draw_digit(ch: str, box: tuple[float, float, float, float] = (52, -10, 528, 
         parts.append(super_ring(x0, by0, x1, by1, vw, hw, rx, rx, ry, ry, exp=2.36))
         L = x0 + 0.50 * vw
         T = y1 + ovs - 0.50 * hw
-        pts = sample_cubic((L, by0 + ry), (L, y0 + 0.78 * H), (x0 + 0.22 * W, T + 0.01 * H), (x1 - 0.12 * W, T - 0.04 * H), 20)
+        pts = sample_cubic((L, by0 + ry), (L, y0 + 0.78 * H), (x0 + 0.22 * W, T + 0.01 * H), (x1 - 0.12 * W, T - 0.06 * H), 20)
         parts.append(rounded_ribbon(pts, hw, vw, cap_start_round=False, cap_end_round=True))
+        b6 = skia.Path()
+        b6.addCircle(x1 - 0.14 * W, T - 0.075 * H, vw * 0.60)
+        parts.append(b6)
     elif ch == "7":
         x_foot = x0 + 0.18 * W
-        parts.append(rrect(x0, y1 - hw, x1, y1, rc))
-        parts.append(slab_beak(x0, y1, hw, vw * 0.88, hw * 0.68, side="top", align="left"))
+        parts.append(rrect(x0, y1 - hw * 1.04, x1, y1, rc))
+        parts.append(slab_beak(x0, y1, hw * 1.04, vw * 0.92, hw * 0.96, side="top", align="left"))
         pts_7 = [(x1 - 0.50 * vw, y1 - 0.50 * hw), (x_foot + 0.45 * vw, y0 + 0.46 * vw)]
         parts.append(rounded_ribbon(pts_7, vw * 0.94, vw * 0.94, cap_start_round=False, cap_end_round=True))
+        b7 = skia.Path()
+        b7.addCircle(x_foot + 0.45 * vw, y0 + 0.54 * vw, vw * 0.58)
+        parts.append(b7)
     elif ch == "8":
         y0_o, y1_o = y0 - ovs, y1 + ovs
         mid_y = y0 + 0.525 * H
@@ -933,8 +962,11 @@ def draw_digit(ch: str, box: tuple[float, float, float, float] = (52, -10, 528, 
         parts.append(super_ring(x0, ty0, x1, ty1, vw, hw, rx, rx, ry, ry, exp=2.36))
         R = x1 - 0.50 * vw
         B = y0 - ovs + 0.50 * hw
-        pts = sample_cubic((R, ty1 - ry), (R, y0 + 0.22 * H), (x1 - 0.22 * W, B - 0.01 * H), (x0 + 0.12 * W, B + 0.04 * H), 20)
+        pts = sample_cubic((R, ty1 - ry), (R, y0 + 0.22 * H), (x1 - 0.22 * W, B - 0.01 * H), (x0 + 0.12 * W, B + 0.06 * H), 20)
         parts.append(rounded_ribbon(pts, hw, vw, cap_start_round=False, cap_end_round=True))
+        b9 = skia.Path()
+        b9.addCircle(x0 + 0.14 * W, B + 0.075 * H, vw * 0.60)
+        parts.append(b9)
     return union_paths(parts)
 
 
@@ -967,7 +999,7 @@ def draw_punctuation(ch: str, weight_boost: float = 1.0, cjk_mode: bool = True) 
         parts.append(c)
         return union_paths(parts), 520
     elif ch == "-":
-        return rrect(75, 362 - 27 * wb, 425, 362 + 27 * wb, rc), 500
+        return rrect(55, 362 - 27 * wb, 305, 362 + 27 * wb, rc), 360
     elif ch == "\u2013":
         return rrect(75, 362 - 26 * wb, 605, 362 + 26 * wb, rc), 680
     elif ch == "\u2014":

@@ -27,6 +27,7 @@ from heiti_engine import (
     _super_arc,
     super_rect_4c,
     horiz_slice_w,
+    diag_strip,
     smooth_ribbon,
     draw_upright_S_backbone,
     draw_single_stroke_at,
@@ -620,12 +621,12 @@ def calc_roman_weights(x0: float, y0: float, x1: float, y1: float, role: str = "
 
     t = max(0.0, min(1.0, (eff - 190.0) / 590.0))
     vw = 43.0 + 57.0 * (t ** 0.80)
-    hw = 16.5 + 12.5 * (t ** 0.72)  # Razor-crisp Didone hairline floor that NEVER vanishes on screens!
+    hw = 21.5 + 10.5 * (t ** 0.72)  # Crisp Didone hairline floor that survives <=38px body screens!
 
     vw = min(vw, w * 0.275)
-    hw = min(hw, h * 0.130)
-    hw = min(hw, vw / 2.05)
-    return max(15.5, hw), max(30.0, vw)
+    hw = min(hw, h * 0.140)
+    hw = min(hw, vw / 1.92)
+    return max(20.5, hw), max(31.0, vw)
 
 
 _ROMAN_MAX_ASPECT = {
@@ -843,33 +844,43 @@ def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: f
         parts.append(_didone_J_hook(x0, jy0, sx, vw, y1, hw))
 
     elif ch == "K":
-        # Classical Didone K (Image 2 QUICK!): THICK left stem, THIN upper-right arm, THICK lower-right leg!
+        # Classical Didone K: THICK left stem, crisp parallel THIN upper-right arm, parallel THICK lower-right leg!
         sx = x0 + ext * 0.68
         rx_end = x1 - ext * 0.58
         parts.append(rect_path(sx, y0, sx + vw, y1))
         parts.append(roman_serif(sx, sx + vw, y1, sh, ext * 0.68, min(ext_in * 0.85, W * 0.12), side="top", bracket_h=bh_br))
         parts.append(roman_serif(sx, sx + vw, y0, sh, ext * 0.68, min(ext_in * 0.95, W * 0.14), side="bot", bracket_h=bh_br))
-        ky_meet = y0 + 0.40 * H
-        u_h = max(thin_d, horiz_slice_w(rx_end - (sx + vw), y1 - ky_meet, thin_d * 0.96, W * 0.22))
-        upper_arm = _poly_path([
-            (rx_end - u_h, y1), (rx_end, y1),
-            (sx + vw + 0.10 * u_h, ky_meet - 0.45 * hw),
-            (sx + vw * 0.50, ky_meet - 0.45 * hw),
-            (sx + vw * 0.50, ky_meet + 0.50 * hw),
-        ])
-        parts.append(clip_box(upper_arm, x0, y0, x1, y1))
-        t_j = 0.26
-        jx = (sx + vw * 0.88) + t_j * (rx_end - 0.5 * u_h - (sx + vw * 0.88))
-        jy = ky_meet + t_j * (y1 - ky_meet)
-        l_h = max(vw * 0.92, horiz_slice_w(rx_end - jx, jy - y0, vw * 0.98, W * 0.36))
-        lower_leg = _poly_path([(jx - 0.24 * l_h, jy + 0.08 * H), (jx + 0.52 * l_h, jy + 0.03 * H), (rx_end, y0), (rx_end - l_h, y0)])
-        ax0, ay0 = sx + vw * 0.50, ky_meet + 0.50 * hw
-        ax1, ay1 = rx_end - u_h, y1
-        halfplane = _poly_path([(x0 - 50, y0 - 50), (x1 + 50, y0 - 50), (x1 + 50, y1 + 50), (ax1, ay1), (ax0, ay0), (x0 - 50, ay0)])
+        ky_meet = y0 + 0.38 * H
+        p_u0 = (sx + 0.72 * vw, ky_meet)
+        dx_est = max(12.0, rx_end - p_u0[0] - 0.5 * thin_d)
+        dy_u = max(12.0, y1 - ky_meet)
+        L_u = math.hypot(dx_est, dy_u)
+        sw_u = max(hw * 0.98, thin_d * 0.96)
+        u_h = min(sw_u * L_u / dy_u, (rx_end - sx - vw) * 0.34)
+        p_u1 = (rx_end - 0.50 * u_h, y1)
+        upper_arm = diag_strip(p_u0, p_u1, sw_u, ext=max(sw_u * 2.5, 140.0))
+        parts.append(clip_box(upper_arm, sx + 0.45 * vw, y0, rx_end, y1))
+
+        t_j = 0.30
+        jx = p_u0[0] + t_j * (p_u1[0] - p_u0[0])
+        jy = p_u0[1] + t_j * (p_u1[1] - p_u0[1])
+        dx_l = max(12.0, rx_end - jx - 0.5 * vw)
+        dy_l = max(12.0, jy - y0)
+        L_l = math.hypot(dx_l, dy_l)
+        sw_l = math.hypot(hw * 1.45 * (dx_l / L_l), vw * 0.94 * (dy_l / L_l))
+        l_h = min(sw_l * L_l / dy_l, (rx_end - sx - vw) * 0.44)
+        p_l1 = (rx_end - 0.50 * l_h, y0)
+        lower_leg = diag_strip((jx, jy), p_l1, sw_l, ext=max(sw_l * 2.5, 140.0))
+        dux, duy = p_u1[0] - p_u0[0], p_u1[1] - p_u0[1]
+        ul = max(1e-6, math.hypot(dux, duy))
+        nx_u, ny_u = -duy / ul, dux / ul
+        ax0, ay0 = p_u0[0] + nx_u * (0.48 * sw_u), p_u0[1] + ny_u * (0.48 * sw_u)
+        ax1, ay1 = p_u1[0] + nx_u * (0.48 * sw_u), p_u1[1] + ny_u * (0.48 * sw_u)
+        halfplane = _poly_path([(x0 - 80, y0 - 80), (x1 + 80, y0 - 80), (x1 + 80, y1 + 80), (ax1, ay1), (ax0, ay0), (x0 - 80, ay0)])
         leg_c = skia.Op(lower_leg, halfplane, skia.PathOp.kIntersect_PathOp)
-        parts.append(clip_box(leg_c if leg_c is not None else lower_leg, x0, y0, x1, y1))
-        parts.append(roman_serif(rx_end - u_h, rx_end, y1, sh, min(ext_in * 0.72, W * 0.11), ext * 0.58, side="top", bracket_h=0.0))
-        parts.append(roman_serif(rx_end - l_h, rx_end, y0, sh, min(ext_in * 0.60, W * 0.09), ext * 0.58, side="bot", bracket_h=0.0))
+        parts.append(clip_box(leg_c if leg_c is not None else lower_leg, sx + 0.45 * vw, y0, rx_end, y1))
+        parts.append(roman_serif(rx_end - u_h, rx_end, y1, sh, min(ext_in * 0.65, W * 0.10), ext * 0.55, side="top", bracket_h=0.0))
+        parts.append(roman_serif(rx_end - l_h, rx_end, y0, sh, min(ext_in * 0.55, W * 0.08), ext * 0.55, side="bot", bracket_h=0.0))
 
     elif ch == "L":
         sx = x0 + ext * 0.68
@@ -1380,7 +1391,7 @@ def draw_punctuation(ch: str, weight_boost: float = 1.0, cjk_mode: bool = True) 
     elif ch == "?":
         return _didone_question_mark(wb), 520
     elif ch == "-":
-        return rect_path(75, 362 - 0.5 * hw_p, 425, 362 + 0.5 * hw_p), 500
+        return rect_path(55, 362 - 0.5 * hw_p, 305, 362 + 0.5 * hw_p), 360
     elif ch == "\u2013":
         return rect_path(75, 362 - 0.5 * hw_p, 605, 362 + 0.5 * hw_p), 680
     elif ch == "\u2014":

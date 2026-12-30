@@ -587,27 +587,36 @@ def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: f
 
     elif ch == "K":
         parts.append(hei_vstem(x0, y0, x0 + vw, y1, flare=0.028, top_bevel_deg=14.0))
-        ky_meet = y0 + 0.38 * H
-        u_h_top = horiz_slice_w(x1 - (x0 + vw), y1 - ky_meet, vw * 0.95, W * 0.37)
-        u_h_bot = u_h_top * 0.90
-        upper_arm = _poly_path([
-            (x1 - u_h_top, y1), (x1, y1),
-            (x0 + vw + 0.12 * u_h_bot, ky_meet - 0.42 * hw),
-            (x0 + vw * 0.48, ky_meet - 0.42 * hw),
-            (x0 + vw * 0.48, ky_meet + 0.50 * hw),
-        ])
-        parts.append(clip_box(upper_arm, x0, y0, x1, y1))
-        t_j = 0.28
-        jx = (x0 + vw * 0.85) + t_j * (x1 - 0.5 * u_h_top - (x0 + vw * 0.85))
-        jy = ky_meet + t_j * (y1 - ky_meet)
-        l_h_bot = horiz_slice_w(x1 - jx, jy - y0, vw * 0.96, W * 0.37)
-        l_h_top = l_h_bot * 0.90
-        lower_leg = _poly_path([(jx - 0.30 * l_h_top, jy + 0.10 * H), (jx + 0.56 * l_h_top, jy + 0.04 * H), (x1, y0), (x1 - l_h_bot, y0)])
-        ax0, ay0 = x0 + vw * 0.48, ky_meet + 0.50 * hw
-        ax1, ay1 = x1 - u_h_top, y1
-        halfplane = _poly_path([(x0 - 50, y0 - 50), (x1 + 50, y0 - 50), (x1 + 50, y1 + 50), (ax1, ay1), (ax0, ay0), (x0 - 50, ay0)])
+        # Exact constant-thickness parallel diagonal bands (eliminates wide-flat wedge distortion in LOOK/BOOK!)
+        ky_meet = y0 + 0.36 * H
+        p_u0 = (x0 + 0.72 * vw, ky_meet)
+        dx_est = max(12.0, x1 - p_u0[0] - 0.55 * vw)
+        dy_u = max(12.0, y1 - ky_meet)
+        L_u = math.hypot(dx_est, dy_u)
+        sw_u = math.hypot(hw * 0.96 * (dx_est / L_u), vw * 0.94 * (dy_u / L_u))
+        u_h = min(sw_u * L_u / dy_u, (x1 - x0 - vw) * 0.44)
+        p_u1 = (x1 - 0.50 * u_h, y1)
+        upper_arm = diag_strip(p_u0, p_u1, sw_u, ext=max(sw_u * 2.5, 160.0))
+        parts.append(clip_box(upper_arm, x0 + 0.45 * vw, y0, x1, y1))
+
+        t_j = 0.33
+        jx = p_u0[0] + t_j * (p_u1[0] - p_u0[0])
+        jy = p_u0[1] + t_j * (p_u1[1] - p_u0[1])
+        dx_l = max(12.0, x1 - jx - 0.50 * vw)
+        dy_l = max(12.0, jy - y0)
+        L_l = math.hypot(dx_l, dy_l)
+        sw_l = math.hypot(hw * 0.98 * (dx_l / L_l), vw * 0.96 * (dy_l / L_l))
+        l_h = min(sw_l * L_l / dy_l, (x1 - x0 - vw) * 0.45)
+        p_l1 = (x1 - 0.50 * l_h, y0)
+        lower_leg = diag_strip((jx, jy), p_l1, sw_l, ext=max(sw_l * 2.5, 160.0))
+        dux, duy = p_u1[0] - p_u0[0], p_u1[1] - p_u0[1]
+        ul = max(1e-6, math.hypot(dux, duy))
+        nx_u, ny_u = -duy / ul, dux / ul
+        ax0, ay0 = p_u0[0] + nx_u * (0.48 * sw_u), p_u0[1] + ny_u * (0.48 * sw_u)
+        ax1, ay1 = p_u1[0] + nx_u * (0.48 * sw_u), p_u1[1] + ny_u * (0.48 * sw_u)
+        halfplane = _poly_path([(x0 - 80, y0 - 80), (x1 + 80, y0 - 80), (x1 + 80, y1 + 80), (ax1, ay1), (ax0, ay0), (x0 - 80, ay0)])
         leg_clipped = skia.Op(lower_leg, halfplane, skia.PathOp.kIntersect_PathOp)
-        parts.append(clip_box(leg_clipped if leg_clipped is not None else lower_leg, x0, y0, x1, y1))
+        parts.append(clip_box(leg_clipped if leg_clipped is not None else lower_leg, x0 + 0.45 * vw, y0, x1, y1))
 
     elif ch == "L":
         parts.append(hei_vstem(x0, y0, x0 + vw, y1, flare=0.030, top_bevel_deg=14.0))
@@ -920,7 +929,7 @@ def draw_digit(ch: str, box: tuple[float, float, float, float] = (52, -10, 528, 
         w2 = math.hypot(hw * (tx2 / L2), vw * 0.96 * (ty2 / L2))
         # Exact x where outer-left edge hits y0, and where it sits at y = y0 + hw
         nx2, ny2 = -(ty2 / L2), (tx2 / L2)  # points RIGHT-DOWN (since tx2<0, ty2<0); outer-left is -n
-        x_ol_bot = p_end[0] - nx2 * (0.5 * w2) - (tx2 / ty2) * (0.0 - (p_end[1] - ny2 * (0.5 * w2)))
+        x_ol_bot = p_end[0] - nx2 * (0.5 * w2) - (tx2 / ty2) * (y0 - (p_end[1] - ny2 * (0.5 * w2)))
         slope_dx_dy = abs(tx2 / min(-1e-3, ty2))
         # Shift curve horizontally so outer-left foot lands right at x0
         shift_x = x0 - x_ol_bot
@@ -1117,7 +1126,7 @@ def draw_punctuation(ch: str, weight_boost: float = 1.0, cjk_mode: bool = True) 
         parts.append(hei_dot(cx_st, y_base + 0.5 * ds, ds))
         return union_paths(parts), 520
     elif ch == "-":
-        return hei_hbar(75, 362 - 25 * wb, 425, 362 + 25 * wb, flare=0.0, right_cut_deg=18.0), 500
+        return hei_hbar(55, 362 - 25 * wb, 305, 362 + 25 * wb, flare=0.0, right_cut_deg=18.0), 360
     elif ch == "\u2013":
         return hei_hbar(75, 362 - 24 * wb, 605, 362 + 24 * wb, flare=0.0, right_cut_deg=18.0), 680
     elif ch == "\u2014":

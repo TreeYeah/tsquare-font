@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
@@ -7,51 +7,66 @@
   <style>
     @font-face {
       font-family: "Tsquare Press";
-      src: url("./fonts/webfonts/TsquarePress-Regular.woff?v=7.2") format("woff"),
-           url("./fonts/ttf/TsquarePress-Regular.ttf?v=7.2") format("truetype");
+      src: url("./fonts/webfonts/TsquarePress-Regular.woff2?v=8.1") format("woff2"),
+           url("./fonts/webfonts/TsquarePress-Regular.woff?v=8.1") format("woff"),
+           url("./fonts/ttf/TsquarePress-Regular.ttf?v=8.1") format("truetype");
       font-weight: 400; font-style: normal; font-display: swap;
     }
     @font-face {
       font-family: "Tsquare Press";
-      src: url("./fonts/webfonts/TsquarePress-Bold.woff?v=7.2") format("woff"),
-           url("./fonts/ttf/TsquarePress-Bold.ttf?v=7.2") format("truetype");
+      src: url("./fonts/webfonts/TsquarePress-Bold.woff2?v=8.1") format("woff2"),
+           url("./fonts/webfonts/TsquarePress-Bold.woff?v=8.1") format("woff"),
+           url("./fonts/ttf/TsquarePress-Bold.ttf?v=8.1") format("truetype");
       font-weight: 700; font-style: normal; font-display: swap;
     }
     @font-face {
       font-family: "Tsquare Metric";
-      src: url("./fonts/webfonts/TsquareMetric-Regular.woff?v=7.2") format("woff"),
-           url("./fonts/ttf/TsquareMetric-Regular.ttf?v=7.2") format("truetype");
+      src: url("./fonts/webfonts/TsquareMetric-Regular.woff2?v=8.1") format("woff2"),
+           url("./fonts/webfonts/TsquareMetric-Regular.woff?v=8.1") format("woff"),
+           url("./fonts/ttf/TsquareMetric-Regular.ttf?v=8.1") format("truetype");
       font-weight: 400; font-style: normal; font-display: swap;
     }
     @font-face {
       font-family: "Tsquare Metric";
-      src: url("./fonts/webfonts/TsquareMetric-Bold.woff?v=7.2") format("woff"),
-           url("./fonts/ttf/TsquareMetric-Bold.ttf?v=7.2") format("truetype");
+      src: url("./fonts/webfonts/TsquareMetric-Bold.woff2?v=8.1") format("woff2"),
+           url("./fonts/webfonts/TsquareMetric-Bold.woff?v=8.1") format("woff"),
+           url("./fonts/ttf/TsquareMetric-Bold.ttf?v=8.1") format("truetype");
       font-weight: 700; font-style: normal; font-display: swap;
     }
     @font-face {
       font-family: "Tsquare Slab";
-      src: url("./fonts/webfonts/TsquareSlab-Regular.woff?v=7.2") format("woff"),
-           url("./fonts/ttf/TsquareSlab-Regular.ttf?v=7.2") format("truetype");
+      src: url("./fonts/webfonts/TsquareSlab-Regular.woff2?v=8.1") format("woff2"),
+           url("./fonts/webfonts/TsquareSlab-Regular.woff?v=8.1") format("woff"),
+           url("./fonts/ttf/TsquareSlab-Regular.ttf?v=8.1") format("truetype");
       font-weight: 400; font-style: normal; font-display: swap;
     }
     @font-face {
       font-family: "Tsquare Slab";
-      src: url("./fonts/webfonts/TsquareSlab-Bold.woff?v=7.2") format("woff"),
-           url("./fonts/ttf/TsquareSlab-Bold.ttf?v=7.2") format("truetype");
+      src: url("./fonts/webfonts/TsquareSlab-Bold.woff2?v=8.1") format("woff2"),
+           url("./fonts/webfonts/TsquareSlab-Bold.woff?v=8.1") format("woff"),
+           url("./fonts/ttf/TsquareSlab-Bold.ttf?v=8.1") format("truetype");
       font-weight: 700; font-style: normal; font-display: swap;
     }
     @font-face {
       font-family: "Tsquare Roman";
-      src: url("./fonts/webfonts/TsquareRoman-Regular.woff?v=7.2") format("woff"),
-           url("./fonts/ttf/TsquareRoman-Regular.ttf?v=7.2") format("truetype");
+      src: url("./fonts/webfonts/TsquareRoman-Regular.woff2?v=8.1") format("woff2"),
+           url("./fonts/webfonts/TsquareRoman-Regular.woff?v=8.1") format("woff"),
+           url("./fonts/ttf/TsquareRoman-Regular.ttf?v=8.1") format("truetype");
       font-weight: 400; font-style: normal; font-display: swap;
     }
     @font-face {
       font-family: "Tsquare Roman";
-      src: url("./fonts/webfonts/TsquareRoman-Bold.woff?v=7.2") format("woff"),
-           url("./fonts/ttf/TsquareRoman-Bold.ttf?v=7.2") format("truetype");
+      src: url("./fonts/webfonts/TsquareRoman-Bold.woff2?v=8.1") format("woff2"),
+           url("./fonts/webfonts/TsquareRoman-Bold.woff?v=8.1") format("woff"),
+           url("./fonts/ttf/TsquareRoman-Bold.ttf?v=8.1") format("truetype");
       font-weight: 700; font-style: normal; font-display: swap;
+    }
+    @font-face {
+      font-family: "Tsquare Seal";
+      src: url("./fonts/webfonts/TsquareSeal-Regular.woff2?v=8.1") format("woff2"),
+           url("./fonts/webfonts/TsquareSeal-Regular.woff?v=8.1") format("woff"),
+           url("./fonts/ttf/TsquareSeal-Regular.ttf?v=8.1") format("truetype");
+      font-weight: 400; font-style: normal; font-display: swap;
     }
 
     :root {
@@ -90,6 +105,15 @@
       --muted: rgba(248, 242, 230, 0.50);
       --accent: #e2c189;
     }
+    body.theme-vermilion {
+      --bg: #f6f1e5;
+      --pill-bg: rgba(178, 38, 30, 0.07);
+      --pill-active: #ffffff;
+      --line: rgba(178, 38, 30, 0.15);
+      --ink: #b2261e;
+      --muted: rgba(120, 46, 40, 0.56);
+      --accent: #8f1d16;
+    }
 
     * { box-sizing: border-box; }
     html, body { height: 100%; }
@@ -106,7 +130,7 @@
 
     .page {
       width: 100%;
-      max-width: 1120px;
+      max-width: 1160px;
       margin: 0 auto;
       padding: 34px 28px 40px;
       flex: 1;
@@ -121,32 +145,11 @@
       padding-bottom: 22px;
       border-bottom: 1px solid var(--line);
     }
-    .brand {
-      display: flex;
-      align-items: baseline;
-      gap: 10px;
-    }
-    .brand h1 {
-      margin: 0;
-      font-size: 19px;
-      font-weight: 600;
-      letter-spacing: 0.02em;
-    }
-    .ver {
-      font-size: 12px;
-      color: var(--muted);
-      letter-spacing: 0.04em;
-    }
-    .nav-links {
-      display: flex;
-      gap: 20px;
-      font-size: 13px;
-    }
-    .nav-links a {
-      color: var(--muted);
-      text-decoration: none;
-      transition: color 0.2s;
-    }
+    .brand { display: flex; align-items: baseline; gap: 10px; }
+    .brand h1 { margin: 0; font-size: 19px; font-weight: 600; letter-spacing: 0.02em; }
+    .ver { font-size: 12px; color: var(--muted); letter-spacing: 0.04em; }
+    .nav-links { display: flex; gap: 20px; font-size: 13px; }
+    .nav-links a { color: var(--muted); text-decoration: none; transition: color 0.2s; }
     .nav-links a:hover { color: var(--ink); }
 
     .toolbar {
@@ -154,15 +157,15 @@
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px 18px;
-      padding: 20px 0;
+      gap: 12px 16px;
+      padding: 18px 0;
       border-bottom: 1px solid var(--line);
     }
     .toolbar-left, .toolbar-right {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 10px 14px;
+      gap: 8px 12px;
     }
 
     .seg {
@@ -178,7 +181,7 @@
       color: var(--muted);
       font-family: inherit;
       font-size: 13px;
-      padding: 6px 12px;
+      padding: 6px 11px;
       border-radius: 6px;
       cursor: pointer;
       transition: background 0.2s, color 0.2s;
@@ -197,7 +200,7 @@
       color: var(--muted);
       font-family: inherit;
       font-size: 13px;
-      padding: 6px 12px;
+      padding: 6px 11px;
       border-radius: 8px;
       cursor: pointer;
       transition: border-color 0.2s, color 0.2s, background 0.2s;
@@ -219,43 +222,55 @@
       color: var(--muted);
     }
     .size-ctrl input[type="range"] {
-      width: 86px;
+      width: 82px;
       accent-color: var(--accent);
       cursor: pointer;
     }
-    .size-val {
-      min-width: 34px;
-      text-align: right;
-      font-variant-numeric: tabular-nums;
-    }
+    .size-val { min-width: 34px; text-align: right; font-variant-numeric: tabular-nums; }
 
-    .swatches {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      margin-left: 2px;
-    }
+    .swatches { display: inline-flex; align-items: center; gap: 7px; margin-left: 2px; }
     .swatch {
-      width: 15px;
-      height: 15px;
-      border-radius: 50%;
-      border: 1.5px solid var(--line);
-      padding: 0;
-      cursor: pointer;
+      width: 15px; height: 15px; border-radius: 50%;
+      border: 1.5px solid var(--line); padding: 0; cursor: pointer;
       transition: transform 0.2s, box-shadow 0.2s;
     }
     .swatch:hover { transform: scale(1.16); }
-    .swatch.active {
-      box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--accent);
+    .swatch.active { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--accent); }
+
+    .file-warn {
+      display: none;
+      margin-top: 14px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--accent);
+      background: var(--pill-bg);
+      color: var(--ink);
+      font-size: 13px;
+      line-height: 1.55;
     }
+    .file-warn a { color: var(--accent); font-weight: 600; }
 
     .stage {
       flex: 1;
       display: flex;
       flex-direction: column;
       justify-content: center;
-      padding: 56px 0 48px;
-      min-height: 360px;
+      padding: 52px 0 44px;
+      min-height: 380px;
+    }
+    .stage.vertical-stage {
+      flex-direction: row;
+      justify-content: flex-end;
+      align-items: stretch;
+      overflow-x: auto;
+      padding: 36px 8px 32px;
+      min-height: 460px;
+    }
+    .stage.stamp-stage.vertical-stage {
+      flex-direction: column;
+      justify-content: center;
+      align-items: flex-start;
+      overflow-x: visible;
     }
     .editor {
       width: 100%;
@@ -269,6 +284,150 @@
       caret-color: var(--accent);
       min-height: 140px;
     }
+    .editor.vertical {
+      writing-mode: vertical-rl;
+      text-orientation: upright;
+      overflow-wrap: anywhere;
+      width: auto;
+      height: 440px;
+      min-width: 120px;
+      max-height: 540px;
+      line-height: 1.62;
+    }
+    .seal-ctrl,
+    .seal-shape-ctrl,
+    .seal-action-btn {
+      display: none;
+    }
+    .seal-ctrl.visible,
+    .seal-shape-ctrl.visible {
+      display: inline-flex;
+    }
+    .seal-action-btn.visible {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .stage.stamp-stage {
+      align-items: flex-start;
+      padding: 36px 0 28px;
+      gap: 18px;
+    }
+    .stage.vertical-stage.stamp-stage {
+      flex-direction: column;
+      align-items: flex-end;
+      justify-content: flex-start;
+    }
+    .seal-studio {
+      display: none;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 14px;
+      max-width: 100%;
+    }
+    .stage.vertical-stage .seal-studio {
+      align-items: flex-end;
+    }
+    .seal-studio.visible {
+      display: flex;
+    }
+    .seal-canvas-wrap {
+      position: relative;
+      display: inline-block;
+      line-height: 0;
+      user-select: none;
+      max-width: 100%;
+    }
+    .seal-canvas-wrap canvas {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      cursor: text;
+    }
+    /* Subtle designer resize handles on right, bottom, and bottom-right corner */
+    .resize-handle {
+      position: absolute;
+      z-index: 4;
+      opacity: 0;
+      transition: opacity 0.18s ease;
+    }
+    .seal-canvas-wrap:hover .resize-handle,
+    .seal-canvas-wrap.dragging .resize-handle {
+      opacity: 1;
+    }
+    .resize-e {
+      top: 16%; right: -9px; width: 14px; height: 68%;
+      cursor: ew-resize;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .resize-e::after {
+      content: ""; width: 3px; height: 32px; border-radius: 2px;
+      background: var(--accent); opacity: 0.72;
+    }
+    .resize-s {
+      left: 16%; bottom: -9px; width: 68%; height: 14px;
+      cursor: ns-resize;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .resize-s::after {
+      content: ""; width: 32px; height: 3px; border-radius: 2px;
+      background: var(--accent); opacity: 0.72;
+    }
+    .resize-se {
+      right: -8px; bottom: -8px; width: 16px; height: 16px;
+      cursor: nwse-resize;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .resize-se::after {
+      content: ""; width: 9px; height: 9px;
+      border-right: 2.5px solid var(--accent);
+      border-bottom: 2.5px solid var(--accent);
+      border-radius: 0 0 2px 0;
+    }
+    .seal-meta {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .seal-input {
+      width: min(760px, 100%);
+      min-height: 44px;
+      padding: 10px 14px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--pill-bg);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 14px;
+      line-height: 1.55;
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .seal-input:focus {
+      border-color: var(--accent);
+    }
+    .seal-frame.hidden {
+      display: none;
+    }
+    .seg button:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+    .file-warn {
+      display: none;
+      margin-top: 14px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--accent);
+      background: var(--pill-bg);
+      color: var(--ink);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+    .file-warn a { color: var(--accent); font-weight: 600; }
     .editor:empty::before {
       content: attr(data-placeholder);
       color: var(--muted);
@@ -287,42 +446,28 @@
       border-top: 1px solid var(--line);
     }
     .plain-mirror {
-      flex: 1;
-      min-width: 240px;
-      font-size: 13px;
-      line-height: 1.65;
-      color: var(--muted);
-      white-space: pre-wrap;
-      word-break: break-word;
+      flex: 1; min-width: 240px; font-size: 13px; line-height: 1.65;
+      color: var(--muted); white-space: pre-wrap; word-break: break-word;
     }
-    .samples {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-      flex-shrink: 0;
-    }
+    .samples { display: flex; align-items: center; gap: 16px; flex-shrink: 0; }
     .samples button {
-      border: none;
-      background: transparent;
-      color: var(--muted);
-      font-family: inherit;
-      font-size: 13px;
-      padding: 2px 0;
-      cursor: pointer;
+      border: none; background: transparent; color: var(--muted);
+      font-family: inherit; font-size: 13px; padding: 2px 0; cursor: pointer;
       transition: color 0.2s;
     }
     .samples button:hover { color: var(--ink); }
 
-    footer {
-      margin-top: 32px;
-      font-size: 12px;
-      color: var(--muted);
-      letter-spacing: 0.04em;
-    }
+    footer { margin-top: 32px; font-size: 12px; color: var(--muted); letter-spacing: 0.04em; }
 
     @media (max-width: 720px) {
       .page { padding: 24px 18px 32px; }
-      .editor { font-size: 42px; }
+      .stage.stamp-stage.vertical-stage {
+      flex-direction: column;
+      justify-content: center;
+      align-items: flex-start;
+      overflow-x: visible;
+    }
+    .editor { font-size: 42px; }
       .stage { padding: 36px 0 32px; min-height: 260px; }
     }
   </style>
@@ -332,7 +477,7 @@
     <header>
       <div class="brand">
         <h1>词方 Tsquare</h1>
-        <span class="ver">v7.2</span>
+        <span class="ver">v8.1</span>
       </div>
       <nav class="nav-links">
         <a href="https://github.com/TreeYeah/tsquare-font/releases/latest" target="_blank" rel="noopener">下载字体 ↗</a>
@@ -347,15 +492,35 @@
           <button id="btnMetric">尺规 Metric</button>
           <button id="btnSlab">圆衬 Slab</button>
           <button id="btnRoman">刊本 Roman</button>
+          <button id="btnSeal">篆印 Seal</button>
         </div>
         <div class="seg" role="group">
           <button id="btnReg" class="active">Regular</button>
           <button id="btnBold">Bold</button>
         </div>
+        <div class="seg" role="group">
+          <button id="btnHoriz" class="active">横排</button>
+          <button id="btnVert">竖排</button>
+        </div>
+        <div id="sealCtrl" class="seg seal-ctrl" role="group" title="篆印印章样式">
+          <button id="btnStampBaiwen" class="active">红底白字</button>
+          <button id="btnStampZhuwen">白底红字</button>
+          <button id="btnStampNone">无框</button>
+        </div>
+        <div id="sealShapeCtrl" class="seg seal-shape-ctrl" role="group">
+          <button data-shape="square" class="active">方印</button>
+          <button data-shape="rect-h">横印</button>
+          <button data-shape="rect-v">竖印</button>
+          <button data-shape="free">自由</button>
+        </div>
+        <button id="btnInkTexture" class="toggle-btn seal-action-btn active" title="开启或关闭印痕质感">印痕</button>
+        <button id="btnInkSeed" class="toggle-btn seal-action-btn" title="换印痕">换印痕</button>
+        <button id="btnExportPng" class="toggle-btn seal-action-btn" title="导出透明底高清 PNG">导出 PNG</button>
         <button id="btnDecay" class="toggle-btn" title="OpenType ss01：词内首重尾轻渐进引读">字重递减</button>
         <button id="btnTight" class="toggle-btn" title="OpenType ss02：极小词距，模拟汉字密排矩阵">极密排</button>
-        <button id="btnNoCaps" class="toggle-btn" title="OpenType ss03：取消全大写单词加粗，统一大小写字重">大写等粗</button>
-        <button id="btnNoOU" class="toggle-btn" title="OpenType ss04：取消 O 外框全包围与 U 底部包围，改用左右结构">O/U不包围</button>
+        <button id="btnNoCaps" class="toggle-btn" title="OpenType ss03：取消全大写单词加粗">大写等粗</button>
+        <button id="btnNoOU" class="toggle-btn" title="OpenType ss04：取消 O/U 包围，改用左右结构">O/U不包围</button>
+        <button id="btnSqNum" class="toggle-btn" title="OpenType ss05：2/3/4 位数字及年份自动折成方印">数字成方</button>
       </div>
 
       <div class="toolbar-right">
@@ -368,29 +533,51 @@
           <button class="swatch" data-theme="obsidian" style="background:#141925" title="玄墨"></button>
           <button class="swatch" data-theme="sage" style="background:#dae2d3" title="松雾"></button>
           <button class="swatch" data-theme="burgundy" style="background:#561a29" title="酒红"></button>
+          <button class="swatch" data-theme="vermilion" style="background:#b2261e" title="朱印"></button>
         </div>
       </div>
     </div>
 
-    <main class="stage">
-      <div id="editor" class="editor" contenteditable="true" spellcheck="false" data-placeholder="输入任意英文或中英混排...">"The quick brown fox jumps over the lazy dog."</div>
+    <div id="fileWarn" class="file-warn">
+      检测到你正通过 <code>file://</code> 本地文件路径打开，部分浏览器安全策略可能限制字体加载。推荐直接访问在线试打页：<a href="https://treeyeah.github.io/tsquare-font/">https://treeyeah.github.io/tsquare-font/</a>，或在本地启动任意 HTTP 服务打开。
+    </div>
+
+    <main id="stage" class="stage">
+      <div id="sealFrame" class="seal-frame">
+        <div id="editor" class="editor" contenteditable="true" spellcheck="false" data-placeholder="输入任意英文或中英混排...">"The quick brown fox jumps over the lazy dog."</div>
+      </div>
+      <div id="sealStudio" class="seal-studio">
+        <div id="sealCanvasWrap" class="seal-canvas-wrap">
+          <canvas id="sealCanvas"></canvas>
+          <div class="resize-handle resize-e" data-dir="e"></div>
+          <div class="resize-handle resize-s" data-dir="s"></div>
+          <div class="resize-handle resize-se" data-dir="se"></div>
+        </div>
+        <textarea id="sealInput" class="seal-input" rows="2" spellcheck="false" placeholder="输入印文..."></textarea>
+      </div>
     </main>
 
     <div class="subbar">
       <div id="plainMirror" class="plain-mirror"></div>
       <div class="samples">
         <button data-text='"The quick brown fox jumps over the lazy dog."'>全字母句</button>
-        <button data-text="在方寸之间，无缝嵌入 English 的节奏。">中英混排</button>
-        <button data-text='"To see a world in a grain of sand, and a heaven in a wild flower; hold infinity in the palm of your hand, and eternity in an hour."'>长文</button>
+        <button data-text="在方寸之间，无缝嵌入 English 的节奏。2026">中英混排</button>
+        <button data-text='"To see a world in a grain of sand, and a heaven in a wild flower; hold infinity in the palm of your hand, and eternity in an hour." — 2026'>长文</button>
         <button id="btnClear">清空</button>
       </div>
     </div>
 
-    <footer>输入即折叠   /   复制仍为标准英文   /   SIL OFL 1.1</footer>
+    <footer>输入即折叠   /   复制仍为标准英文   /   支持横排与右起竖排   /   SIL OFL 1.1</footer>
   </div>
 
   <script>
+    const stage = document.getElementById("stage");
+    const sealFrame = document.getElementById("sealFrame");
     const editor = document.getElementById("editor");
+    const sealStudio = document.getElementById("sealStudio");
+    const sealCanvasWrap = document.getElementById("sealCanvasWrap");
+    const sealCanvas = document.getElementById("sealCanvas");
+    const sealInput = document.getElementById("sealInput");
     const plainMirror = document.getElementById("plainMirror");
     const szSlider = document.getElementById("szSlider");
     const szVal = document.getElementById("szVal");
@@ -398,13 +585,27 @@
     const btnMetric = document.getElementById("btnMetric");
     const btnSlab = document.getElementById("btnSlab");
     const btnRoman = document.getElementById("btnRoman");
-    const famBtns = [btnPress, btnMetric, btnSlab, btnRoman];
+    const btnSeal = document.getElementById("btnSeal");
+    const famBtns = [btnPress, btnMetric, btnSlab, btnRoman, btnSeal];
     const btnReg = document.getElementById("btnReg");
     const btnBold = document.getElementById("btnBold");
+    const btnHoriz = document.getElementById("btnHoriz");
+    const btnVert = document.getElementById("btnVert");
+    const sealCtrl = document.getElementById("sealCtrl");
+    const sealShapeCtrl = document.getElementById("sealShapeCtrl");
+    const shapeBtns = Array.from(sealShapeCtrl.querySelectorAll("button[data-shape]"));
+    const btnInkTexture = document.getElementById("btnInkTexture");
+    const btnInkSeed = document.getElementById("btnInkSeed");
+    const btnExportPng = document.getElementById("btnExportPng");
+    const btnStampBaiwen = document.getElementById("btnStampBaiwen");
+    const btnStampZhuwen = document.getElementById("btnStampZhuwen");
+    const btnStampNone = document.getElementById("btnStampNone");
+    const stampBtns = [btnStampBaiwen, btnStampZhuwen, btnStampNone];
     const btnDecay = document.getElementById("btnDecay");
     const btnTight = document.getElementById("btnTight");
     const btnNoCaps = document.getElementById("btnNoCaps");
     const btnNoOU = document.getElementById("btnNoOU");
+    const btnSqNum = document.getElementById("btnSqNum");
     const swatches = document.querySelectorAll(".swatch");
 
     const CJK_PAIR = {
@@ -412,25 +613,609 @@
       "Tsquare Metric": '"Noto Sans SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif',
       "Tsquare Slab":   '"YouYuan", "Hiragino Maru Gothic ProN", "PingFang SC", "Noto Sans SC", sans-serif',
       "Tsquare Roman":  '"Noto Serif SC", "Source Han Serif SC", "Songti SC", serif',
+      "Tsquare Seal":   '"Noto Serif SC", "Source Han Serif SC", "Songti SC", serif',
     };
 
+    const DEFAULT_TEXT = '"The quick brown fox jumps over the lazy dog."';
+    const DEFAULT_SEAL_TEXT = "The quick brown fox jumps over the lazy dog";
+
     let activeFam = "Tsquare Press";
+    let sealStampMode = "baiwen"; // "baiwen" (红底白字) | "zhuwen" (白底红字) | "none" (无框)
+    let sealShape = "square";     // "square" (方印) | "rect-h" (横印) | "rect-v" (竖印) | "free" (自由)
+    let customCols = null;        // User-dragged target column count in "free" mode
+    let customExtraW = 0;         // Extra horizontal stretch from dragging (in fontSize units)
+    let customExtraH = 0;         // Extra vertical stretch from dragging (in fontSize units)
+    let inkTextureOn = true;      // Toggle uneven-paper ink impression vs pure crisp vector-clean seal
+    let inkSeed = 17;
+    let isVert = false;
     let isDecay = false;
     let isTight = false;
     let isNoCaps = false;
     let isNoOU = false;
+    let isSqNum = false;
+    let lastGridInfo = { cols: 1, rows: 1, boxW: 120, boxH: 120 };
+
+    function mulberry32(a) {
+      return function() {
+        let t = a += 0x6D2B79F5;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function drawRoundedRectPath(ctx, x, y, w, h, r) {
+      const rr = Math.min(r, w * 0.5, h * 0.5);
+      ctx.beginPath();
+      ctx.moveTo(x + rr, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rr);
+      ctx.arcTo(x + w, y + h, x, y + h, rr);
+      ctx.arcTo(x, y + h, x, y, rr);
+      ctx.arcTo(x, y, x + w, y, rr);
+      ctx.closePath();
+    }
+
+    // Smart square-unit tokenizer: keeps English words/years (and attached punctuation) intact,
+    // and splits individual CJK characters so 9 words -> 3x3 square, 16 chars -> 4x4 square!
+    function tokenizeSealText(raw) {
+      const cleaned = raw.replace(/\r/g, "").trim();
+      if (!cleaned) return [];
+      const tokens = [];
+      const re = /["'“‘「『(\[]*[A-Za-z0-9À-ÿ]+(?:['’\-][A-Za-z0-9À-ÿ]+)*[.,!?;:"'”’」』)\]]*|[\u4e00-\u9fff][，。、；：！？）】」』”’]*/g;
+      let m;
+      while ((m = re.exec(cleaned)) !== null) {
+        tokens.push(m[0]);
+      }
+      if (!tokens.length) {
+        return cleaned.split(/\s+/).filter(Boolean);
+      }
+      return tokens;
+    }
+
+    // Split multi-block English words (7+ letters, e.g. imagination / extraordinary / tsquare) into individual
+    // Tsquare square blocks when vertical mode or single-word vertical wrap is active!
+    const SEAL_PREFIXES = ["inter", "extra", "super", "trans", "under", "micro", "multi", "over", "auto", "anti", "semi", "pre", "sub", "out", "con", "com", "dis", "non", "un", "in", "re", "ex"];
+    const SEAL_SUFFIXES = ["ation", "ition", "ment", "ness", "able", "ible", "less", "full", "tion", "sion", "ical", "ious", "eous", "ally", "ing", "ity", "ist", "ism", "ize", "ise", "ous", "ive", "ary", "ory", "ful", "est", "ent", "ant"];
+
+    function splitWordToSquareBlocks(word) {
+      const m = word.match(/^([^A-Za-z]*)([A-Za-z]+)([^A-Za-z]*)$/);
+      if (!m || m[2].length <= 6) return [word];
+      const leadP = m[1], core = m[2], trailP = m[3];
+      const out = [];
+      let rem = core;
+      while (rem.length > 6) {
+        const low = rem.toLowerCase();
+        let cut = 0;
+        // 1) Check clean leading prefix leaving >= 3 chars
+        for (const pfx of SEAL_PREFIXES) {
+          if (low.startsWith(pfx) && rem.length - pfx.length >= 3 && pfx.length >= 3 && pfx.length <= 5) {
+            cut = pfx.length;
+            break;
+          }
+        }
+        // 2) Or split right before a trailing suffix if remaining fits cleanly
+        if (!cut) {
+          for (const sfx of SEAL_SUFFIXES) {
+            if (low.endsWith(sfx) && rem.length - sfx.length >= 3 && rem.length - sfx.length <= 6) {
+              cut = rem.length - sfx.length;
+              break;
+            }
+          }
+        }
+        // 3) Balanced 3-to-5 letter syllable-friendly cut
+        if (!cut) {
+          if (rem.length === 7) cut = 3;
+          else if (rem.length === 8) cut = 4;
+          else if (rem.length === 9) cut = 4;
+          else if (rem.length === 10) cut = 5;
+          else cut = 4;
+        }
+        out.push(rem.slice(0, cut));
+        rem = rem.slice(cut);
+      }
+      if (rem) out.push(rem);
+      if (leadP) out[0] = leadP + out[0];
+      if (trailP) out[out.length - 1] = out[out.length - 1] + trailP;
+      return out;
+    }
+
+    function expandSealTokens(tokens, ctx, fs, vert, mode) {
+      // In vertical mode / 竖印 / single long word in 方印, split multi-block words into individual square blocks
+      // so even ONE single long word stacks top-to-bottom cleanly!
+      const wantBlockSplit = vert || mode === "rect-v" || tokens.length === 1;
+      if (!wantBlockSplit) return tokens;
+      const expanded = [];
+      for (const tok of tokens) {
+        if (ctx.measureText(tok).width > fs * 1.28) {
+          const parts = splitWordToSquareBlocks(tok);
+          for (const p of parts) expanded.push(p);
+        } else {
+          expanded.push(tok);
+        }
+      }
+      return expanded;
+    }
+
+    function computeSealGrid(tokens, mode, vert) {
+      const N = Math.max(1, tokens.length);
+      let cols = 1, rows = 1;
+      if (!vert) {
+        if (mode === "square") {
+          cols = Math.max(1, Math.ceil(Math.sqrt(N)));
+          rows = Math.max(1, Math.ceil(N / cols));
+        } else if (mode === "rect-h") {
+          cols = Math.min(N, Math.max(2, Math.ceil(Math.sqrt(N * 1.95))));
+          rows = Math.max(1, Math.ceil(N / cols));
+        } else if (mode === "rect-v") {
+          cols = Math.max(1, Math.min(N, Math.round(Math.sqrt(N / 2.2)) || 1));
+          rows = Math.max(1, Math.ceil(N / cols));
+        } else {
+          cols = Math.max(1, Math.min(N, customCols || Math.ceil(Math.sqrt(N))));
+          rows = Math.max(1, Math.ceil(N / cols));
+        }
+        const cells = [];
+        for (let r = 0; r < rows; r++) {
+          const slice = tokens.slice(r * cols, (r + 1) * cols);
+          if (slice.length) cells.push(slice);
+        }
+        return { cols, rows: cells.length, groups: cells, vert: false };
+      } else {
+        // Authentic right-to-left vertical seal layout (perCol >= cols so even 2 blocks stack vertically!)
+        let perCol = 1;
+        if (mode === "square") {
+          perCol = Math.max(1, Math.ceil(Math.sqrt(N)));
+        } else if (mode === "rect-v") {
+          perCol = Math.min(N, Math.max(2, Math.ceil(Math.sqrt(N * 2.2))));
+        } else if (mode === "rect-h") {
+          const targetCols = Math.min(N, Math.max(2, Math.ceil(Math.sqrt(N * 1.95))));
+          perCol = Math.max(1, Math.ceil(N / targetCols));
+        } else {
+          const targetCols = Math.max(1, Math.min(N, customCols || Math.max(1, Math.floor(Math.sqrt(N)))));
+          perCol = Math.max(1, Math.ceil(N / targetCols));
+        }
+        const actualCols = Math.ceil(N / perCol);
+        const cells = [];
+        for (let c = 0; c < actualCols; c++) {
+          const slice = tokens.slice(c * perCol, (c + 1) * perCol);
+          if (slice.length) cells.push(slice);
+        }
+        return { cols: cells.length, rows: perCol, groups: cells, vert: true };
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // Pure-Code Real Chinese Seal Impression Renderer (Reference-Calibrated)
+    //   - Vivid authentic Xiling cinnabar red (#C82A1E — crisp, radiant, ZERO milky pink!)
+    //   - Optional clean vector-smooth mode (印痕 OFF) vs isotropic uneven-paper ink physics (印痕 ON)
+    //   - World-space isotropic noise grids -> ZERO stretching on elongated 横印 / 竖印 / 自由 stamps!
+    //   - Automatic single-word vertical block wrapping in 竖排 / 竖印!
+    // -----------------------------------------------------------------------
+    function renderSealToCanvas(targetCvs, fontSizePx, pixelScale, isExport = false) {
+      const rawText = (sealInput.value || editor.innerText || "").replace(/\r/g, "").trim();
+      const baseTokens = tokenizeSealText(rawText.length ? rawText : "SEAL");
+
+      const fs = fontSizePx * pixelScale;
+      // Canvas 2D ALWAYS draws individual square blocks horizontally while we position them vertically ourselves;
+      // NEVER enable "vert"/"vrt2" on Canvas 2D (which shifts adv==0 overlay glyphs -500u left for CSS vertical-rl)!
+      targetCvs.style.fontFeatureSettings =
+        `"ccmp" 1, "rclt" 1, "liga" 1, "calt" 1, "kern" 1, ` +
+        `"ss01" ${isDecay ? 1 : 0}, "ss02" ${isTight ? 1 : 0}, ` +
+        `"ss03" ${isNoCaps ? 1 : 0}, "ss04" ${isNoOU ? 1 : 0}, "ss05" ${isSqNum ? 1 : 0}`;
+      const ctx = targetCvs.getContext("2d");
+      const fontSpec = `400 ${fs}px "Tsquare Seal", "Noto Serif SC", serif`;
+      ctx.font = fontSpec;
+      ctx.textBaseline = "middle";
+
+      const tokens = expandSealTokens(baseTokens, ctx, fs, isVert, sealShape);
+      const grid = computeSealGrid(tokens, sealShape, isVert);
+
+      // Monumental full-bleed Han-seal packing (极密排 packs razor-tight 密不透风!)
+      const extraGapX = (sealShape === "free" && grid.cols > 1) ? Math.min(fs * 0.45, (customExtraW * fs * 0.65) / Math.max(1, grid.cols - 1)) : 0;
+      const extraGapY = (sealShape === "free" && grid.rows > 1) ? Math.min(fs * 0.45, (customExtraH * fs * 0.65) / Math.max(1, grid.rows - 1)) : 0;
+      const cellGapX = (isTight ? -fs * 0.145 : -fs * 0.065) + extraGapX;
+      const rowStep  = (isTight ?  fs * 0.835 :  fs * 0.905) + extraGapY;
+      const borderW  = Math.max(2.5 * pixelScale, fs * 0.056);
+
+      let contentW = 0, contentH = 0;
+      const drawJobs = [];
+
+      if (!grid.vert) {
+        const rowData = grid.groups.map(row => {
+          const ws = row.map(t => Math.max(fs * 0.62, ctx.measureText(t).width));
+          const totalW = ws.reduce((a, b) => a + b, 0) + Math.max(0, row.length - 1) * cellGapX;
+          return { row, ws, totalW };
+        });
+        contentW = Math.max(...rowData.map(r => r.totalW), fs * 0.85);
+        contentH = (rowData.length - 1) * rowStep + fs * 0.86;
+
+        rowData.forEach((rd, ri) => {
+          let x = (contentW - rd.totalW) * 0.5;
+          const cy = ri * rowStep + fs * 0.43;
+          rd.row.forEach((tok, ti) => {
+            drawJobs.push({ text: tok, cx: x + rd.ws[ti] * 0.5, cy });
+            x += rd.ws[ti] + cellGapX;
+          });
+        });
+      } else {
+        const colData = grid.groups.map(col => {
+          const ws = col.map(t => Math.max(fs * 0.70, ctx.measureText(t).width));
+          const maxW = Math.max(...ws, fs * 0.88);
+          const totalH = (col.length - 1) * rowStep + fs * 0.86;
+          return { col, maxW, totalH };
+        });
+        contentW = colData.reduce((a, c) => a + c.maxW, 0) + Math.max(0, colData.length - 1) * cellGapX;
+        contentH = Math.max(...colData.map(c => c.totalH), fs * 0.86);
+
+        let rx = contentW;
+        colData.forEach(cd => {
+          const cx = rx - cd.maxW * 0.5;
+          let y = (contentH - cd.totalH) * 0.5;
+          cd.col.forEach(tok => {
+            drawJobs.push({ text: tok, cx, cy: y + fs * 0.43 });
+            y += rowStep;
+          });
+          rx -= cd.maxW + cellGapX;
+        });
+      }
+
+      const isZhu = sealStampMode === "zhuwen";
+      const bwRim  = fs * 0.058;
+      const bwLine = fs * 0.028;
+      const padX = isZhu ? (borderW + (isTight ? fs * 0.012 : fs * 0.032)) : (bwRim + bwLine + (isTight ? fs * 0.010 : fs * 0.028));
+      const padY = isZhu ? (borderW + (isTight ? fs * 0.014 : fs * 0.034)) : (bwRim + bwLine + (isTight ? fs * 0.012 : fs * 0.030));
+
+      let boxW = contentW + padX * 2;
+      let boxH = contentH + padY * 2;
+
+      if (sealShape === "square") {
+        const side = Math.max(boxW, boxH);
+        boxW = side; boxH = side;
+      } else if (sealShape === "free") {
+        boxW = Math.max(boxW, boxW + customExtraW * fs * 0.35);
+        boxH = Math.max(boxH, boxH + customExtraH * fs * 0.35);
+      }
+
+      const outerPad = Math.ceil(isExport ? 18 * pixelScale : 5 * pixelScale);
+      const W = Math.ceil(boxW + outerPad * 2);
+      const H = Math.ceil(boxH + outerPad * 2);
+      targetCvs.width = W;
+      targetCvs.height = H;
+      if (!isExport) {
+        targetCvs.style.width = `${Math.round(W / pixelScale)}px`;
+        targetCvs.style.height = `${Math.round(H / pixelScale)}px`;
+      }
+
+      const rng = mulberry32(inkSeed * 104729 + 31337);
+      const cornerR = Math.max(3 * pixelScale, fs * 0.095);
+      // Measure true glyph ink ascent/descent so top & bottom seal margins are mathematically equal to 0.0px!
+      ctx.font = fontSpec;
+      ctx.textBaseline = "middle";
+      const mRef = ctx.measureText("FLOW");
+      const inkYFix = (mRef.actualBoundingBoxAscent !== undefined && mRef.actualBoundingBoxDescent !== undefined)
+        ? (mRef.actualBoundingBoxAscent - mRef.actualBoundingBoxDescent) * 0.5
+        : 0;
+      const ox = outerPad + (boxW - contentW) * 0.5;
+      const oy = outerPad + (boxH - contentH) * 0.5 + inkYFix;
+
+      // 1) Crisp undistorted master geometry in authentic vivid Xiling cinnabar (#C82A1E)
+      ctx.clearRect(0, 0, W, H);
+      ctx.font = fontSpec;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      if (sealStampMode === "baiwen") {
+        drawRoundedRectPath(ctx, outerPad, outerPad, boxW, boxH, cornerR);
+        ctx.fillStyle = "#C82A1E";
+        ctx.fill();
+
+        // Carve iconic Han Baiwen inner thin white frame + 100% smooth transparent letter cutouts!
+        ctx.save();
+        ctx.globalCompositeOperation = "destination-out";
+        const frameIn = bwRim + bwLine * 0.5;
+        drawRoundedRectPath(ctx, outerPad + frameIn, outerPad + frameIn, boxW - frameIn * 2, boxH - frameIn * 2, Math.max(2, cornerR - frameIn * 0.65));
+        ctx.lineWidth = bwLine;
+        ctx.strokeStyle = "#000000";
+        ctx.stroke();
+
+        ctx.fillStyle = "#000000";
+        for (const j of drawJobs) {
+          ctx.fillText(j.text, ox + j.cx, oy + j.cy);
+        }
+        ctx.restore();
+      } else {
+        ctx.strokeStyle = "#CC2C1F";
+        ctx.lineWidth = borderW;
+        drawRoundedRectPath(ctx, outerPad + borderW * 0.5, outerPad + borderW * 0.5, boxW - borderW, boxH - borderW, cornerR);
+        ctx.stroke();
+
+        ctx.fillStyle = "#CC2C1F";
+        for (const j of drawJobs) {
+          ctx.fillText(j.text, ox + j.cx, oy + j.cy);
+        }
+      }
+
+      // 2) Optional Pure-Code Isotropic Uneven-Paper Ink Impression Physics (world-space grids -> ZERO stretch!)
+      if (inkTextureOn) {
+        const img = ctx.getImageData(0, 0, W, H);
+        const d = img.data;
+        const makeGrid = (gw, gh) => {
+          const g = new Float32Array(gw * gh);
+          for (let i = 0; i < g.length; i++) g[i] = rng();
+          return (u, v) => {
+            const fx = u * (gw - 1), fy = v * (gh - 1);
+            const x0 = Math.floor(fx), y0 = Math.floor(fy);
+            const x1 = Math.min(gw - 1, x0 + 1), y1 = Math.min(gh - 1, y0 + 1);
+            const tx = fx - x0, ty = fy - y0;
+            const sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty);
+            const a = g[y0 * gw + x0] * (1 - sx) + g[y0 * gw + x1] * sx;
+            const b = g[y1 * gw + x0] * (1 - sx) + g[y1 * gw + x1] * sx;
+            return a * (1 - sy) + b * sy;
+          };
+        };
+
+        // World-space isotropic grid dimensions proportional to W & H (never stretched on 横印 / 竖印 / 自由!)
+        const unitPx = Math.max(1.0, fs / 128.0);
+        const pDryZone = makeGrid(Math.max(4, Math.round(W / (68 * unitPx))), Math.max(4, Math.round(H / (68 * unitPx))));
+        const pBump    = makeGrid(Math.max(8, Math.round(W / (17 * unitPx))), Math.max(8, Math.round(H / (17 * unitPx))));
+        const pGrain   = makeGrid(Math.max(14, Math.round(W / (4.8 * unitPx))), Math.max(14, Math.round(H / (4.8 * unitPx))));
+        const pEdgeJit = makeGrid(Math.max(18, Math.round(W / (3.4 * unitPx))), Math.max(18, Math.round(H / (3.4 * unitPx))));
+
+        const alphaSrc = new Uint8Array(W * H);
+        for (let i = 0; i < W * H; i++) alphaSrc[i] = d[i * 4 + 3];
+
+        const invW = 1 / Math.max(1, W - 1);
+        const invH = 1 / Math.max(1, H - 1);
+        const eStep = Math.max(1, Math.round(pixelScale * 0.65));
+        const rimSpan = Math.max(6, fs * 0.28);
+
+        for (let y = 1; y < H - 1; y++) {
+          const v = y * invH;
+          const yOff = y * W;
+          const edgePy = Math.min(y - outerPad, (outerPad + boxH) - y);
+          for (let x = 1; x < W - 1; x++) {
+            const pi = yOff + x;
+            const a = alphaSrc[pi];
+            const u = x * invW;
+            const idx = pi * 4;
+
+            const xL = Math.max(0, x - eStep), xR = Math.min(W - 1, x + eStep);
+            const yU = Math.max(0, y - eStep), yD = Math.min(H - 1, y + eStep);
+            const nMin = Math.min(alphaSrc[yOff + xL], alphaSrc[yOff + xR], alphaSrc[yU * W + x], alphaSrc[yD * W + x]);
+            const nMax = Math.max(alphaSrc[yOff + xL], alphaSrc[yOff + xR], alphaSrc[yU * W + x], alphaSrc[yD * W + x]);
+
+            // A) Just OUTSIDE an ink edge -> occasional crisp excess-ink micro-bleeds
+            if (a < 30) {
+              if (nMax > 180) {
+                const ej = pEdgeJit(u, v);
+                const bp = pBump(u, v);
+                if (ej > 0.72 && bp > 0.56) {
+                  d[idx]     = 198;
+                  d[idx + 1] = 40;
+                  d[idx + 2] = 28;
+                  d[idx + 3] = Math.round(170 + (ej - 0.72) * 300);
+                }
+              }
+              continue;
+            }
+
+            const dz = pDryZone(u, v);
+            const bp = pBump(u, v);
+            const gr = pGrain(u, v);
+            const ej = pEdgeJit(u, v);
+
+            // Vivid authentic Xiling cinnabar red (#C82A1E core)
+            const pigShift = (bp - 0.5) * 16 + (gr - 0.5) * 14 + (rng() - 0.5) * 10;
+            d[idx]     = Math.max(178, Math.min(218, 200 + pigShift));
+            d[idx + 1] = Math.max(28,  Math.min(54,  41  + pigShift * 0.28));
+            d[idx + 2] = Math.max(20,  Math.min(40,  29  + pigShift * 0.20));
+
+            const isInkEdge = nMin < 130;
+            const edgePx = Math.min(x - outerPad, (outerPad + boxW) - x, edgePy);
+
+            // B) Crisp edge micro-jitter (主干零扭曲)
+            if (isInkEdge) {
+              const edgeVal = 0.55 * ej + 0.45 * gr;
+              const cutT = isZhu ? 0.28 : 0.34;
+              if (edgeVal < cutT) {
+                d[idx + 3] = 0;
+                continue;
+              }
+              d[idx + 3] = Math.min(255, Math.round(a * (0.86 + 0.14 * edgeVal)));
+              continue;
+            }
+
+            // C) Crisp isotropic uneven-paper dry-press voids (natural dry-press without obscuring glyph strokes!)
+            const paperH = 0.40 * dz + 0.36 * bp + 0.24 * gr;
+            const rimDry = (edgePx >= 0 && edgePx < rimSpan) ? ((rimSpan - edgePx) / rimSpan) * 0.056 : 0.0;
+            const skipThresh = (isZhu ? 0.21 : 0.228) + rimDry;
+
+            if (paperH < skipThresh) {
+              const t = (skipThresh - paperH) / 0.045;
+              d[idx + 3] = (t >= 1.0) ? 0 : Math.round(a * (1.0 - t));
+            } else {
+              d[idx + 3] = a;
+            }
+          }
+        }
+        ctx.putImageData(img, 0, 0);
+      }
+
+      if (!isExport) {
+        lastGridInfo = { cols: grid.cols, rows: grid.rows, boxW: boxW / pixelScale, boxH: boxH / pixelScale };
+      }
+    }
+
+    function refreshSealStudio() {
+      const isSeal = activeFam === "Tsquare Seal";
+      const hasStamp = isSeal && sealStampMode !== "none";
+      if (!hasStamp) return;
+      const dpr = Math.min(2.5, Math.max(2, window.devicePixelRatio || 2));
+      const sz = parseInt(szSlider.value, 10) || 64;
+      renderSealToCanvas(sealCanvas, sz, dpr, false);
+    }
+
+    async function exportSealPng() {
+      await document.fonts.ready;
+      const expCvs = document.createElement("canvas");
+      expCvs.style.position = "fixed";
+      expCvs.style.left = "-99999px";
+      expCvs.style.top = "-99999px";
+      document.body.appendChild(expCvs);
+      try {
+        if (sealStampMode === "none") {
+          // Simple borderless transparent PNG export
+          const old = sealStampMode;
+          sealStampMode = "zhuwen";
+          renderSealToCanvas(expCvs, 110, 2, true);
+          sealStampMode = old;
+        } else {
+          // Crisp studio resolution (~220px per seal block = ~750-1600px PNG!)
+          renderSealToCanvas(expCvs, 110, 2, true);
+        }
+        const raw = (sealInput.value || editor.innerText || "seal").trim();
+        const slug = raw.replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 24) || "seal";
+        const link = document.createElement("a");
+        link.download = `tsquare-${slug.toLowerCase()}-${sealStampMode}.png`;
+        link.href = expCvs.toDataURL("image/png");
+        link.click();
+        const oldTxt = btnExportPng.textContent;
+        btnExportPng.textContent = "已导出 ✓";
+        setTimeout(() => { btnExportPng.textContent = oldTxt; }, 1600);
+      } finally {
+        document.body.removeChild(expCvs);
+      }
+    }
+
+    function applyStamp() {
+      const isSeal = activeFam === "Tsquare Seal";
+      const hasStamp = isSeal && sealStampMode !== "none";
+      sealCtrl.classList.toggle("visible", isSeal);
+      sealShapeCtrl.classList.toggle("visible", hasStamp);
+      btnInkTexture.classList.toggle("visible", hasStamp);
+      btnInkSeed.classList.toggle("visible", hasStamp && inkTextureOn);
+      btnExportPng.classList.toggle("visible", hasStamp);
+
+      sealFrame.classList.toggle("hidden", hasStamp);
+      sealStudio.classList.toggle("visible", hasStamp);
+      stage.classList.toggle("stamp-stage", hasStamp);
+
+      btnBold.disabled = isSeal;
+      if (isSeal) {
+        editor.style.fontWeight = "400";
+        btnReg.classList.add("active");
+        btnBold.classList.remove("active");
+      }
+      if (hasStamp) {
+        const curTxt = editor.innerText.replace(/\n$/, "");
+        if (sealInput.value !== curTxt) sealInput.value = curTxt;
+        const sz = parseInt(szSlider.value, 10) || 64;
+        document.fonts.load(`400 ${sz}px "Tsquare Seal"`).then(refreshSealStudio);
+      }
+    }
+
+    function setSealStamp(mode, btn) {
+      sealStampMode = mode;
+      stampBtns.forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      applyStamp();
+    }
+
+    function setSealShape(shape, btn) {
+      sealShape = shape;
+      if (shape !== "free") {
+        customExtraW = 0;
+        customExtraH = 0;
+      }
+      shapeBtns.forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      refreshSealStudio();
+    }
+
+    // Interactive Drag-to-Reshape & Live Row/Column Reflow!
+    let dragState = null;
+    sealCanvasWrap.querySelectorAll(".resize-handle").forEach(h => {
+      h.addEventListener("pointerdown", e => {
+        e.preventDefault();
+        h.setPointerCapture(e.pointerId);
+        sealCanvasWrap.classList.add("dragging");
+        dragState = {
+          dir: h.dataset.dir,
+          startX: e.clientX,
+          startY: e.clientY,
+          startW: lastGridInfo.boxW,
+          startH: lastGridInfo.boxH,
+          startCols: lastGridInfo.cols,
+          fontSize: parseInt(szSlider.value, 10) || 64,
+        };
+        if (sealShape !== "free") {
+          sealShape = "free";
+          customCols = lastGridInfo.cols;
+          customExtraW = 0;
+          customExtraH = 0;
+          shapeBtns.forEach(b => b.classList.toggle("active", b.dataset.shape === "free"));
+        }
+      });
+      h.addEventListener("pointermove", e => {
+        if (!dragState) return;
+        const dx = e.clientX - dragState.startX;
+        const dy = e.clientY - dragState.startY;
+        const tokens = tokenizeSealText(sealInput.value || "SEAL");
+        const N = Math.max(1, tokens.length);
+        const unit = dragState.fontSize * 1.07;
+
+        if (dragState.dir === "e" || dragState.dir === "se") {
+          const targetW = Math.max(unit, dragState.startW + dx);
+          const newCols = Math.max(1, Math.min(N, Math.round(targetW / unit)));
+          customCols = newCols;
+          const naturalW = newCols * unit;
+          customExtraW = Math.max(0, Math.min(2.2, (targetW - naturalW) / dragState.fontSize));
+        }
+        if (dragState.dir === "s" || dragState.dir === "se") {
+          const targetH = Math.max(unit, dragState.startH + dy);
+          if (dragState.dir === "s") {
+            // Dragging bottom edge adjusts target row count -> recalculates cols automatically!
+            const targetRows = Math.max(1, Math.min(N, Math.round(targetH / unit)));
+            customCols = Math.max(1, Math.min(N, Math.ceil(N / targetRows)));
+          }
+          const naturalRows = Math.ceil(N / (customCols || 1));
+          const naturalH = naturalRows * unit;
+          customExtraH = Math.max(0, Math.min(2.2, (targetH - naturalH) / dragState.fontSize));
+        }
+        refreshSealStudio();
+      });
+      const endDrag = () => {
+        dragState = null;
+        sealCanvasWrap.classList.remove("dragging");
+      };
+      h.addEventListener("pointerup", endDrag);
+      h.addEventListener("pointercancel", endDrag);
+    });
+
+    sealCanvas.addEventListener("click", () => { sealInput.focus(); });
+
+    sealInput.addEventListener("input", () => {
+      editor.innerText = sealInput.value;
+      syncMirror();
+      refreshSealStudio();
+    });
 
     function applyFont() {
       editor.style.fontFamily = `"${activeFam}", ${CJK_PAIR[activeFam]}`;
+      applyStamp();
     }
 
     function applyFeatures() {
-      editor.style.fontFeatureSettings = `"ccmp" 1, "rclt" 1, "liga" 1, "calt" 1, "ss01" ${isDecay ? 1 : 0}, "ss02" ${isTight ? 1 : 0}, "ss03" ${isNoCaps ? 1 : 0}, "ss04" ${isNoOU ? 1 : 0}`;
+      const vertFeats = isVert ? ', "vert" 1, "vrt2" 1, "vkrn" 1' : ', "kern" 1';
+      editor.style.fontFeatureSettings =
+        `"ccmp" 1, "rclt" 1, "liga" 1, "calt" 1${vertFeats}, ` +
+        `"ss01" ${isDecay ? 1 : 0}, "ss02" ${isTight ? 1 : 0}, ` +
+        `"ss03" ${isNoCaps ? 1 : 0}, "ss04" ${isNoOU ? 1 : 0}, "ss05" ${isSqNum ? 1 : 0}`;
+      refreshSealStudio();
     }
 
     function setTheme(name) {
       swatches.forEach(s => s.classList.toggle("active", s.dataset.theme === name));
-      document.body.classList.remove("theme-obsidian", "theme-sage", "theme-burgundy");
+      document.body.classList.remove("theme-obsidian", "theme-sage", "theme-burgundy", "theme-vermilion");
       if (name !== "paper") document.body.classList.add(`theme-${name}`);
     }
 
@@ -440,10 +1225,22 @@
     }
 
     function selectFamily(fam, btn, themeName) {
+      const prevFam = activeFam;
       activeFam = fam;
       famBtns.forEach(b => b.classList.remove("active"));
       btn.classList.add("active");
       setTheme(themeName);
+      // Clean default text without punctuation when switching into Seal!
+      const curTxt = editor.innerText.replace(/\n$/, "").trim();
+      if (fam === "Tsquare Seal" && curTxt === DEFAULT_TEXT) {
+        editor.innerText = DEFAULT_SEAL_TEXT;
+        sealInput.value = DEFAULT_SEAL_TEXT;
+        syncMirror();
+      } else if (prevFam === "Tsquare Seal" && fam !== "Tsquare Seal" && curTxt === DEFAULT_SEAL_TEXT) {
+        editor.innerText = DEFAULT_TEXT;
+        sealInput.value = DEFAULT_TEXT;
+        syncMirror();
+      }
       applyFont();
     }
 
@@ -451,6 +1248,25 @@
     btnMetric.addEventListener("click", () => selectFamily("Tsquare Metric", btnMetric, "obsidian"));
     btnSlab.addEventListener("click",   () => selectFamily("Tsquare Slab",   btnSlab,   "sage"));
     btnRoman.addEventListener("click",  () => selectFamily("Tsquare Roman",  btnRoman,  "burgundy"));
+    btnSeal.addEventListener("click",   () => selectFamily("Tsquare Seal",   btnSeal,   "vermilion"));
+
+    btnStampBaiwen.addEventListener("click", () => setSealStamp("baiwen", btnStampBaiwen));
+    btnStampZhuwen.addEventListener("click", () => setSealStamp("zhuwen", btnStampZhuwen));
+    btnStampNone.addEventListener("click",   () => setSealStamp("none",   btnStampNone));
+
+    shapeBtns.forEach(btn => {
+      btn.addEventListener("click", () => setSealShape(btn.dataset.shape, btn));
+    });
+    btnInkTexture.addEventListener("click", () => {
+      inkTextureOn = !inkTextureOn;
+      btnInkTexture.classList.toggle("active", inkTextureOn);
+      applyStamp();
+    });
+    btnInkSeed.addEventListener("click", () => {
+      inkSeed = (inkSeed + 1) % 997;
+      refreshSealStudio();
+    });
+    btnExportPng.addEventListener("click", exportSealPng);
 
     btnReg.addEventListener("click", () => {
       editor.style.fontWeight = "400";
@@ -461,51 +1277,92 @@
       btnBold.classList.add("active"); btnReg.classList.remove("active");
     });
 
-    btnDecay.addEventListener("click", () => {
-      isDecay = !isDecay;
-      btnDecay.classList.toggle("active", isDecay);
+    btnHoriz.addEventListener("click", () => {
+      isVert = false;
+      btnHoriz.classList.add("active"); btnVert.classList.remove("active");
+      editor.classList.remove("vertical");
+      stage.classList.remove("vertical-stage");
       applyFeatures();
     });
-    btnTight.addEventListener("click", () => {
-      isTight = !isTight;
-      btnTight.classList.toggle("active", isTight);
+    btnVert.addEventListener("click", () => {
+      isVert = true;
+      btnVert.classList.add("active"); btnHoriz.classList.remove("active");
+      editor.classList.add("vertical");
+      stage.classList.add("vertical-stage");
       applyFeatures();
     });
-    btnNoCaps.addEventListener("click", () => {
-      isNoCaps = !isNoCaps;
-      btnNoCaps.classList.toggle("active", isNoCaps);
-      applyFeatures();
-    });
-    btnNoOU.addEventListener("click", () => {
-      isNoOU = !isNoOU;
-      btnNoOU.classList.toggle("active", isNoOU);
-      applyFeatures();
-    });
+
+    btnDecay.addEventListener("click", () => { isDecay = !isDecay; btnDecay.classList.toggle("active", isDecay); applyFeatures(); });
+    btnTight.addEventListener("click", () => { isTight = !isTight; btnTight.classList.toggle("active", isTight); applyFeatures(); });
+    btnNoCaps.addEventListener("click", () => { isNoCaps = !isNoCaps; btnNoCaps.classList.toggle("active", isNoCaps); applyFeatures(); });
+    btnNoOU.addEventListener("click", () => { isNoOU = !isNoOU; btnNoOU.classList.toggle("active", isNoOU); applyFeatures(); });
+    btnSqNum.addEventListener("click", () => { isSqNum = !isSqNum; btnSqNum.classList.toggle("active", isSqNum); applyFeatures(); });
 
     szSlider.addEventListener("input", () => {
       szVal.textContent = szSlider.value;
       editor.style.fontSize = szSlider.value + "px";
+      refreshSealStudio();
     });
 
     swatches.forEach(s => s.addEventListener("click", () => setTheme(s.dataset.theme)));
 
     document.querySelectorAll(".samples button[data-text]").forEach(btn => {
       btn.addEventListener("click", () => {
-        editor.innerText = btn.dataset.text;
+        let txt = btn.dataset.text;
+        if (activeFam === "Tsquare Seal" && txt === DEFAULT_TEXT) {
+          txt = DEFAULT_SEAL_TEXT;
+        }
+        editor.innerText = txt;
+        sealInput.value = txt;
         syncMirror();
+        refreshSealStudio();
       });
     });
 
     document.getElementById("btnClear").addEventListener("click", () => {
       editor.innerText = "";
+      sealInput.value = "";
       syncMirror();
-      editor.focus();
+      refreshSealStudio();
+      if (activeFam === "Tsquare Seal" && sealStampMode !== "none") sealInput.focus();
+      else editor.focus();
     });
 
-    editor.addEventListener("input", syncMirror);
+    // Strip rich HTML styling when pasting external text so it always converts immediately into Tsquare!
+    editor.addEventListener("paste", e => {
+      e.preventDefault();
+      const text = (e.clipboardData || window.clipboardData).getData("text/plain");
+      if (document.queryCommandSupported && document.queryCommandSupported("insertText")) {
+        document.execCommand("insertText", false, text);
+      } else {
+        const sel = window.getSelection();
+        if (sel && sel.rangeCount) {
+          const range = sel.getRangeAt(0);
+          range.deleteContents();
+          range.insertNode(document.createTextNode(text));
+          range.collapse(false);
+        }
+      }
+      sealInput.value = editor.innerText.replace(/\n$/, "");
+      syncMirror();
+      refreshSealStudio();
+    });
+
+    editor.addEventListener("input", () => {
+      sealInput.value = editor.innerText.replace(/\n$/, "");
+      syncMirror();
+    });
     applyFont();
     applyFeatures();
     syncMirror();
+
+    if (window.location.protocol === "file:") {
+      document.fonts.ready.then(() => {
+        if (!document.fonts.check('48px "Tsquare Press"')) {
+          document.getElementById("fileWarn").style.display = "block";
+        }
+      });
+    }
   </script>
 </body>
 </html>
