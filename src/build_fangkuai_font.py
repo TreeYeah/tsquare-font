@@ -1,5 +1,5 @@
 """
-Tsquare Type System v7.1 — 词方字族 (Word², English Squared.)
+Tsquare Type System v7.2 — 词方字族 (Word², English Squared.)
 Four contrasting, independently engineered OpenType English Square Word families (SIL OFL 1.1):
   1. Tsquare Press  (词方刻本 — Woodblock Calligraphic Serif):     Regular 400 & Bold 700 (.ttf + .woff)
   2. Tsquare Metric (词方尺规 — 18°/14° Chisel-Bevel Sans):        Regular 400 & Bold 700 (.ttf + .woff)
@@ -63,13 +63,17 @@ ENC_P = ["P"]
 ENC_U = ["U"]
 TALL_LEFT = ["B", "D", "E", "I", "J", "K", "N", "P", "Q", "R", "S"]
 TOP_CAP = ["A", "T", "V", "W", "X", "Y", "Z"]
+A4_LEAD = list(ALPHA)  # All 26 letters (FEEL/PEEL/MEET/HEEL/KEEP/WEEK/DEEP/NEED!)
+A4_DOUBLES = list("EADGLMNPRST")  # Excludes O (stacked O/O resembles digit 8) & I
 VOWELS = list("AEIOUY")
 CONSONANTS = list("BCDFGHJKLMNPQRSTVWXZ")
 CONSONANTS_SFX = list("BCDFGHJKLMNPQRSTVWZ")  # Excludes X (/ks/) so TAXATION stays TAX+ATION!
 
 ADV_SQ = 1000
+ADV_LCR = 1045
 ADV_W6 = 1090
 ADV_K = 775
+ADV_K_LCR = 820
 ADV_K6 = 862
 ADV_SPACE = 240
 ADV_LINK = 0
@@ -195,7 +199,7 @@ def build_v30_slots(engine_mode: str = "shu", weight_boost: float = 1.00):
         wm = weight_boost * CURVES[role][stage]
         specs[name] = (kind, (x0, y0, x1, y1), adv, letters, wm)
 
-    def register_family(sfx: str, role: str, sx: float, adv_sq: int, adv_w6: int):
+    def register_family(sfx: str, role: str, sx: float, adv_sq: int, adv_w6: int, adv_lcr: int):
         add(f"solo{sfx}", (125, -15, 875, 815), adv_sq, role=role, stage="solo", sx=sx)
         if sfx == "":
             # Contractions & Alphanumeric Clitics (I'm, Mike's, you're, I've, I'll, v3.1, 5G, 4K, H2O, e-mail!)
@@ -292,6 +296,8 @@ def build_v30_slots(engine_mode: str = "shu", weight_boost: float = 1.00):
             add(f"in_{pfx}_br{sfx}", (mx + g * 0.5, y0, x1, my - g * 0.5), adv_sq, role=role, stage=4, sx=sx)
             add(f"in_{pfx}_tl{sfx}", (x0, my + g * 0.5, mx - g * 0.5, y1), 0, role=role, stage=2, sx=sx)
             add(f"in_{pfx}_tr{sfx}", (mx + g * 0.5, my + g * 0.5, x1, y1), 0, role=role, stage=3, sx=sx)
+            if pfx == "f":
+                add(f"in_f_b{sfx}", (x0, y0, x1, my - g * 0.5), adv_sq, letters=["M"], role=role, stage=4, sx=sx)
 
             u0, v0, u1, v1 = cav6
             umx, umy = 0.5 * (u0 + u1), 0.5 * (v0 + v1)
@@ -323,6 +329,14 @@ def build_v30_slots(engine_mode: str = "shu", weight_boost: float = 1.00):
         add(f"lr6_rb1{sfx}", (rx0, -45, rx0 + rw3, 376), 0, role=role, stage=4, sx=sx)
         add(f"lr6_rb2{sfx}", (rx0 + rw3 + g6, -45, rx0 + 2 * rw3 + g6, 376), 0, role=role, stage=4, sx=sx)
         add(f"lr6_rb3{sfx}", (rx0 + 2 * rw3 + 2 * g6, -45, rx1_6, 376), adv_w6, role=role, stage=4, sx=sx)
+
+        # A4: Chinese Left-Center-Right (街/班/辨) for 4-letter non-enclosure X + D/D + Y words (BOOK/DOOR/KEEP/WOOD/WEEK!)
+        lx0_lcr, lx1_lcr, lg_lcr = 55.0, 995.0, 40.0
+        cw_lcr = (lx1_lcr - lx0_lcr - 2.0 * lg_lcr) / 3.0
+        add(f"lcr_l{sfx}",  (lx0_lcr, -45.0, lx0_lcr + cw_lcr, 845.0), 0, letters=A4_LEAD, role=role, stage=1, sx=sx)
+        add(f"lcr_mt{sfx}", (lx0_lcr + cw_lcr + lg_lcr, 422.0, lx0_lcr + 2.0 * cw_lcr + lg_lcr, 845.0), 0, letters=A4_DOUBLES, role=role, stage=2, sx=sx)
+        add(f"lcr_mb{sfx}", (lx0_lcr + cw_lcr + lg_lcr, -45.0, lx0_lcr + 2.0 * cw_lcr + lg_lcr, 378.0), 0, letters=A4_DOUBLES, role=role, stage=3, sx=sx)
+        add(f"lcr_r{sfx}",  (lx0_lcr + 2.0 * cw_lcr + 2.0 * lg_lcr, -45.0, lx1_lcr, 845.0), adv_lcr, role=role, stage=4, sx=sx)
 
         add(f"tb_t{sfx}", (55, 468, 945, 845), 0, role=role, stage=1, sx=sx)
         add(f"tb_bl{sfx}", (55, -45, 480, 422), 0, role=role, stage=2, sx=sx)
@@ -360,14 +374,14 @@ def build_v30_slots(engine_mode: str = "shu", weight_boost: float = 1.00):
         add(f"w6_b3{sfx}", (55 + 2 * w3 + 2 * w3_g, -45, 1055, 384), adv_w6, role=role, stage=4, sx=sx)
 
     # DEFAULT: Uniform Intra-Word Weight (clean balanced strokes + symmetric proportions; preserves bold ALL-CAPS!)
-    register_family("",     role="uni",  sx=1.0,  adv_sq=ADV_SQ, adv_w6=ADV_W6)
-    register_family("_k1",  role="uni",  sx=0.84, adv_sq=ADV_K,  adv_w6=ADV_K6)
-    register_family("_k2",  role="uni",  sx=0.84, adv_sq=ADV_K,  adv_w6=ADV_K6)
-    register_family("_ac",  role="caps", sx=1.0,  adv_sq=1010,   adv_w6=1120)
-    # Optional Stylistic Set 4 (ss04): Progressive Intra-Word Weight Decay (heavy leads -> light follows!)
-    register_family("_d",   role="std",  sx=1.0,  adv_sq=ADV_SQ, adv_w6=ADV_W6)
-    register_family("_dk1", role="lead", sx=0.84, adv_sq=ADV_K,  adv_w6=ADV_K6)
-    register_family("_dk2", role="cont", sx=0.84, adv_sq=ADV_K,  adv_w6=ADV_K6)
+    register_family("",     role="uni",  sx=1.0,  adv_sq=ADV_SQ, adv_w6=ADV_W6, adv_lcr=ADV_LCR)
+    register_family("_k1",  role="uni",  sx=0.84, adv_sq=ADV_K,  adv_w6=ADV_K6, adv_lcr=ADV_K_LCR)
+    register_family("_k2",  role="uni",  sx=0.84, adv_sq=ADV_K,  adv_w6=ADV_K6, adv_lcr=ADV_K_LCR)
+    register_family("_ac",  role="caps", sx=1.0,  adv_sq=1010,   adv_w6=1120,   adv_lcr=1055)
+    # Optional Stylistic Set 1 (ss01): Progressive Intra-Word Weight Decay (heavy leads -> light follows!)
+    register_family("_d",   role="std",  sx=1.0,  adv_sq=ADV_SQ, adv_w6=ADV_W6, adv_lcr=ADV_LCR)
+    register_family("_dk1", role="lead", sx=0.84, adv_sq=ADV_K,  adv_w6=ADV_K6, adv_lcr=ADV_K_LCR)
+    register_family("_dk2", role="cont", sx=0.84, adv_sq=ADV_K,  adv_w6=ADV_K6, adv_lcr=ADV_K_LCR)
     return specs
 
 
@@ -396,6 +410,7 @@ def generate_v30_fea(specs: dict) -> str:
         lines.append(f"@ENC_H{pfx} = [H{sfx} M{sfx}]; @ENC_O{pfx} = [O{sfx}]; @ENC_P{pfx} = [P{sfx}]; @ENC_U{pfx} = [U{sfx}];")
         lines.append(f"@TALL_LEFT{pfx} = [{' '.join(c + sfx for c in TALL_LEFT)}];")
         lines.append(f"@TOP_CAP{pfx} = [{' '.join(c + sfx for c in TOP_CAP)}];")
+        lines.append(f"@A4_LEAD{pfx} = [{' '.join(c + sfx for c in A4_LEAD)}];")
     lines.append("")
 
     for sname, (_kind, _rect, _adv, letters, _wm) in specs.items():
@@ -586,21 +601,21 @@ def generate_v30_fea(specs: dict) -> str:
         for sfx in [
             "BILITY", "GRAPHY", "PHOBIA", "SPHERE", "METRIC", "SCRIPT", "STREAM",
             "SCREEN", "BRIDGE", "MASTER", "SYSTEM", "ENGINE", "THEORY", "MENTAL",
-            "STRUCT",
+            "STRUCT", "NATIVE",
         ]:
             sp = " ".join(cf(x) for x in sfx)
             lines.append(f"  ignore sub {ar} {ar} {ar}' {sp} {ar};")
             lines.append(f"  sub {ar} {ar} {ar}' lookup {ins} {sp};")
-        # Phonological 6-letter consonant-onset Latin suffixes (9+ letters): INNO+VATION, IMAGI+NATION, EDU+CATION, EVO+LUTION, TRA+DITION, ALTER+NATIVE!
-        for tail in ("ATION", "ITION", "UTION", "ATIVE", "ITIVE"):
+        # Phonological 6-letter consonant-onset Latin suffixes (9+ letters): INNO+VATION, IMAGI+NATION, EDU+CATION, EVO+LUTION, TRA+DITION!
+        for tail in ("ATION", "ITION", "UTION"):
             sp = f"{csfx} " + " ".join(cf(x) for x in tail)
             lines.append(f"  ignore sub {ar} {ar} {ar}' {sp} {ar};")
             lines.append(f"  sub {ar} {ar} {ar}' lookup {ins} {sp};")
         lines.append(f"}} split_sfx6{tag};")
 
         lines.append(f"lookup split_sfx6_c2{tag} {{")
-        # 8-letter vowel-checked consonant-onset Latin suffixes (2+6): LO+CATION, VA+CATION, RE+LATION, PO+SITION, SO+LUTION, NE+GATIVE (blocks STATION & TAXATION!)
-        for tail in ("ATION", "ITION", "UTION", "ATIVE", "ITIVE"):
+        # 8-letter vowel-checked consonant-onset Latin suffixes (2+6): LO+CATION, VA+CATION, RE+LATION, PO+SITION, SO+LUTION (blocks STATION & TAXATION!)
+        for tail in ("ATION", "ITION", "UTION"):
             sp = f"{csfx} " + " ".join(cf(x) for x in tail)
             lines.append(f"  ignore sub {ar} {av} {ar}' {sp};")
             lines.append(f"  ignore sub {ar} {ac} {av}' {sp};")
@@ -612,7 +627,7 @@ def generate_v30_fea(specs: dict) -> str:
 
         lines.append(f"lookup split_sfx5{tag} {{")
         for sfx in [
-            "ATION", "ITION", "UTION", "ATIVE", "ITIVE", "ALITY", "FULLY",
+            "ATION", "ITION", "UTION", "ALITY", "FULLY",
             "IZING", "ISING", "ISHED",
             "OLOGY", "GRAPH", "SCOPE", "PHONE", "METER", "PROOF", "CRAFT", "BOARD",
             "LIGHT", "HOUSE", "SPACE", "STYLE", "WORLD", "BOUND", "WORTH", "MAKER",
@@ -928,11 +943,16 @@ def generate_v30_fea(specs: dict) -> str:
         lines.append(f"}} shape5_{tag_name};")
 
         lines.append(f"lookup shape4_{tag_name} {{")
+        a4l = f"@A4_LEAD{cf}"
+        for d_ch in A4_DOUBLES:
+            dc = f"{d_ch}{dot_tag}"
+            lines.append(f"  sub {a4l}' lookup to_lcr_l{sfx} {dc}' lookup to_lcr_mt{sfx} {dc}' lookup to_lcr_mb{sfx} {rl}' lookup to_lcr_r{sfx};")
         lines.append(f"  sub {ec}' lookup to_enc_cfg{sfx} {ch_l}' lookup to_in_cl_enc{sfx} {rl}' lookup to_in_cl_l{sfx} {rl}' lookup to_in_cl_r{sfx};")
         lines.append(f"  sub {ec}' lookup to_enc_cfg{sfx} {ch_i}' lookup to_in_c_i1{sfx} {rl}' lookup to_in_c_i2{sfx} {rl}' lookup to_in_c_i3{sfx};")
         lines.append(f"  sub {ec}' lookup to_enc_cfg{sfx} {rl}' lookup to_in_c_t{sfx} {rl}' lookup to_in_c_bl{sfx} {rl}' lookup to_in_c_br{sfx};")
         lines.append(f"  sub {ef}' lookup to_enc_cfg{sfx} {ch_l}' lookup to_in_fl_enc{sfx} {rl}' lookup to_in_fl_l{sfx} {rl}' lookup to_in_fl_r{sfx};")
         lines.append(f"  sub {ef}' lookup to_enc_cfg{sfx} {ch_i}' lookup to_in_f_i1{sfx} {rl}' lookup to_in_f_i2{sfx} {rl}' lookup to_in_f_i3{sfx};")
+        lines.append(f"  sub F{dot_tag}' lookup to_enc_cfg{sfx} R{dot_tag}' lookup to_in_f_tl{sfx} O{dot_tag}' lookup to_in_f_tr{sfx} M{dot_tag}' lookup to_in_f_b{sfx};")
         lines.append(f"  sub {ef}' lookup to_enc_cfg{sfx} {rl}' lookup to_in_f_t{sfx} {rl}' lookup to_in_f_bl{sfx} {rl}' lookup to_in_f_br{sfx};")
         lines.append(f"  sub {eg}' lookup to_enc_cfg{sfx} {rl}' lookup to_in_g_t{sfx} {rl}' lookup to_in_g_bl{sfx} {rl}' lookup to_in_g_br{sfx};")
         lines.append(f"  sub {el}' lookup to_enc_l{sfx} {ch_i}' lookup to_in_l_i1{sfx} {rl}' lookup to_in_l_i2{sfx} {rl}' lookup to_in_l_i3{sfx};")
@@ -1197,11 +1217,11 @@ def build_font(
     fb.setupNameTable({
         "familyName": family_name,
         "styleName": style_name,
-        "uniqueFontIdentifier": f"7.100;{tag_id};{ps_name}",
+        "uniqueFontIdentifier": f"7.200;{tag_id};{ps_name}",
         "fullName": f"{family_name} {style_name}",
-        "version": "Version 7.100",
+        "version": "Version 7.200",
         "psName": ps_name,
-        "copyright": f"{family_name} ({zh_desc}, English Squared.) v7.1 — Automated English Square Word Typeface. SIL OFL 1.1.",
+        "copyright": f"{family_name} ({zh_desc}, English Squared.) v7.2 — Automated English Square Word Typeface. SIL OFL 1.1.",
         "licenseDescription": "This Font Software is licensed under the SIL Open Font License, Version 1.1.",
         "licenseInfoURL": "https://scripts.sil.org/OFL",
     })

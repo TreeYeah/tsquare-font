@@ -11,14 +11,14 @@
 
 A playful open-source OpenType typeface that folds standard English words into square blocks as you type in Word, macOS, browsers, and design tools.
 
-- **一键下载字体**：前往本仓库 [Releases](https://github.com/TreeYeah/tsquare-font/releases) 下载最新 **`Tsquare-v7.1.zip`**（完整包含 4 字族 8 款桌面 `.ttf` 与网页 `.woff`）。
+- **一键下载字体**：前往本仓库 [Releases](https://github.com/TreeYeah/tsquare-font/releases) 下载最新 **`Tsquare-v7.2.zip`**（完整包含 4 字族 8 款桌面 `.ttf` 与网页 `.woff`）。
 - **在线试打体验**：直接在浏览器访问 [在线试打页 (GitHub Pages)](https://treeyeah.github.io/tsquare-font/)（本地也可直接双击根目录 `index.html` 打开）。
 
 ---
 
 ## 四大字族与字重 / Families & Weights
 
-`v7.1` 全系列包含 **4 套**风格截然不同、独立参数化绘制的字族，各含 `Regular (400)` 与 `Bold (700)` 两个字重（共 8 款字体）：
+`v7.2` 全系列包含 **4 套**风格截然不同、独立参数化绘制的字族，各含 `Regular (400)` 与 `Bold (700)` 两个字重（共 8 款字体）：
 
 | 字族名称 | 英文名 | 风格特征 | 推荐搭配中文字体 |
 | :--- | :--- | :--- | :--- |
@@ -33,9 +33,9 @@ A playful open-source OpenType typeface that folds standard English words into s
 
 ## 核心特性 / Features
 
-- **24,165 参数化独立字形，绝非生硬拉伸**：每个字母在不同长宽比槽位（窄长、正方、宽扁、全包围 `O`、三面包围 `U`、半包围 `C/F/G/L/H/M/P`、双层嵌套包围 `F+L[XX]` / `C+L[XX]` 及 `F/C/L` 内窄 `I` 单排比例槽）均通过参数引擎实时重算笔画粗细与结构比例；`FLAT / FLOW / CLAP / CLUE` 自动触发「厂/匚 + 𠃊」双层兜底结构，`FIND / FILM / LIFE / CITY` 自动触发窄 `I` 引导的横向单排布局，`P`（2–4 字母）采用「尸 / 户」式半包围，`U`（2–3 字母）采用「凶 / 函」式三面包围。
+- **24,690 参数化独立字形，绝非生硬拉伸**：每个字母在不同长宽比槽位（窄长、正方、宽扁、全包围 `O`、三面包围 `U`、半包围 `C/F/G/L/H/M/P`、双层嵌套包围 `F+L[XX]` / `C+L[XX]`、`F/C/L` 内窄 `I` 单排比例槽，以及「左 + 中叠 + 右」三栏双联槽 `X | D/D | Y`）均通过参数引擎实时重算笔画粗细与结构比例；`FLAT / FLOW / CLAP / CLUE` 自动触发「厂/匚 + 𠃊」双层兜底结构，`FIND / FILM / LIFE / CITY` 自动触发窄 `I` 引导的横向单排布局，`KEEP / FEEL / TREE / SEED / PASS` 自动触发左中右双联叠字（自动避让 `OO` 防误读为数字 `8`），`FROM` 采用专属 `F[RO/M]` 匀称构形，`P`（2–4 字母）采用「尸 / 户」式半包围，`U`（2–3 字母）采用「凶 / 函」式三面包围。
 - **默认词内等粗 + 四大实用风格集（`ss01` / `ss02` / `ss03` / `ss04`）**：默认采用清爽均衡的词内均等字重、适中词距与全大写加粗语义区分；提供 `ss01`（首重尾轻渐进字重引导）、`ss02`（极小词距中文密排）、`ss03`（取消全大写单词加粗，统一大小写字重）与 `ss04`（取消 `O` 外框全包围与 `U` 底部包围，改用左右结构），四种风格集支持任意叠加组合。
-- **词根词缀 + 英语正字法音节双层分字**：支持**大写驼峰自动分字**（`OpenType`、`HeliFoli`、`GitHub`）、440+ 条强词根词缀、公制单位与重音辅音后缀归并规则（`kilogram -> KILO+GRAM`、`innovation -> INNO+VATION`、`imagination -> IMAGI+NATION`、`education -> EDU+CATION`、`possibility -> POSSI+BILITY`），未命中词表时自动进入**正字法音节切分层**（`VC | CV`、`V | CV`、`GH / TCH / CK` 韵尾与三辅音起首保护），将长词自然拆为顺口音节块（如 `imagine -> IMA+GINE`、`daughter -> DAUGH+TER`、`spaghetti -> SPA+GHETTI`、`chocolate -> CHOCO+LATE`）。
+- **词根词缀 + 英语正字法音节双层分字**：支持**大写驼峰自动分字**（`OpenType`、`HeliFoli`、`GitHub`）、440+ 条强词根词缀、公制单位与重音辅音后缀归并规则（`kilogram -> KILO+GRAM`、`innovation -> INNO+VATION`、`imagination -> IMAGI+NATION`、`negative -> NEGA+TIVE`、`education -> EDU+CATION`、`possibility -> POSSI+BILITY`），未命中词表时自动进入**正字法音节切分层**（`VC | CV`、`V | CV`、`GH / TCH / CK` 韵尾与三辅音起首保护），将长词自然拆为顺口音节块（如 `imagine -> IMA+GINE`、`daughter -> DAUGH+TER`、`spaghetti -> SPA+GHETTI`、`chocolate -> CHOCO+LATE`）。
 - **高反差大小写与缩略词语义**：以黑体级字重反差清晰区分普通词与全大写缩写（如 `us / US`、`it / IT`、`ai / AI`、`api / API`），自然适配 `I'm`、`don't`、`you're`、`'cause` 等常见缩略形式，以及数字与常用标点。
 - **开箱即用**：核心折叠逻辑同时注册在 `ccmp / rclt / liga / calt` 特性中，Word 与现代浏览器无需手动开启高级排版开关即可自动生效。
 
@@ -44,7 +44,7 @@ A playful open-source OpenType typeface that folds standard English words into s
 ## 安装与使用 / Installation & Usage
 
 ### 1. 桌面端安装（Windows / macOS）
-1. 下载 [Releases](https://github.com/TreeYeah/tsquare-font/releases) 中的 `Tsquare-v7.1.zip`，或进入 `fonts/ttf/` 目录获取 8 个 `.ttf` 文件。
+1. 下载 [Releases](https://github.com/TreeYeah/tsquare-font/releases) 中的 `Tsquare-v7.2.zip`，或进入 `fonts/ttf/` 目录获取 8 个 `.ttf` 文件。
 2. **Windows**：全选 8 个 `.ttf` 文件 → 右键 → 选择「为所有用户安装」（或「安装」）。安装后重启 Word / WPS / 设计软件即可在字体列表中找到 `Tsquare Press`、`Tsquare Metric`、`Tsquare Slab` 与 `Tsquare Roman`。
 3. **macOS**：双击 `.ttf` 文件，在「字体册」中点击安装即可。
 
