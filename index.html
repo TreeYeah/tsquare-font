@@ -513,8 +513,8 @@
           <button data-shape="rect-v">竖印</button>
           <button data-shape="free">自由</button>
         </div>
-        <button id="btnInkTexture" class="toggle-btn seal-action-btn active" title="开启或关闭印痕质感">印痕</button>
-        <button id="btnInkSeed" class="toggle-btn seal-action-btn" title="换印痕">换印痕</button>
+        <button id="btnInkTexture" class="toggle-btn seal-action-btn active" title="开启或关闭背景斑驳印痕（关闭后仍保留字与边框的纸面质感抖动）">背景印痕</button>
+        <button id="btnInkSeed" class="toggle-btn seal-action-btn" title="换质感">换质感</button>
         <button id="btnExportPng" class="toggle-btn seal-action-btn" title="导出透明底高清 PNG">导出 PNG</button>
         <button id="btnDecay" class="toggle-btn" title="OpenType ss01：词内首重尾轻渐进引读">字重递减</button>
         <button id="btnTight" class="toggle-btn" title="OpenType ss02：极小词距，模拟汉字密排矩阵">极密排</button>
@@ -934,8 +934,10 @@
         }
       }
 
-      // 2) Optional Pure-Code Isotropic Uneven-Paper Ink Impression Physics (world-space grids -> ZERO stretch!)
-      if (inkTextureOn) {
+      // 2) Pure-Code Isotropic Uneven-Paper Ink Physics (world-space grids -> ZERO stretch!)
+      //    Always preserves tactile ink-on-paper edge micro-jitter on letters & borders;
+      //    `inkTextureOn` toggles ONLY the interior mottled background dry-press voids (背景印痕).
+      {
         const img = ctx.getImageData(0, 0, W, H);
         const d = img.data;
         const makeGrid = (gw, gh) => {
@@ -967,6 +969,7 @@
         const invH = 1 / Math.max(1, H - 1);
         const eStep = Math.max(1, Math.round(pixelScale * 0.65));
         const rimSpan = Math.max(6, fs * 0.28);
+        const pigK = inkTextureOn ? 1.0 : 0.45;
 
         for (let y = 1; y < H - 1; y++) {
           const v = y * invH;
@@ -983,7 +986,7 @@
             const nMin = Math.min(alphaSrc[yOff + xL], alphaSrc[yOff + xR], alphaSrc[yU * W + x], alphaSrc[yD * W + x]);
             const nMax = Math.max(alphaSrc[yOff + xL], alphaSrc[yOff + xR], alphaSrc[yU * W + x], alphaSrc[yD * W + x]);
 
-            // A) Just OUTSIDE an ink edge -> occasional crisp excess-ink micro-bleeds
+            // A) Just OUTSIDE an ink edge -> occasional crisp excess-ink micro-bleeds (always active!)
             if (a < 30) {
               if (nMax > 180) {
                 const ej = pEdgeJit(u, v);
@@ -1004,7 +1007,7 @@
             const ej = pEdgeJit(u, v);
 
             // Vivid authentic Xiling cinnabar red (#C82A1E core)
-            const pigShift = (bp - 0.5) * 16 + (gr - 0.5) * 14 + (rng() - 0.5) * 10;
+            const pigShift = ((bp - 0.5) * 16 + (gr - 0.5) * 14 + (rng() - 0.5) * 10) * pigK;
             d[idx]     = Math.max(178, Math.min(218, 200 + pigShift));
             d[idx + 1] = Math.max(28,  Math.min(54,  41  + pigShift * 0.28));
             d[idx + 2] = Math.max(20,  Math.min(40,  29  + pigShift * 0.20));
@@ -1012,7 +1015,7 @@
             const isInkEdge = nMin < 130;
             const edgePx = Math.min(x - outerPad, (outerPad + boxW) - x, edgePy);
 
-            // B) Crisp edge micro-jitter (主干零扭曲)
+            // B) Crisp paper-contact edge micro-jitter on letters & border (always active, 主干零扭曲!)
             if (isInkEdge) {
               const edgeVal = 0.55 * ej + 0.45 * gr;
               const cutT = isZhu ? 0.28 : 0.34;
@@ -1024,14 +1027,18 @@
               continue;
             }
 
-            // C) Crisp isotropic uneven-paper dry-press voids (natural dry-press without obscuring glyph strokes!)
-            const paperH = 0.40 * dz + 0.36 * bp + 0.24 * gr;
-            const rimDry = (edgePx >= 0 && edgePx < rimSpan) ? ((rimSpan - edgePx) / rimSpan) * 0.056 : 0.0;
-            const skipThresh = (isZhu ? 0.21 : 0.228) + rimDry;
+            // C) Optional uneven-paper background dry-press voids (背景斑驳印痕, controlled by 背景印痕 toggle!)
+            if (inkTextureOn) {
+              const paperH = 0.40 * dz + 0.36 * bp + 0.24 * gr;
+              const rimDry = (edgePx >= 0 && edgePx < rimSpan) ? ((rimSpan - edgePx) / rimSpan) * 0.056 : 0.0;
+              const skipThresh = (isZhu ? 0.21 : 0.228) + rimDry;
 
-            if (paperH < skipThresh) {
-              const t = (skipThresh - paperH) / 0.045;
-              d[idx + 3] = (t >= 1.0) ? 0 : Math.round(a * (1.0 - t));
+              if (paperH < skipThresh) {
+                const t = (skipThresh - paperH) / 0.045;
+                d[idx + 3] = (t >= 1.0) ? 0 : Math.round(a * (1.0 - t));
+              } else {
+                d[idx + 3] = a;
+              }
             } else {
               d[idx + 3] = a;
             }
@@ -1092,7 +1099,7 @@
       sealCtrl.classList.toggle("visible", isSeal);
       sealShapeCtrl.classList.toggle("visible", hasStamp);
       btnInkTexture.classList.toggle("visible", hasStamp);
-      btnInkSeed.classList.toggle("visible", hasStamp && inkTextureOn);
+      btnInkSeed.classList.toggle("visible", hasStamp);
       btnExportPng.classList.toggle("visible", hasStamp);
 
       sealFrame.classList.toggle("hidden", hasStamp);
