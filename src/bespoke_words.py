@@ -47,6 +47,19 @@ ALL_BESPOKE_WORDS = BESPOKE_WORDS_4 + BESPOKE_WORDS_3 + BESPOKE_WORDS_2
 # Words using U-cradle enclosure that cleanly expand when `ss04` (Non-Enclosed O & U) is enabled!
 SS04_EXPAND_WORDS = {"UPON", "UNTO", "USED", "USER", "UNIT"}
 
+# Gate-arch W / H[x] words reserved exclusively for Tsquare Seal (Press/Metric/Slab/Roman keep classic separated W / HO, W / HY, W / HOM!)
+SEAL_ONLY_BESPOKE = {"WHO", "WHY", "WHOM"}
+
+
+def get_bespoke_words(engine_mode: str = "shu") -> tuple[list[str], list[str], list[str]]:
+    if engine_mode == "seal":
+        return list(BESPOKE_WORDS_4), list(BESPOKE_WORDS_3), list(BESPOKE_WORDS_2)
+    return (
+        [w for w in BESPOKE_WORDS_4 if w not in SEAL_ONLY_BESPOKE],
+        [w for w in BESPOKE_WORDS_3 if w not in SEAL_ONLY_BESPOKE],
+        [w for w in BESPOKE_WORDS_2 if w not in SEAL_ONLY_BESPOKE],
+    )
+
 
 def _tx_box(box: tuple[float, float, float, float], engine_mode: str, sx: float) -> tuple[float, float, float, float]:
     d = _DNA[engine_mode]
@@ -108,18 +121,25 @@ def draw_bespoke_word(
 
     parts: list[skia.Path] = []
 
-    def L(ch: str, box, stage=2, bar_frac=None, join_frac=None, keystone=False):
-        wm = weight_boost * curve[stage]
+    def L(ch: str, box, stage=2, mult=1.0, bar_frac=None, join_frac=None, keystone=False, sw_target=None):
+        wm = weight_boost * curve[stage] * mult
         rect = _tx_box(box, engine_mode, sx)
-        parts.append(eng.draw_letter(ch, rect, weight_boost=wm, bar_frac=bar_frac, join_frac=join_frac, keystone=keystone))
+        if is_seal and sw_target is not None:
+            parts.append(eng.draw_letter(ch, rect, weight_boost=wm, bar_frac=bar_frac, join_frac=join_frac, keystone=keystone, sw_target=sw_target))
+        else:
+            parts.append(eng.draw_letter(ch, rect, weight_boost=wm, bar_frac=bar_frac, join_frac=join_frac, keystone=keystone))
 
-    def E(ch: str, box, stage=1):
-        wm = weight_boost * curve[stage] * eb
+    def _seal_sw(box, stage=2) -> float:
         rect = _tx_box(box, engine_mode, sx)
-        parts.append(eng.draw_enclosure(ch, frame=rect, weight_boost=wm))
+        return eng.calc_seal_w(*rect, role="letter", weight_boost=weight_boost * curve[stage])
+
+    def E(ch: str, box, stage=1, mult=1.0, bar_frac=None):
+        wm = weight_boost * curve[stage] * eb * mult
+        rect = _tx_box(box, engine_mode, sx)
+        parts.append(eng.draw_enclosure(ch, frame=rect, weight_boost=wm, bar_frac=bar_frac))
 
     # =========================================================================
-    # 1. 「大檐 THE & 高亭门框族」THE (Plan B), WHO, WHY, WHOM, HE, HI, SHE, ME, MY
+    # 1. 「大檐 THE & 高亭门框族」THE (Plan B), WHO/WHY/WHOM (Seal-only Opt-1!), HE, HI, SHE, ME, MY
     # =========================================================================
     if w == "THE":
         # User-chosen Plan B: Commanding 100%-full-width tall T roof over crisp balanced open H | E!
@@ -128,25 +148,31 @@ def draw_bespoke_word(
         L("E", (520, -45, 916, 468), stage=3)
 
     elif w in ("WHO", "WHY"):
-        L("W", (82, 578, 918, 845), stage=1)
-        E("H", (64, -45, 936, 540), stage=2)
+        # User-chosen Option 1 (Seal-only): W cleanly above H, H-bar raised to 0.845 -> exact 1:1 equal gap (92u == 92u)!
+        L("W", (82, 548, 918, 845), stage=1)
+        E("H", (64, -45, 936, 514), stage=2, bar_frac=0.845)
         hi_x = 248 if (is_roman or is_slab) else 228
-        hi_top = 340 if is_seal else (284 if (is_slab and is_bold) else (302 if (is_roman or is_slab) else 312))
+        hi_top = 310 if is_seal else (284 if (is_slab and is_bold) else (294 if (is_roman or is_slab) else 302))
         L(w[2], (hi_x, -42, 1000 - hi_x, hi_top), stage=3)
 
     elif w == "WHOM":
-        L("W", (82, 578, 918, 845), stage=1)
-        E("H", (64, -45, 936, 540), stage=2)
-        hi_top = 340 if is_seal else (284 if (is_slab and is_bold) else (302 if (is_roman or is_slab) else 312))
+        # User-chosen Option 1 (Seal-only): W cleanly above H[OM], H-bar at 0.845 -> exact 1:1 equal gap (92u == 92u)!
+        L("W", (82, 548, 918, 845), stage=1)
+        E("H", (64, -45, 936, 514), stage=2, bar_frac=0.845)
+        hi_top = 310 if is_seal else (284 if (is_slab and is_bold) else (294 if (is_roman or is_slab) else 302))
         hi_x = 236 if (is_roman or is_slab) else 220
         L("O", (hi_x, -42, 484, hi_top), stage=3)
         L("M", (516, -42, 1000 - hi_x, hi_top), stage=4)
 
     elif w in ("HE", "HI"):
         E("H", (55, -45, 945, 845), stage="2a")
-        hi_x = 345 if w == "HI" else (246 if (is_roman or is_slab) else 228)
-        hi_top = 560 if is_seal else (512 if (is_slab and is_bold) else (528 if (is_roman or is_slab) else 544))
-        L(w[1], (hi_x, -38, 1000 - hi_x, hi_top), stage="2b")
+        if is_seal and w == "HI":
+            wb_i = 1.0 + (weight_boost * curve["2b"] - 1.0) * 0.60
+            L("I", (325, -38, 675, 560), stage="2b", sw_target=56.0 * wb_i)
+        else:
+            hi_x = 345 if w == "HI" else (246 if (is_roman or is_slab) else 228)
+            hi_top = 560 if is_seal else (512 if (is_slab and is_bold) else (528 if (is_roman or is_slab) else 544))
+            L(w[1], (hi_x, -38, 1000 - hi_x, hi_top), stage="2b")
 
     elif w == "SHE":
         L("S", (55, -45, 386, 845), stage=1)
@@ -176,8 +202,13 @@ def draw_bespoke_word(
     # 2. 「双L族 & 单排 ALL」WILL, WELL, TILL, TELL, TALL, WALL & ALL
     # =========================================================================
     elif w in ("WILL", "TILL"):
-        L(w[0], (55, 446, 650, 845), stage=1)
-        L("I",  (702, 446, 945, 845), stage=2)
+        if is_seal:
+            w_box = (55, 446, 636, 845)
+            L(w[0], w_box, stage=1)
+            L("I",  (688, 446, 945, 845), stage=2, sw_target=_seal_sw(w_box, stage=2))
+        else:
+            L(w[0], (55, 446, 646, 845), stage=1)
+            L("I",  (702, 446, 945, 845), stage=2, mult=1.10)
         L("L",  (55, -45, 480, 400), stage=3)
         L("L",  (520, -45, 945, 400), stage=4)
 
@@ -189,20 +220,23 @@ def draw_bespoke_word(
         L("L",  (520, -45, 945, 400), stage=4)
 
     elif w == "ALL":
-        L("A", (55, -45, 398, 845), stage=1)
-        L("L", (436, -45, 672, 845), stage=2)
-        L("L", (710, -45, 945, 845), stage=3)
+        # Equal stroke weight across A | L | L + balanced optical gap (58u A<->L1 vs 45u L1<->L2)
+        a_m = 0.95 if is_seal else 0.92
+        l_m = 1.02 if is_seal else 1.06
+        L("A", (55, -45, 342, 845), stage=1, mult=a_m)
+        L("L", (400, -45, 650, 845), stage=2, mult=l_m)
+        L("L", (695, -45, 945, 845), stage=3, mult=l_m)
 
     # =========================================================================
     # 3. 「承托族」ELSE & U-First-Letter Plan B (UPON, UNTO, USED, USER, UNIT)
     # =========================================================================
     elif w == "ELSE":
-        L("E", (55, -45, 370, 845), stage=1)
+        L("E", (55, -45, 368, 845), stage=1)
         E("L", (416, -45, 945, 845), stage=2)
-        lx0 = 586 if (is_slab and is_bold) else (578 if (is_roman or is_slab) else 564)
-        ly0 = 134 if (is_slab and is_bold) else 112
-        L("S", (lx0, 472, 938, 845), stage=3)
-        L("E", (lx0, ly0, 938, 432), stage=4)
+        lx0 = 576 if (is_slab and is_bold) else (566 if (is_roman or is_slab) else 552)
+        ly0 = 118 if (is_slab and is_bold) else 98
+        L("S", (lx0, 466, 938, 845), stage=3)
+        L("E", (lx0, ly0, 938, 424), stage=4)
 
     elif w in ("UPON", "UNTO", "USED", "USER", "UNIT"):
         c2, c3, c4 = w[1], w[2], w[3]
@@ -217,8 +251,13 @@ def draw_bespoke_word(
             uy = 134 if (is_slab and is_bold) else 114
             L(c2, (ux, 482, 1000 - ux, 825), stage=2)
             if c3 == "I":
-                L("I", (ux, uy, ux + 148, 440), stage=3)
-                L(c4,  (ux + 182, uy, 1000 - ux, 440), stage=4)
+                if is_seal:
+                    t_box = (ux + 208, uy, 1000 - ux, 440)
+                    L("I", (ux, uy, ux + 170, 440), stage=3, sw_target=_seal_sw(t_box, stage=3))
+                    L(c4,  t_box, stage=4)
+                else:
+                    L("I", (ux, uy, ux + 148, 440), stage=3, mult=1.10)
+                    L(c4,  (ux + 186, uy, 1000 - ux, 440), stage=4)
             else:
                 L(c3, (ux, uy, 482, 440), stage=3)
                 L(c4, (518, uy, 1000 - ux, 440), stage=4)
@@ -227,17 +266,20 @@ def draw_bespoke_word(
     # 4. 「悬铃 / 晶面 / 亼盖」TO, VIA, AT, AS, AN (ZERO touching!)
     # =========================================================================
     elif w == "TO":
-        L("T", (55, 514, 945, 845), stage="2a", keystone=False)
+        t_m = 1.00 if is_seal else 1.06
+        L("T", (55, 514, 945, 845), stage="2a", mult=t_m, keystone=False)
         L("O", (175, -45, 825, 466), stage="2b")
 
     elif w == "VIA":
         if is_seal:
-            L("V", (95, 492, 875, 845), stage=1)
-            L("I", (78, -45, 274, 512), stage=2)
-            L("A", (385, -45, 932, 482), stage=3)
+            v_box = (95, 492, 875, 845)
+            a_box = (385, -45, 932, 482)
+            L("V", v_box, stage=1)
+            L("I", (64, -45, 294, 512), stage=2, sw_target=0.5 * (_seal_sw(v_box, stage=2) + _seal_sw(a_box, stage=2)))
+            L("A", a_box, stage=3)
         else:
             L("V", (92, 502, 868, 845), stage=1)
-            L("I", (74, -45, 268, 496), stage=2)
+            L("I", (74, -45, 268, 496), stage=2, mult=1.10)
             L("A", (426, -45, 942, 492), stage=3)
 
     elif w in ("AT", "AS", "AN"):
@@ -264,45 +306,76 @@ def draw_bespoke_word(
     # 5. 「对称三栏 / 统一代词 / 单人旁」DID, EYE, WE, HIM, HIS, ITS, INTO, IDEA, ITEM, IN/IS/IT/IF
     # =========================================================================
     elif w == "DID":
-        L("D", (55, -45, 368, 845), stage=1)
-        L("I", (412, -45, 588, 845), stage=2)
-        L("D", (632, -45, 945, 845), stage=3)
+        if is_seal:
+            d1_box = (55, -45, 360, 845)
+            L("D", d1_box, stage=1)
+            L("I", (400, -45, 600, 845), stage=2, sw_target=_seal_sw(d1_box, stage=2))
+            L("D", (640, -45, 945, 845), stage=3)
+        else:
+            L("D", (55, -45, 366, 845), stage=1)
+            L("I", (412, -45, 588, 845), stage=2, mult=1.12)
+            L("D", (634, -45, 945, 845), stage=3)
 
     elif w == "EYE":
-        L("E", (55, -45, 326, 845), stage=1)
-        L("Y", (366, -45, 634, 845), stage=2)
-        L("E", (674, -45, 945, 845), stage=3)
+        L("E", (55, -45, 322, 845), stage=1)
+        L("Y", (360, -45, 628, 845), stage=2)
+        L("E", (678, -45, 945, 845), stage=3)
 
     elif w == "WE":
-        L("W", (55, -45, 540, 845), stage="2a")
-        L("E", (582, -45, 945, 845), stage="2b")
+        w_m = 1.00 if is_seal else 0.96
+        e_m = 1.00 if is_seal else 1.04
+        L("W", (55, -45, 534, 845), stage="2a", mult=w_m)
+        L("E", (582, -45, 945, 845), stage="2b", mult=e_m)
 
     elif w in ("IN", "IS", "IT", "IF"):
-        L("I", (62, -45, 268, 845), stage="2a")
-        L(w[1], (328, -45, 945, 845), stage="2b")
+        if is_seal:
+            r_box = (348, -45, 945, 845)
+            L("I", (55, -45, 292, 845), stage="2a", sw_target=_seal_sw(r_box, stage="2a"))
+            L(w[1], r_box, stage="2b")
+        else:
+            L("I", (62, -45, 268, 845), stage="2a", mult=1.16)
+            L(w[1], (332, -45, 945, 845), stage="2b")
 
     elif w == "ITS":
-        L("I", (62, -45, 268, 845), stage=1)
-        L("T", (328, 424, 945, 845), stage=2)
-        L("S", (328, -45, 945, 380), stage=3)
+        if is_seal:
+            t_box = (348, 424, 945, 845)
+            L("I", (55, -45, 292, 845), stage=1, sw_target=_seal_sw(t_box, stage=1))
+            L("T", t_box, stage=2)
+            L("S", (348, -45, 945, 380), stage=3)
+        else:
+            L("I", (62, -45, 268, 845), stage=1, mult=1.16)
+            L("T", (332, 424, 945, 845), stage=2)
+            L("S", (332, -45, 945, 380), stage=3)
 
     elif w in ("INTO", "IDEA", "ITEM"):
-        L("I",  (62, -45, 268, 845), stage=1)
-        L(w[1], (328, 424, 945, 845), stage=2)
-        L(w[2], (328, -45, 616, 380), stage=3)
-        L(w[3], (656, -45, 945, 380), stage=4)
+        if is_seal:
+            t_box = (348, 424, 945, 845)
+            L("I",  (55, -45, 292, 845), stage=1, sw_target=_seal_sw(t_box, stage=1))
+            L(w[1], t_box, stage=2)
+            L(w[2], (348, -45, 626, 380), stage=3)
+            L(w[3], (666, -45, 945, 380), stage=4)
+        else:
+            L("I",  (62, -45, 268, 845), stage=1, mult=1.16)
+            L(w[1], (332, 424, 945, 845), stage=2)
+            L(w[2], (332, -45, 618, 380), stage=3)
+            L(w[3], (658, -45, 945, 380), stage=4)
 
     elif w in ("HIM", "HIS"):
         E("H", (55, -45, 945, 845), stage=1)
-        if is_roman:
-            hx0, hy0, hx1, hy1 = 238, -28, 762, 558
-        elif is_slab:
-            hx0, hy0, hx1, hy1 = 228, -32, 772, 554
+        if is_seal:
+            m_box = (434, -38, 778, 560)
+            L("I", (222, -38, 400, 560), stage=2, sw_target=_seal_sw(m_box, stage=2))
+            L(w[2], m_box, stage=3)
         else:
-            hx0, hy0, hx1, hy1 = 222, -38, 778, 560
-        hi_w = max(136.0, (hx1 - hx0) * 0.285)
-        L("I", (hx0 + 4, hy0, hx0 + 4 + hi_w, hy1), stage=2)
-        L(w[2], (hx0 + 4 + hi_w + 34, hy0, hx1, hy1), stage=3)
+            if is_roman:
+                hx0, hy0, hx1, hy1 = 238, -28, 762, 558
+            elif is_slab:
+                hx0, hy0, hx1, hy1 = 228, -32, 772, 554
+            else:
+                hx0, hy0, hx1, hy1 = 222, -38, 778, 560
+            hi_w = max(136.0, (hx1 - hx0) * 0.285)
+            L("I", (hx0 + 4, hy0, hx0 + 4 + hi_w, hy1), stage=2, mult=1.12)
+            L(w[2], (hx0 + 4 + hi_w + 34, hy0, hx1, hy1), stage=3)
 
     else:
         raise ValueError(f"Unknown bespoke word: {word}")

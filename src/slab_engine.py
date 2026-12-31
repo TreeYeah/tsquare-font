@@ -728,7 +728,7 @@ def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: f
 # 7 Warm Rounded Vintage Enclosures (C, F, G, L, H, M, O — Image 1 FOX/OVER/LAZY!)
 # ---------------------------------------------------------------------------
 
-def draw_enclosure(ch: str, frame: tuple[float, float, float, float] = (80, -52, 920, 788), weight_boost: float = 1.0) -> skia.Path:
+def draw_enclosure(ch: str, frame: tuple[float, float, float, float] = (80, -52, 920, 788), weight_boost: float = 1.0, bar_frac: float | None = None) -> skia.Path:
     ch = ch.upper()
     x0, y0, x1, y1 = frame
     hw, vw = calc_slab_weights(x0, y0, x1, y1, role="enclosure")
@@ -780,7 +780,7 @@ def draw_enclosure(ch: str, frame: tuple[float, float, float, float] = (80, -52,
 
     elif ch == "H":
         sx_l, sx_r = x0 + ext_e * 0.5, x1 - ext_e * 0.5 - vw
-        beam_y = y0 + 0.76 * H
+        beam_y = y0 + (bar_frac if bar_frac is not None else 0.76) * H
         parts.append(rect_path(sx_l, y0, sx_l + vw, y1))
         parts.append(rect_path(sx_r, y0, sx_r + vw, y1))
         parts.append(slab_serif(sx_l, sx_l + vw, y1, sh, ext_e * 0.5, ext_e * 0.65, side="top", bracket=0.36))

@@ -791,7 +791,7 @@ def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: f
 # TSquare Edge Enclosures (C, F, G, L, H, M, O)
 # ---------------------------------------------------------------------------
 
-def draw_enclosure(ch: str, frame: tuple[float, float, float, float] = (80, -52, 920, 788), weight_boost: float = 1.0) -> skia.Path:
+def draw_enclosure(ch: str, frame: tuple[float, float, float, float] = (80, -52, 920, 788), weight_boost: float = 1.0, bar_frac: float | None = None) -> skia.Path:
     ch = ch.upper()
     x0, y0, x1, y1 = frame
     hw, vw = calc_hei_weights(x0, y0, x1, y1, role="enclosure")
@@ -837,7 +837,7 @@ def draw_enclosure(ch: str, frame: tuple[float, float, float, float] = (80, -52,
         parts.append(diff_path(diff_path(p, trim_r), trim_t))
 
     elif ch == "H":
-        beam_y = y0 + 0.76 * H
+        beam_y = y0 + (bar_frac if bar_frac is not None else 0.76) * H
         parts.append(hei_vstem(x0, y0, x0 + vw, y1, flare=0.022, top_bevel_deg=14.0))
         parts.append(hei_vstem(x1 - vw, y0, x1, y1, flare=0.022, top_bevel_deg=14.0))
         parts.append(rect_path(x0 + 0.1 * vw, beam_y - 0.49 * hw, x1 - 0.1 * vw, beam_y + 0.49 * hw))

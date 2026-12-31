@@ -203,7 +203,7 @@ def _capsule_radii(w_in: float, h_in: float) -> tuple[float, float]:
     return rx, ry
 
 
-def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: float = 1.0, bar_frac: float | None = None, join_frac: float | None = None, keystone: bool = False) -> skia.Path:
+def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: float = 1.0, bar_frac: float | None = None, join_frac: float | None = None, keystone: bool = False, sw_target: float | None = None) -> skia.Path:
     ch = ch.upper()
     x0, y0, x1, y1 = box
     bw, bh = x1 - x0, y1 - y0
@@ -216,10 +216,13 @@ def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: f
     sw = calc_seal_w(x0, y0, x1, y1, role="letter", weight_boost=weight_boost)
     # Multi-chamber / 3-leg counter-safety caps (guarantees 0 / 1,211 clogged counters!)
     if ch == "I":
-        # Single-stem `I` has NO closed counter: match neighboring full-height letter weight (fixes thin `I` in LIKE/DID/IN/HIM!)
-        ref_md = max(min(W, H), min(H * 0.48, 420.0))
-        wb_i = 1.0 + (weight_boost - 1.0) * 0.60
-        sw = max(24.0, min(62.0, (40.0 + 0.042 * ref_md) * wb_i, W * 0.45, H * 0.210))
+        # Single-stem `I` has NO closed counter: match neighboring letter weight (via sw_target in bespoke words or height-ref in standard slots)!
+        if sw_target is not None:
+            sw = max(24.0, min(62.0, sw_target, W * 0.48, H * 0.210))
+        else:
+            ref_md = max(min(W, H), min(H * 0.36, 310.0))
+            wb_i = 1.0 + (weight_boost - 1.0) * 0.60
+            sw = max(24.0, min(62.0, (40.0 + 0.042 * ref_md) * wb_i, W * 0.46, H * 0.210))
     elif ch == "B":
         sw = min(sw, W * 0.235, H * 0.172)
     elif ch in ("P", "R"):
@@ -427,12 +430,18 @@ def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: f
         strokes.append((_line_path((L, MY), (R, MY)), sw * 0.98))
 
     elif ch == "I":
-        # Classical XiaoZhuan `工` jade pillar with true architectural `平梁圆折垂檐` top & bottom eaves!
+        # Classical XiaoZhuan `工` jade pillar with authentic 90° `平梁圆折垂檐` drooping eaves (Plan A):
+        # Wide slots keep 100% sw; narrow slots smoothly refine eave thickness down to 0.78*sw so white space breathes with zero blobs!
         strokes.append((_line_path((MX, B), (MX, T)), sw))
-        cap = min(0.46 * w_in, 0.34 * h_in)
-        drop = min(0.095 * h_in, 0.36 * cap)
-        strokes.append((_seal_eave_path(MX - cap, MX + cap, T, drop, up=False), sw))
-        strokes.append((_seal_eave_path(MX - cap, MX + cap, B, drop, up=True), sw))
+        cap_full = min(0.50 * w_in, 0.34 * h_in)
+        t_wide = max(0.0, min(1.0, (cap_full / max(1.0, sw) - 0.90) / 0.85))
+        eave_k = 0.78 + 0.22 * t_wide
+        sw_e = sw * eave_k
+        cap = min(0.50 * max(4.0, (x1 - x0) - sw_e), 0.34 * h_in)
+        dy = 0.5 * (sw - sw_e)
+        drop = min(0.095 * h_in, (0.30 + 0.08 * t_wide) * cap)
+        strokes.append((_seal_eave_path(MX - cap, MX + cap, T + dy, drop, up=False), sw_e))
+        strokes.append((_seal_eave_path(MX - cap, MX + cap, B - dy, drop, up=True), sw_e))
 
     elif ch == "J":
         # Dead-vertical right stem + full semicircular XiaoZhuan cradle + architectural level top roof!
@@ -449,7 +458,7 @@ def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: f
             p.lineTo(L, B + ry_j + hook_h)
         strokes.append((p, sw))
         x_jcap = max(L + 0.14 * w_in, R - 0.62 * w_in)
-        if h_in >= sw * 4.5:
+        if (R - x_jcap) >= sw * 1.50 and h_in >= sw * 4.5:
             # Crisp architectural left `垂头` drop turning smoothly into level top bar!
             drop_j = min(0.08 * h_in, 0.30 * (R - x_jcap))
             cr_j = min(drop_j * 0.85, 0.35 * (R - x_jcap))
@@ -603,8 +612,11 @@ def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: f
 
     elif ch == "T":
         # Authentic Qin-Han XiaoZhuan `平梁圆折垂檐` roof + dead-vertical central jade pillar!
-        drop = min(0.16 * h_in, 0.28 * w_in)
-        strokes.append((_seal_eave_path(L, R, T, drop, up=False), sw))
+        if w_in >= sw * 2.5 and h_in >= sw * 3.0:
+            drop = min(0.16 * h_in, 0.28 * w_in)
+            strokes.append((_seal_eave_path(L, R, T, drop, up=False), sw))
+        else:
+            strokes.append((_line_path((L, T), (R, T)), sw))
         strokes.append((_line_path((MX, B), (MX, T)), sw))
 
     elif ch == "U":
@@ -691,7 +703,7 @@ def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: f
     return res
 
 
-def draw_enclosure(ch: str, frame: tuple[float, float, float, float], weight_boost: float = 1.0) -> skia.Path:
+def draw_enclosure(ch: str, frame: tuple[float, float, float, float], weight_boost: float = 1.0, bar_frac: float | None = None) -> skia.Path:
     ch = ch.upper()
     x0, y0, x1, y1 = frame
     sw = calc_seal_w(x0, y0, x1, y1, role="enclosure", weight_boost=weight_boost)
@@ -751,7 +763,7 @@ def draw_enclosure(ch: str, frame: tuple[float, float, float, float], weight_boo
     elif ch == "H":
         strokes.append((_line_path((L, B), (L, T)), sw))
         strokes.append((_line_path((R, B), (R, T)), sw))
-        bar_y = T - 0.17 * h_in
+        bar_y = (B + bar_frac * h_in) if bar_frac is not None else (T - 0.17 * h_in)
         strokes.append((_line_path((L, bar_y), (R, bar_y)), sw))
     elif ch == "M":
         strokes.append((_line_path((L, B), (L, T)), sw))

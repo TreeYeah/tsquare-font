@@ -482,6 +482,8 @@ def build_v30_slots(engine_mode: str = "shu", weight_boost: float = 1.00):
 
 
 def generate_v30_fea(specs: dict, vshift_map: dict[str, int], seal_tricol: bool = False) -> str:
+    bw_w4, bw_w3, bw_w2 = bw.get_bespoke_words("seal" if seal_tricol else "shu")
+    bw_all = bw_w4 + bw_w3 + bw_w2
     lines = ["languagesystem DFLT dflt;", "languagesystem latn dflt;", ""]
     lines.append(f"@L = [{' '.join(ALPHA)}];")
     lines.append(f"@LOWER = [{' '.join(LOWER)}];")
@@ -1074,7 +1076,7 @@ def generate_v30_fea(specs: dict, vshift_map: dict[str, int], seal_tricol: bool 
 
         # v8.2 Whole-Word Architectural Bespoke Ligatures (4 -> 3 -> 2; runs cleanly after longer shapes!)
         lines.append(f"lookup bespoke4_{tag_name} {{")
-        for w4 in bw.BESPOKE_WORDS_4:
+        for w4 in bw_w4:
             seq = " ".join(_c(ch) for ch in w4)
             lines.append(f"  sub {seq} by w_{w4}{sfx};")
         lines.append(f"}} bespoke4_{tag_name};")
@@ -1124,7 +1126,7 @@ def generate_v30_fea(specs: dict, vshift_map: dict[str, int], seal_tricol: bool 
         lines.append(f"}} shape4_{tag_name};")
 
         lines.append(f"lookup bespoke3_{tag_name} {{")
-        for w3 in bw.BESPOKE_WORDS_3:
+        for w3 in bw_w3:
             seq = " ".join(_c(ch) for ch in w3)
             lines.append(f"  sub {seq} by w_{w3}{sfx};")
         lines.append(f"}} bespoke3_{tag_name};")
@@ -1152,7 +1154,7 @@ def generate_v30_fea(specs: dict, vshift_map: dict[str, int], seal_tricol: bool 
             lines.append(f"}} contr2_{tag_name};")
 
         lines.append(f"lookup bespoke2_{tag_name} {{")
-        for w2 in bw.BESPOKE_WORDS_2:
+        for w2 in bw_w2:
             seq = " ".join(_c(ch) for ch in w2)
             lines.append(f"  sub {seq} by w_{w2}{sfx};")
         lines.append(f"}} bespoke2_{tag_name};")
@@ -1216,7 +1218,7 @@ def generate_v30_fea(specs: dict, vshift_map: dict[str, int], seal_tricol: bool 
         if base_s in specs:
             for ch in letters:
                 lines.append(f"  sub {ch}.{sname} by {ch}.{base_s};")
-    for w in bw.ALL_BESPOKE_WORDS:
+    for w in bw_all:
         lines.append(f"  sub w_{w}_ac by w_{w};")
     lines.append("} ss03_unbold_ac;")
     lines.append("")
@@ -1269,7 +1271,7 @@ def generate_v30_fea(specs: dict, vshift_map: dict[str, int], seal_tricol: bool 
         if target_s in specs:
             for ch in letters:
                 lines.append(f"  sub {ch}.{sname} by {ch}.{target_s};")
-    for w in bw.ALL_BESPOKE_WORDS:
+    for w in bw_all:
         lines.append(f"  sub w_{w} by w_{w}_d;")
         lines.append(f"  sub w_{w}_k1 by w_{w}_dk1;")
         lines.append(f"  sub w_{w}_k2 by w_{w}_dk2;")
@@ -1591,7 +1593,9 @@ def build_font(
             glyphs[gn] = to_g(p)
             metrics[gn] = (adv, int(rect[0]))
 
-    # v8.2 Whole-Word Bespoke Architectural Glyphs (all 47 words × 7 context variants + ss04 U-expansions!)
+    # v8.2 Whole-Word Bespoke Architectural Glyphs (37 words in Latin families, 40 in Seal incl. WHO/WHY/WHOM!)
+    bw_w4, bw_w3, bw_w2 = bw.get_bespoke_words(engine_mode)
+    bw_all = bw_w4 + bw_w3 + bw_w2
     bespoke_variants = [
         ("",     "uni",  1.0,  ADV_SQ),
         ("_k1",  "uni",  0.84, ADV_K),
@@ -1601,7 +1605,7 @@ def build_font(
         ("_dk1", "lead", 0.84, ADV_K),
         ("_dk2", "cont", 0.84, ADV_K),
     ]
-    for w in bw.ALL_BESPOKE_WORDS:
+    for w in bw_all:
         for sfx, role, sx_v, adv_v in bespoke_variants:
             gn = f"w_{w}{sfx}"
             glyph_order.append(gn)

@@ -1289,7 +1289,7 @@ def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: f
 # Master Calligraphic Chinese Enclosure Frames (C, F, G, L, H, M, O)
 # ---------------------------------------------------------------------------
 
-def draw_enclosure(ch: str, frame: tuple[float, float, float, float] = (80, -52, 920, 788), weight_boost: float = 1.0) -> skia.Path:
+def draw_enclosure(ch: str, frame: tuple[float, float, float, float] = (80, -52, 920, 788), weight_boost: float = 1.0, bar_frac: float | None = None) -> skia.Path:
     ch = ch.upper()
     x0, y0, x1, y1 = frame
     hw, vw = calc_stroke_weights(x0, y0, x1, y1, role="enclosure")
@@ -1361,7 +1361,7 @@ def draw_enclosure(ch: str, frame: tuple[float, float, float, float] = (80, -52,
         parts.append(stroke_h(L - 0.44 * vw, B, R, hw * 1.14, serif_right=True, slope=0.016))
 
     elif ch == "H":
-        beam_y = B + 0.77 * H
+        beam_y = B + (bar_frac if bar_frac is not None else 0.77) * H
         parts.append(stroke_v(L, T, B, vw * 1.02, top_serif=True, bot_style="flat"))
         parts.append(stroke_v(R, T, B, vw * 1.02, top_serif=True, bot_style="hook_left", hook_len=vw * 0.52))
         parts.append(stroke_h(L, beam_y, R, hw * 1.12, serif_right=False, slope=0.0))
