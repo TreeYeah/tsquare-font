@@ -448,7 +448,7 @@ _HEI_MAX_ASPECT = {
 # 26 TSquare Edge Letters
 # ---------------------------------------------------------------------------
 
-def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: float = 1.0) -> skia.Path:
+def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: float = 1.0, bar_frac: float | None = None, join_frac: float | None = None, keystone: bool = False) -> skia.Path:
     ch = ch.upper()
     x0, y0, x1, y1 = box
     bw, bh = x1 - x0, y1 - y0
@@ -500,7 +500,7 @@ def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: f
         parts.append(clip_box(leg_l, x0, y0, x1, y_top))
         parts.append(clip_box(leg_r, x0, y0, x1, y_top))
         bar_h = hw * 0.88
-        bar_y0 = y0 + 0.27 * H
+        bar_y0 = y0 + (bar_frac if bar_frac is not None else 0.27) * H
         t_bar = (bar_y0 + 0.5 * bar_h - y0) / H_a
         bx_l = x0 + t_bar * dx_leg + leg_h_bot * 0.22
         bx_r = x1 - t_bar * dx_leg - leg_h_bot * 0.22
@@ -761,7 +761,7 @@ def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: f
 
     elif ch == "Y":
         # 100% spike-free Metric Y fork across ALL aspect ratios!
-        jy = y0 + 0.42 * H
+        jy = y0 + (join_frac if join_frac is not None else 0.42) * H
         stem_w = vw
         yh = max(stem_w * 0.56, horiz_slice_w((MX - 0.5 * stem_w) - x0, y1 - jy, vw * 0.94, W * 0.35))
         al = _poly_path([(x0, y1), (x0 + yh, y1), (MX - 0.5 * stem_w + yh * 0.94, jy), (MX - 0.5 * stem_w, jy)])
@@ -1082,94 +1082,88 @@ def hei_comma_wedge(cx: float, y_bot: float, head_sz: float, tail_drop: float, t
 def draw_punctuation(ch: str, weight_boost: float = 1.0, cjk_mode: bool = True) -> tuple[skia.Path, int]:
     wb = weight_boost
     parts: list[skia.Path] = []
-    ds = 96.0 * math.sqrt(wb)
+    ds = 76.0 * math.sqrt(wb)
     y_base = -38.0
 
     if ch == ".":
         if cjk_mode:
-            s = 102.0 * math.sqrt(wb)
-            return hei_dot(160.0, y_base + 0.5 * s, s), 320
-        s = 92.0 * math.sqrt(wb)
-        return hei_dot(140.0, y_base + 0.5 * s, s), 280
+            s = 82.0 * math.sqrt(wb)
+            return hei_dot(150.0, y_base + 0.5 * s, s), 300
+        s = 76.0 * math.sqrt(wb)
+        return hei_dot(132.0, y_base + 0.5 * s, s), 264
     elif ch == ",":
-        s = 98.0 * math.sqrt(wb)
-        return hei_comma_wedge(185.0, y_base + 2.0, s, tail_drop=92.0, tail_shift=72.0), 350
+        s = 80.0 * math.sqrt(wb)
+        return hei_comma_wedge(175.0, y_base + 2.0, s, tail_drop=84.0, tail_shift=64.0), 330
     elif ch == "!":
-        cx = 215.0
-        tw = 38.0 * wb
-        bw = 26.0 * wb
-        stem = _poly_path([
-            (cx - tw, 772.0), (cx + tw, 772.0),
-            (cx + bw, 185.0), (cx - bw, 185.0),
-        ])
+        # Pure uniform-width architectural Metric exclamation stem (matches letter stroke weight, ZERO taper!)
+        cx = 205.0
+        half_w = 24.5 * wb
+        stem = rect_path(cx - half_w, 178.0, cx + half_w, 772.0)
         parts.append(stem)
         parts.append(hei_dot(cx, y_base + 0.5 * ds, ds))
-        return union_paths(parts), 430
+        return union_paths(parts), 410
     elif ch == "?":
-        # Kink-free architectural superelliptical Question Mark (exp=2.40) + crisp pure square dot!
-        hw_q = 56.0 * wb
-        vw_q = 64.0 * wb
-        x_l, x_r = 96.0, 434.0
+        # Sleek architectural superelliptical Question Mark (exp=2.40) calibrated to Metric letter stroke weight!
+        hw_q = 44.0 * wb
+        vw_q = 49.0 * wb
+        x_l, x_r = 96.0, 424.0
         y_top = 776.0
-        cx_st = 252.0
+        cx_st = 248.0
         L = x_l + 0.5 * vw_q
         R = x_r - 0.5 * vw_q
         T = y_top - 0.5 * hw_q
         rx_u = 0.5 * (R - L)
-        ry_u = 166.0
+        ry_u = 162.0
         cy_u = T - ry_u
         arch_left = _super_arc(L + rx_u, cy_u, rx_u, ry_u, math.pi * 1.00, math.pi * 0.5, 2.40, 14)[:-1]
         arch_right = _super_arc(R - rx_u, cy_u, rx_u, ry_u, math.pi * 0.5, 0.0, 2.40, 14)[:-1]
-        turn_s = sample_cubic((R, cy_u), (R, 468.0), (cx_st, 472.0), (cx_st, 322.0), 18)
-        pts_q = [(L, cy_u - 10.0)] + arch_left + arch_right + turn_s + [(cx_st, 185.0)]
+        turn_s = sample_cubic((R, cy_u), (R, 466.0), (cx_st, 470.0), (cx_st, 318.0), 18)
+        pts_q = [(L, cy_u - 10.0)] + arch_left + arch_right + turn_s + [(cx_st, 178.0)]
         parts.append(smooth_ribbon(pts_q, hw_q, vw_q, cap_start="horizontal", cap_end="horizontal"))
         parts.append(hei_dot(cx_st, y_base + 0.5 * ds, ds))
-        return union_paths(parts), 520
+        return union_paths(parts), 500
     elif ch == "-":
-        return hei_hbar(55, 362 - 25 * wb, 305, 362 + 25 * wb, flare=0.0, right_cut_deg=18.0), 360
+        return hei_hbar(55, 362 - 22 * wb, 305, 362 + 22 * wb, flare=0.0, right_cut_deg=18.0), 360
     elif ch == "\u2013":
-        return hei_hbar(75, 362 - 24 * wb, 605, 362 + 24 * wb, flare=0.0, right_cut_deg=18.0), 680
+        return hei_hbar(75, 362 - 22 * wb, 605, 362 + 22 * wb, flare=0.0, right_cut_deg=18.0), 680
     elif ch == "\u2014":
-        return hei_hbar(55, 362 - 24 * wb, 945, 362 + 24 * wb, flare=0.0, right_cut_deg=18.0), 1000
+        return hei_hbar(55, 362 - 22 * wb, 945, 362 + 22 * wb, flare=0.0, right_cut_deg=18.0), 1000
     elif ch == "\u2026":
-        s = 90.0 * math.sqrt(wb)
+        s = 76.0 * math.sqrt(wb)
         for cx in (135.0, 395.0, 655.0):
             parts.append(hei_dot(cx, y_base + 0.5 * s, s))
         return union_paths(parts), 790
     elif ch == "\u00b7":
-        s = 96.0 * math.sqrt(wb)
+        s = 78.0 * math.sqrt(wb)
         return hei_dot(210.0, 368.0, s), 420
     elif ch == "\u2022":
-        s = 148.0 * math.sqrt(wb)
+        s = 132.0 * math.sqrt(wb)
         return hei_dot(250.0, 368.0, s), 500
     elif ch == ":":
-        cx = 185.0
-        s = 94.0 * math.sqrt(wb)
-        return union_paths([hei_dot(cx, 468.0, s), hei_dot(cx, y_base + 0.5 * s, s)]), 370
+        cx = 175.0
+        s = 78.0 * math.sqrt(wb)
+        return union_paths([hei_dot(cx, 468.0, s), hei_dot(cx, y_base + 0.5 * s, s)]), 350
     elif ch == ";":
-        cx = 185.0
-        s = 94.0 * math.sqrt(wb)
-        return union_paths([hei_dot(cx, 468.0, s), hei_comma_wedge(cx, y_base + 2.0, s, tail_drop=92.0, tail_shift=70.0)]), 370
+        cx = 175.0
+        s = 78.0 * math.sqrt(wb)
+        return union_paths([hei_dot(cx, 468.0, s), hei_comma_wedge(cx, y_base + 2.0, s, tail_drop=84.0, tail_shift=62.0)]), 350
     elif ch in ("'", "\u2019"):
-        s = 76.0 * math.sqrt(wb)
-        return hei_comma_wedge(102.0, 696.0, s, tail_drop=116.0, tail_shift=50.0), 185
+        s = 68.0 * math.sqrt(wb)
+        return hei_comma_wedge(102.0, 696.0, s, tail_drop=108.0, tail_shift=46.0), 185
     elif ch == "`":
-        sh = horiz_slice_w(100, 165, 44 * wb, 74.0)
+        sh = horiz_slice_w(100, 165, 40 * wb, 70.0)
         return _poly_path([(105, 758), (105 + sh, 758), (215, 593), (215 - sh, 593)]), 310
     elif ch == "\u2018":
-        s = 76.0 * math.sqrt(wb)
-        return hei_comma_wedge(108.0, 696.0, s, tail_drop=116.0, tail_shift=50.0, flip=True), 215
+        s = 68.0 * math.sqrt(wb)
+        return hei_comma_wedge(108.0, 696.0, s, tail_drop=108.0, tail_shift=46.0, flip=True), 215
     elif ch == '"':
-        tw, bw = 26.0 * wb, 19.0 * wb
-        for cx in (140.0, 280.0):
-            parts.append(_poly_path([
-                (cx - tw, 772.0), (cx + tw, 772.0),
-                (cx + bw, 530.0), (cx - bw, 530.0),
-            ]))
-        return union_paths(parts), 420
+        half_w = 21.0 * wb
+        for cx in (140.0, 272.0):
+            parts.append(rect_path(cx - half_w, 530.0, cx + half_w, 772.0))
+        return union_paths(parts), 412
     elif ch == "\u201c":
         if cjk_mode:
-            w = 52 * wb; h = 48 * wb
+            w = 46 * wb; h = 44 * wb
             outer = super_rect_4c(175, 430, 455, 785, 12.0, 0.0, 0.0, 0.0, exp=2.3)
             p = diff_path(outer, rect_path(175 + w, 420, 465, 785 - h))
             dx18 = h * math.tan(math.radians(18.0))
@@ -1179,7 +1173,7 @@ def draw_punctuation(ch: str, weight_boost: float = 1.0, cjk_mode: bool = True) 
         return union_paths([p1, p2]), 400
     elif ch == "\u201d":
         if cjk_mode:
-            w = 52 * wb; h = 48 * wb
+            w = 46 * wb; h = 44 * wb
             outer = super_rect_4c(20, -48, 300, 305, 0.0, 0.0, 12.0, 0.0, exp=2.3)
             p = diff_path(outer, rect_path(10, -48 + h, 300 - w, 315))
             dy14 = w * math.tan(math.radians(14.0))
@@ -1265,7 +1259,7 @@ def draw_punctuation(ch: str, weight_boost: float = 1.0, cjk_mode: bool = True) 
         parts.append(draw_letter("O", (495, -40, 740, 270), weight_boost=wb * 0.88))
         return union_paths(parts), 850
     elif ch == "&":
-        return draw_single_stroke_ampersand(wb, 52.0, 60.0, is_hei=True), 820
+        return draw_single_stroke_ampersand(wb, 45.0, 51.0, is_hei=True), 820
     elif ch == "#":
         parts += [
             hei_vstem(255 - 26 * wb, -35, 255 + 26 * wb, 755, flare=0.0, top_bevel_deg=14.0),
@@ -1276,7 +1270,7 @@ def draw_punctuation(ch: str, weight_boost: float = 1.0, cjk_mode: bool = True) 
         return union_paths(parts), 780
     elif ch == "@":
         w_adj = 1.0 + 0.78 * (wb - 1.0)
-        hw_a, vw_a = 49.0 * w_adj, 55.0 * w_adj
+        hw_a, vw_a = 44.0 * w_adj, 49.0 * w_adj
         inner = (
             sample_cubic((598, 488), (552, 588), (342, 592), (288, 442), 16)[:-1]
             + sample_cubic((288, 442), (248, 330), (298, 192), (432, 192), 16)[:-1]

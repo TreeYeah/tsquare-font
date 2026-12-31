@@ -248,7 +248,7 @@ _SLAB_MAX_ASPECT = {
 # 26 Tsquare Slab Rounded Serif Latin Letters
 # ---------------------------------------------------------------------------
 
-def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: float = 1.0) -> skia.Path:
+def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: float = 1.0, bar_frac: float | None = None, join_frac: float | None = None, keystone: bool = False) -> skia.Path:
     ch = ch.upper()
     x0, y0, x1, y1 = box
     bw, bh = x1 - x0, y1 - y0
@@ -309,14 +309,14 @@ def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: f
         parts.append(clip_box(leg_r, x0, y0, x1, y_top))
         # Softly rounded top cap on A apex
         parts.append(rrect(MX - 0.52 * apex_w, y_top - sh * 0.88, MX + 0.52 * apex_w, y_top, rc * 0.8))
-        # Warm rounded bilateral bottom foot slabs (trimmed inner feet in narrow slots so A NEVER clogs!)
+        # Warm rounded bilateral bottom foot slabs (trimmed inner feet in narrow slots or pavilion keystone mode!)
         in_gap = max(0.0, (ax1 - leg_h) - (ax0 + leg_h))
-        in_e = min(ext_in * (0.42 if is_narrow_a else 0.72), in_gap * 0.28)
+        in_e = 0.0 if keystone else min(ext_in * (0.42 if is_narrow_a else 0.72), in_gap * 0.28)
         out_e = ext * (0.54 if is_narrow_a else 0.68)
         parts.append(slab_serif(ax0, ax0 + leg_h, y0, sh, out_e, in_e, side="bot", bracket=0.0))
         parts.append(slab_serif(ax1 - leg_h, ax1, y0, sh, in_e, out_e, side="bot", bracket=0.0))
         bar_h = hw * (0.82 if is_narrow_a else 0.88)
-        bar_y0 = y0 + (0.265 if is_narrow_a else 0.28) * H
+        bar_y0 = y0 + (bar_frac if bar_frac is not None else (0.265 if is_narrow_a else 0.28)) * H
         t_bar = (bar_y0 + 0.5 * bar_h - y0) / H_a
         bx_l = ax0 + t_bar * dx_leg + leg_h * 0.22
         bx_r = ax1 - t_bar * dx_leg - leg_h * 0.22
@@ -606,8 +606,11 @@ def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: f
         parts.append(slab_beak(x0, y1, hw, beak_w, drop_t, side="top", align="left"))
         parts.append(slab_beak(x1, y1, hw, beak_w, drop_t, side="top", align="right"))
         parts.append(rect_path(MX - 0.50 * vw, y0, MX + 0.50 * vw, y1 - 0.2 * hw))
-        e_t = min(ext * 1.12, W * 0.20)
-        parts.append(slab_serif(MX - 0.50 * vw, MX + 0.50 * vw, y0, sh, e_t, e_t, side="bot", bracket=0.42))
+        if not keystone:
+            e_t = min(ext * 1.12, W * 0.20)
+            parts.append(slab_serif(MX - 0.50 * vw, MX + 0.50 * vw, y0, sh, e_t, e_t, side="bot", bracket=0.42))
+        else:
+            parts.append(rrect(MX - 0.50 * vw, y0, MX + 0.50 * vw, y0 + sh * 1.4, rc))
 
     elif ch == "U":
         uy0 = y0 - ovs_r
@@ -686,7 +689,7 @@ def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: f
         parts.append(slab_serif(xx1 - xh, xx1, y0, sh, in_x, ext * 0.62, side="bot", bracket=0.0))
 
     elif ch == "Y":
-        jy = y0 + 0.42 * H
+        jy = y0 + (join_frac if join_frac is not None else 0.42) * H
         yx0, yx1 = x0 + ext * 0.62, x1 - ext * 0.62
         yW = max(vw * 2.2, yx1 - yx0)
         stem_w = vw
@@ -701,8 +704,11 @@ def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: f
         in_y = min(ext_in * 0.55, max(0.0, (yx1 - yh - (yx0 + yh)) * 0.30))
         parts.append(slab_serif(yx0, yx0 + yh, y1, sh, ext * 0.62, in_y, side="top", bracket=0.0))
         parts.append(slab_serif(yx1 - yh, yx1, y1, sh, in_y, ext * 0.62, side="top", bracket=0.0))
-        e_yb = min(ext * 1.05, W * 0.20)
-        parts.append(slab_serif(MX - 0.5 * stem_w, MX + 0.5 * stem_w, y0, sh, e_yb, e_yb, side="bot", bracket=0.40))
+        if not keystone:
+            e_yb = min(ext * 1.05, W * 0.20)
+            parts.append(slab_serif(MX - 0.5 * stem_w, MX + 0.5 * stem_w, y0, sh, e_yb, e_yb, side="bot", bracket=0.40))
+        else:
+            parts.append(rrect(MX - 0.5 * stem_w, y0, MX + 0.5 * stem_w, y0 + sh * 1.4, rc))
 
     elif ch == "Z":
         zh = horiz_slice_w(W * 0.80, H, vw * 0.92, W * 0.34)

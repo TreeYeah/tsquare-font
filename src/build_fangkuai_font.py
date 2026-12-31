@@ -39,6 +39,7 @@ import heiti_engine as hei_eng
 import slab_engine as slab_eng
 import roman_engine as roman_eng
 import extra_glyphs
+import bespoke_words as bw
 
 OUT_DIR = Path(__file__).resolve().parent.parent / "fonts" / "ttf"
 WOFF_DIR = Path(__file__).resolve().parent.parent / "fonts" / "webfonts"
@@ -1068,6 +1069,16 @@ def generate_v30_fea(specs: dict, vshift_map: dict[str, int], seal_tricol: bool 
         lines.append(f"  sub {tc}' lookup to_t2l{sfx} {rl}' lookup to_t2r{sfx} {rl}' lookup to_tb_b3l{sfx} {rl}' lookup to_tb_b3m{sfx} {rl}' lookup to_tb_b3r{sfx};")
         lines.append(f"}} shape5_{tag_name};")
 
+        def _c(ch: str) -> str:
+            return f"{ch}{dot_tag}"
+
+        # v8.2 Whole-Word Architectural Bespoke Ligatures (4 -> 3 -> 2; runs cleanly after longer shapes!)
+        lines.append(f"lookup bespoke4_{tag_name} {{")
+        for w4 in bw.BESPOKE_WORDS_4:
+            seq = " ".join(_c(ch) for ch in w4)
+            lines.append(f"  sub {seq} by w_{w4}{sfx};")
+        lines.append(f"}} bespoke4_{tag_name};")
+
         lines.append(f"lookup shape4_{tag_name} {{")
         a4l = f"@A4_LEAD{cf}"
         for d_ch in A4_DOUBLES:
@@ -1112,6 +1123,12 @@ def generate_v30_fea(specs: dict, vshift_map: dict[str, int], seal_tricol: bool 
         lines.append(f"  sub {tc}' lookup to_tb_t{sfx} {rl}' lookup to_tb_b3l{sfx} {rl}' lookup to_tb_b3m{sfx} {rl}' lookup to_tb_b3r{sfx};")
         lines.append(f"}} shape4_{tag_name};")
 
+        lines.append(f"lookup bespoke3_{tag_name} {{")
+        for w3 in bw.BESPOKE_WORDS_3:
+            seq = " ".join(_c(ch) for ch in w3)
+            lines.append(f"  sub {seq} by w_{w3}{sfx};")
+        lines.append(f"}} bespoke3_{tag_name};")
+
         lines.append(f"lookup shape3_{tag_name} {{")
         lines.append(f"  sub {ec}' lookup to_enc_cfg{sfx} {rl}' lookup to_in_c_l{sfx} {rl}' lookup to_in_c_r{sfx};")
         lines.append(f"  sub {ef}' lookup to_enc_cfg{sfx} {rl}' lookup to_in_f_l{sfx} {rl}' lookup to_in_f_r{sfx};")
@@ -1129,10 +1146,18 @@ def generate_v30_fea(specs: dict, vshift_map: dict[str, int], seal_tricol: bool 
         lines.append(f"  sub {tc}' lookup to_tb_t{sfx} {rl}' lookup to_tb_bl{sfx} {rl}' lookup to_tb_br{sfx};")
         lines.append(f"}} shape3_{tag_name};")
 
-        lines.append(f"lookup shape2_{tag_name} {{")
         if allow_apos:
-            # 1-glyph contraction guard (`apos.contr` ONLY appears between letters/digits, NEVER on `'to' 'in' 'ok'`!)
+            lines.append(f"lookup contr2_{tag_name} {{")
             lines.append(f"  sub apos.contr {fl}' lookup to_l2_ap{ap_sfx} {rl}' lookup to_r2_ap{ap_sfx};")
+            lines.append(f"}} contr2_{tag_name};")
+
+        lines.append(f"lookup bespoke2_{tag_name} {{")
+        for w2 in bw.BESPOKE_WORDS_2:
+            seq = " ".join(_c(ch) for ch in w2)
+            lines.append(f"  sub {seq} by w_{w2}{sfx};")
+        lines.append(f"}} bespoke2_{tag_name};")
+
+        lines.append(f"lookup shape2_{tag_name} {{")
         lines.append(f"  sub {ec}' lookup to_enc2_cfg{sfx} {rl}' lookup to_in_c_1{sfx};")
         lines.append(f"  sub {ef}' lookup to_enc2_cfg{sfx} {rl}' lookup to_in_f_1{sfx};")
         lines.append(f"  sub {eg}' lookup to_enc2_cfg{sfx} {rl}' lookup to_in_g_1{sfx};")
@@ -1158,7 +1183,15 @@ def generate_v30_fea(specs: dict, vshift_map: dict[str, int], seal_tricol: bool 
             lines.append(f"  sub {fl}' lookup to_solo{sfx};")
         lines.append(f"}} shape1_{tag_name};")
 
-        calt_refs.extend([f"shape6_{tag_name}", f"shape5_{tag_name}", f"shape4_{tag_name}", f"shape3_{tag_name}", f"shape2_{tag_name}", f"shape1_{tag_name}"])
+        refs_here = [
+            f"shape6_{tag_name}", f"shape5_{tag_name}",
+            f"bespoke4_{tag_name}", f"shape4_{tag_name}",
+            f"bespoke3_{tag_name}", f"shape3_{tag_name}",
+        ]
+        if allow_apos:
+            refs_here.append(f"contr2_{tag_name}")
+        refs_here.extend([f"bespoke2_{tag_name}", f"shape2_{tag_name}", f"shape1_{tag_name}"])
+        calt_refs.extend(refs_here)
 
     emit_shape("lk1", "_LK1", "@LK1", "_k1")
     emit_shape("lk2", "_LK2", "@LK2", "_k2")
@@ -1183,6 +1216,8 @@ def generate_v30_fea(specs: dict, vshift_map: dict[str, int], seal_tricol: bool 
         if base_s in specs:
             for ch in letters:
                 lines.append(f"  sub {ch}.{sname} by {ch}.{base_s};")
+    for w in bw.ALL_BESPOKE_WORDS:
+        lines.append(f"  sub w_{w}_ac by w_{w};")
     lines.append("} ss03_unbold_ac;")
     lines.append("")
 
@@ -1214,6 +1249,8 @@ def generate_v30_fea(specs: dict, vshift_map: dict[str, int], seal_tricol: bool 
             if src_s in specs and dst_s in specs:
                 for ch in specs[src_s][3]:
                     lines.append(f"  sub {ch}.{src_s} by {ch}.{dst_s};")
+        for w in sorted(bw.SS04_EXPAND_WORDS):
+            lines.append(f"  sub w_{w}{sfx} by w_{w}{sfx}.ss04;")
     lines.append("} ss04_no_ou_enc;")
     lines.append("")
 
@@ -1232,6 +1269,14 @@ def generate_v30_fea(specs: dict, vshift_map: dict[str, int], seal_tricol: bool 
         if target_s in specs:
             for ch in letters:
                 lines.append(f"  sub {ch}.{sname} by {ch}.{target_s};")
+    for w in bw.ALL_BESPOKE_WORDS:
+        lines.append(f"  sub w_{w} by w_{w}_d;")
+        lines.append(f"  sub w_{w}_k1 by w_{w}_dk1;")
+        lines.append(f"  sub w_{w}_k2 by w_{w}_dk2;")
+        if w in bw.SS04_EXPAND_WORDS:
+            lines.append(f"  sub w_{w}.ss04 by w_{w}_d.ss04;")
+            lines.append(f"  sub w_{w}_k1.ss04 by w_{w}_dk1.ss04;")
+            lines.append(f"  sub w_{w}_k2.ss04 by w_{w}_dk2.ss04;")
     lines.append("} ss01_decay;")
     lines.append("")
 
@@ -1546,6 +1591,30 @@ def build_font(
             glyphs[gn] = to_g(p)
             metrics[gn] = (adv, int(rect[0]))
 
+    # v8.2 Whole-Word Bespoke Architectural Glyphs (all 47 words × 7 context variants + ss04 U-expansions!)
+    bespoke_variants = [
+        ("",     "uni",  1.0,  ADV_SQ),
+        ("_k1",  "uni",  0.84, ADV_K),
+        ("_k2",  "uni",  0.84, ADV_K),
+        ("_ac",  "caps", 1.0,  1010),
+        ("_d",   "std",  1.0,  ADV_SQ),
+        ("_dk1", "lead", 0.84, ADV_K),
+        ("_dk2", "cont", 0.84, ADV_K),
+    ]
+    for w in bw.ALL_BESPOKE_WORDS:
+        for sfx, role, sx_v, adv_v in bespoke_variants:
+            gn = f"w_{w}{sfx}"
+            glyph_order.append(gn)
+            p = bw.draw_bespoke_word(w, engine_mode, eng, weight_boost=weight_boost, role=role, sx=sx_v, ss04=False)
+            glyphs[gn] = to_g(p)
+            metrics[gn] = (adv_v, 80)
+            if w in bw.SS04_EXPAND_WORDS:
+                gn4 = f"w_{w}{sfx}.ss04"
+                glyph_order.append(gn4)
+                p4 = bw.draw_bespoke_word(w, engine_mode, eng, weight_boost=weight_boost, role=role, sx=sx_v, ss04=True)
+                glyphs[gn4] = to_g(p4)
+                metrics[gn4] = (adv_v, 80)
+
     # Deduplicate translation-equivalent outlines into TrueType Composite Glyphs!
     simple_cnt, comp_cnt = deduplicate_composites(glyph_order, glyphs)
 
@@ -1624,11 +1693,11 @@ def build_font(
     fb.setupNameTable({
         "familyName": family_name,
         "styleName": style_name,
-        "uniqueFontIdentifier": f"8.100;{tag_id};{ps_name}",
+        "uniqueFontIdentifier": f"8.200;{tag_id};{ps_name}",
         "fullName": f"{family_name} {style_name}",
-        "version": "Version 8.100",
+        "version": "Version 8.200",
         "psName": ps_name,
-        "copyright": f"{family_name} ({zh_desc}, English Squared.) v8.1 — Automated English Square Word Typeface. SIL OFL 1.1.",
+        "copyright": f"{family_name} ({zh_desc}, English Squared.) v8.2 — Automated English Square Word Typeface. SIL OFL 1.1.",
         "licenseDescription": "This Font Software is licensed under the SIL Open Font License, Version 1.1.",
         "licenseInfoURL": "https://scripts.sil.org/OFL",
     })

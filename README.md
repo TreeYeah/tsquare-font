@@ -11,14 +11,14 @@
 
 A playful open-source OpenType typeface that folds standard English words into square blocks as you type in Word, macOS, browsers, and design tools.
 
-- **一键下载字体**：前往本仓库 [Releases](https://github.com/TreeYeah/tsquare-font/releases) 下载最新 **`Tsquare-v8.1.zip`**（完整包含 5 字族 9 款桌面 `.ttf` 与网页 `.woff2` / `.woff`）。
+- **一键下载字体**：前往本仓库 [Releases](https://github.com/TreeYeah/tsquare-font/releases) 下载最新 **`Tsquare-v8.2.zip`**（完整包含 5 字族 9 款桌面 `.ttf` 与网页 `.woff2` / `.woff`）。
 - **在线试打与印章工坊**：直接在浏览器访问 [在线试打页 (GitHub Pages)](https://treeyeah.github.io/tsquare-font/)，支持横排与右起竖排切换、全部 OpenType 风格集实时组合，以及**篆印印章工坊**（红底白字 / 白底红字 / 方印 / 横印 / 竖印 / 自由拖拉 / 有无印痕切换 / 透明 PNG 导出）。
 
 ---
 
 ## 五大字族与字重 / Families & Weights
 
-`v8.1` 全系列包含 **5 套**风格截然不同、独立参数化绘制且拥有独立中宫与空间性格的字族（共 9 款字体）：
+`v8.2` 全系列包含 **5 套**风格截然不同、独立参数化绘制且拥有独立中宫与空间性格的字族（共 9 款字体）：
 
 | 字族名称 | 英文名 | 字重 | 风格特征 | 推荐搭配中文字体 |
 | :--- | :--- | :--- | :--- | :--- |
@@ -34,7 +34,7 @@ A playful open-source OpenType typeface that folds standard English words into s
 
 ## 核心特性 / Features
 
-- **25,900+ 参数化独立字形，绝非生硬拉伸**：每个字母在不同长宽比槽位（窄长、正方、宽扁、全包围 `O`、三面包围 `U`、半包围 `C/F/G/L/H/M/P`、双层嵌套包围 `F+L[XX]` / `C+L[XX]`、`F/C/L` 内窄 `I` 单排比例槽、三栏双联槽 `X | D/D | Y`、克制版 `A/V/Y` 冠顶以及 `Tsquare Seal` 专属的 `C/F/L` 三列修长竖排）均通过参数引擎实时重算笔画粗细与结构比例，确保各字族腔隙通透不糊。
+- **26,200+ 参数化独立字形 + 40 个高频常用词大师定制构形**：每个字母在不同长宽比槽位（窄长、正方、宽扁、全包围 `O`、三面包围 `U`、半包围 `C/F/G/L/H/M/P`、双层嵌套包围 `F+L[XX]` / `C+L[XX]`、`F/C/L` 内窄 `I` 单排比例槽、三栏双联槽 `X | D/D | Y` 以及 `Tsquare Seal` 专属的 `C/F/L` 三列修长竖排）均通过参数引擎实时重算笔画粗细与结构比例；`v8.2` 更新增 **40 个精选高频词专属建筑合字**（大檐 `THE`、`HE / HI / SHE / WHO / WHY / WHOM / ME` 门框族、平行折线 `MY`、双 `L` 并排 `WILL / WELL / TILL / TELL / TALL / WALL`、单排三栏 `ALL`、宽松承托 `UPON / UNTO / USED / USER / UNIT / ELSE`、亼盖 `AT / AS / AN`、对称三栏 `DID / EYE` 与单人旁 `IN / IS / IT / IF / ITS / INTO / HIM / HIS`），同时精修了 `Tsquare Metric` 的等粗感叹号与标点比例，并全面升级 `Tsquare Seal` 的全宽平梁垂檐 `T`、双拱玉箸 `N`、底部双内钩小字 `H` 与全库等粗窄位 `I`。
 - **原生横排与右起竖排（`vhea / vmtx / vert / vrt2`）**：内置完整垂直排版度量与竖排标点替换（`﹁﹂︵︶│⋮`），在 CSS `writing-mode: vertical-rl; text-orientation: upright` 及支持竖排的软件中即可获得真正由上至下、右起左行的方块字列排效果。
 - **五大实用风格集（`ss01` / `ss02` / `ss03` / `ss04` / `ss05`）**：默认采用清爽均衡的词内均等字重、适中词距与全大写加粗区分；支持按需自由叠加 `ss01`（词内字重递减）、`ss02`（极小词距中文密排）、`ss03`（大小写等粗）、`ss04`（O/U 不包围）与 `ss05`（2/3/4 位数字及年份如 `2026` 自动折成 1:1 方印）。
 - **词根词缀 + 英语正字法音节双层分字 + 拉丁重音无损折叠**：支持**大写驼峰自动分字**（`OpenType`、`GitHub`、`iPhone`）、440+ 条词根词缀与重音辅音归并规则、`VC | CV` / `V | CV` 正字法音节切分、拉丁重音字母（`café`、`naïve`、`résumé`、`über`）自动折叠、自动省略号（`...`）与智能引号（`「」`）。
@@ -46,7 +46,7 @@ A playful open-source OpenType typeface that folds standard English words into s
 ## 安装与使用 / Installation & Usage
 
 ### 1. 桌面端安装（Windows / macOS）
-1. 下载 [Releases](https://github.com/TreeYeah/tsquare-font/releases) 中的 `Tsquare-v8.1.zip`，或进入 `fonts/ttf/` 目录获取 9 个 `.ttf` 文件。
+1. 下载 [Releases](https://github.com/TreeYeah/tsquare-font/releases) 中的 `Tsquare-v8.2.zip`，或进入 `fonts/ttf/` 目录获取 9 个 `.ttf` 文件。
 2. **Windows**：全选 9 个 `.ttf` 文件 → 右键 → 选择「为所有用户安装」（或「安装」）。安装后重启 Word / WPS / 设计软件即可在字体列表中找到 `Tsquare Press`、`Tsquare Metric`、`Tsquare Slab`、`Tsquare Roman` 与 `Tsquare Seal`。
 3. **macOS**：双击 `.ttf` 文件，在「字体册」中点击安装即可。
 

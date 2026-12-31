@@ -203,11 +203,11 @@ def _capsule_radii(w_in: float, h_in: float) -> tuple[float, float]:
     return rx, ry
 
 
-def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: float = 1.0) -> skia.Path:
+def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: float = 1.0, bar_frac: float | None = None, join_frac: float | None = None, keystone: bool = False) -> skia.Path:
     ch = ch.upper()
     x0, y0, x1, y1 = box
     bw, bh = x1 - x0, y1 - y0
-    if bh > 1 and (bw / bh) > 1.85 and ch not in ("W", "M"):
+    if bh > 1 and (bw / bh) > 1.85 and ch not in ("W", "M", "T") and not keystone and bar_frac is None:
         adj_w = 0.28 * bw + 0.72 * (bh * 1.85)
         mx0 = 0.5 * (x0 + x1)
         x0, x1 = mx0 - 0.5 * adj_w, mx0 + 0.5 * adj_w
@@ -215,7 +215,12 @@ def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: f
     W, H = max(20.0, x1 - x0), max(20.0, y1 - y0)
     sw = calc_seal_w(x0, y0, x1, y1, role="letter", weight_boost=weight_boost)
     # Multi-chamber / 3-leg counter-safety caps (guarantees 0 / 1,211 clogged counters!)
-    if ch == "B":
+    if ch == "I":
+        # Single-stem `I` has NO closed counter: match neighboring full-height letter weight (fixes thin `I` in LIKE/DID/IN/HIM!)
+        ref_md = max(min(W, H), min(H * 0.48, 420.0))
+        wb_i = 1.0 + (weight_boost - 1.0) * 0.60
+        sw = max(24.0, min(62.0, (40.0 + 0.042 * ref_md) * wb_i, W * 0.45, H * 0.210))
+    elif ch == "B":
         sw = min(sw, W * 0.235, H * 0.172)
     elif ch in ("P", "R"):
         sw = min(sw, W * 0.235, H * 0.195)
@@ -236,8 +241,8 @@ def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: f
 
     if ch == "A":
         # Pure full-dome XiaoZhuan arch + dead-level architectural crossbar (ZERO wobble!)
-        strokes.append((_arch_path(L, B, R, T, top=True, max_ry_frac=0.50), sw))
-        bar_y = B + 0.36 * h_in
+        strokes.append((_arch_path(L, B, R, T, top=True, max_ry_frac=0.40 if bar_frac is not None else 0.50), sw))
+        bar_y = B + (bar_frac if bar_frac is not None else 0.36) * h_in
         strokes.append((_line_path((L, bar_y), (R, bar_y)), sw * 0.98))
 
     elif ch == "B":
@@ -381,25 +386,44 @@ def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: f
         strokes.append((p, sw))
 
     elif ch == "H":
-        # Iconic XiaoZhuan `門` (imperial gate) H: twin tall pillars with subtle symmetrical inward top eaves + wide sky opening!
-        if w_in >= sw * 3.0 and h_in >= sw * 4.0:
-            eave = min(0.30 * w_in, (w_in - 1.65 * sw) * 0.5)
+        # Standalone giant H (1-letter): preserves classic grand `門` top-inward eaves with wide sky opening!
+        # 2-letter & smaller H slots (OH / HA / THE / THAT / THIS / WITH / WHEN): symmetrical bottom inward hooks (`│ │` + `╰ ╯`), 0% A-confusion!
+        if W >= 680.0 and H >= 680.0 and w_in >= sw * 3.0 and h_in >= sw * 4.0:
+            eave = min(0.28 * w_in, (w_in - 1.80 * sw) * 0.5)
             cr_h = min(eave * 0.65, 0.14 * h_in)
+            k_h = _K * cr_h
             pl = skia.Path()
             pl.moveTo(L, B); pl.lineTo(L, T - cr_h)
-            pl.cubicTo(L, T - cr_h + _K * cr_h, L + cr_h - _K * cr_h, T, L + cr_h, T)
+            pl.cubicTo(L, T - cr_h + k_h, L + cr_h - k_h, T, L + cr_h, T)
             if eave > cr_h + 0.5:
                 pl.lineTo(L + eave, T)
             pr = skia.Path()
             pr.moveTo(R, B); pr.lineTo(R, T - cr_h)
-            pr.cubicTo(R, T - cr_h + _K * cr_h, R - cr_h + _K * cr_h, T, R - cr_h, T)
+            pr.cubicTo(R, T - cr_h + k_h, R - cr_h + k_h, T, R - cr_h, T)
             if eave > cr_h + 0.5:
                 pr.lineTo(R - eave, T)
             strokes.append((pl, sw))
             strokes.append((pr, sw))
         else:
-            strokes.append((_line_path((L, B), (L, T)), sw))
-            strokes.append((_line_path((R, B), (R, T)), sw))
+            ear2 = min(0.24 * w_in, max(0.0, (w_in - 1.85 * sw) * 0.40))
+            cr2 = min(ear2 * 0.85, 0.16 * h_in)
+            k2 = _K * cr2
+            if ear2 > 3.0 and h_in > sw * 2.2:
+                pl = skia.Path()
+                pl.moveTo(L, T); pl.lineTo(L, B + cr2)
+                pl.cubicTo(L, B + cr2 - k2, L + cr2 - k2, B, L + cr2, B)
+                if ear2 > cr2 + 0.5:
+                    pl.lineTo(L + ear2, B)
+                pr = skia.Path()
+                pr.moveTo(R, T); pr.lineTo(R, B + cr2)
+                pr.cubicTo(R, B + cr2 - k2, R - cr2 + k2, B, R - cr2, B)
+                if ear2 > cr2 + 0.5:
+                    pr.lineTo(R - ear2, B)
+                strokes.append((pl, sw))
+                strokes.append((pr, sw))
+            else:
+                strokes.append((_line_path((L, B), (L, T)), sw))
+                strokes.append((_line_path((R, B), (R, T)), sw))
         strokes.append((_line_path((L, MY), (R, MY)), sw * 0.98))
 
     elif ch == "I":
@@ -479,16 +503,24 @@ def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: f
         strokes.append((_arch_path(MX, B, R, T, top=True, max_ry_frac=0.40), sw))
 
     elif ch == "N":
-        # Disciplined continuous architectural jade ribbon: tall parallel verticals + crisp quarter-circle shoulders!
-        cr_n = min(0.24 * w_in, 0.14 * h_in)
-        kn = _K * cr_n
+        # Pure Qin-Han `玉箸平肩回文` N (N-3): twin standard semicircular domes (`∩` + `∪`) + dead-vertical stems (100% sibling of M/W/U/O)!
         p = skia.Path()
+        rx = 0.25 * w_in
+        ry = min(rx * 1.10, 0.34 * h_in)
+        kx, ky = _K * rx, _K * ry
+        cx_l = L + rx
+        cx_r = R - rx
         p.moveTo(L, B)
-        p.lineTo(L, T - cr_n)
-        p.cubicTo(L, T - cr_n + kn, L + cr_n - kn, T, L + cr_n, T)
-        p.cubicTo(L + cr_n + 0.22 * w_in, T, R - cr_n - 0.22 * w_in, B, R - cr_n, B)
-        p.cubicTo(R - cr_n + kn, B, R, B + cr_n - kn, R, B + cr_n)
-        p.lineTo(R, T)
+        if T - ry > B + 0.5:
+            p.lineTo(L, T - ry)
+        p.cubicTo(L, T - ry + ky, cx_l - kx, T, cx_l, T)
+        p.cubicTo(cx_l + kx, T, MX, T - ry + ky, MX, T - ry)
+        if T - ry > B + ry + 0.5:
+            p.lineTo(MX, B + ry)
+        p.cubicTo(MX, B + ry - ky, cx_r - kx, B, cx_r, B)
+        p.cubicTo(cx_r + kx, B, R, B + ry - ky, R, B + ry)
+        if T > B + ry + 0.5:
+            p.lineTo(R, T)
         strokes.append((p, sw))
 
     elif ch == "O":
@@ -609,7 +641,7 @@ def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: f
 
     elif ch == "Y":
         # Classical Qin-Han XiaoZhuan `业/丫` cradle: dead-vertical arms curving via true 90° circular arcs into central stem!
-        yj = B + 0.44 * h_in
+        yj = B + (join_frac if join_frac is not None else 0.44) * h_in
         ry_y = min(0.50 * w_in, 0.72 * (T - yj))
         kx, ky = _K * (0.50 * w_in), _K * ry_y
         p = skia.Path()

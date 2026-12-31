@@ -640,7 +640,7 @@ _ROMAN_MAX_ASPECT = {
 # 26 Tsquare Roman High-Contrast Didone Editorial Latin Letters
 # ---------------------------------------------------------------------------
 
-def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: float = 1.0) -> skia.Path:
+def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: float = 1.0, bar_frac: float | None = None, join_frac: float | None = None, keystone: bool = False) -> skia.Path:
     ch = ch.upper()
     x0, y0, x1, y1 = box
     bw, bh = x1 - x0, y1 - y0
@@ -702,11 +702,11 @@ def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: f
         parts.append(clip_box(leg_l, x0, y0, x1, y_top))
         parts.append(clip_box(leg_r, x0, y0, x1, y_top))
         in_gap = max(0.0, (ax1 - w_r) - (ax0 + w_l))
-        in_e = min(ext_in * 0.78, in_gap * 0.38)
+        in_e = 0.0 if keystone else min(ext_in * 0.78, in_gap * 0.38)
         # Authentic Didot unbracketed hairline foot serifs on diagonal legs (ZERO stray bracket spikes!)
         parts.append(roman_serif(ax0, ax0 + w_l, y0, sh, ext * 0.65, in_e, side="bot", bracket_h=0.0))
         parts.append(roman_serif(ax1 - w_r, ax1, y0, sh, in_e, ext * 0.65, side="bot", bracket_h=0.0))
-        bar_y0 = y0 + 0.28 * H
+        bar_y0 = y0 + (bar_frac if bar_frac is not None else 0.28) * H
         t_bar = (bar_y0 + 0.5 * hw - y0) / H_a
         bx_l = ax0 + t_bar * dx_leg + w_l * 0.35
         bx_r = ax1 - t_bar * dx_leg - w_r * 0.35
@@ -999,8 +999,9 @@ def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: f
         parts.append(roman_beak(x0, y1, hw * 1.06, beak_w, drop_t, side="top", align="left"))
         parts.append(roman_beak(x1, y1, hw * 1.06, beak_w, drop_t, side="top", align="right"))
         parts.append(rect_path(MX - 0.50 * vw, y0, MX + 0.50 * vw, y1 - 0.2 * hw))
-        e_t = min(ext * 1.25, W * 0.22)
-        parts.append(roman_serif(MX - 0.50 * vw, MX + 0.50 * vw, y0, sh, e_t, e_t, side="bot", bracket_h=bh_br * 1.05))
+        if not keystone:
+            e_t = min(ext * 1.25, W * 0.22)
+            parts.append(roman_serif(MX - 0.50 * vw, MX + 0.50 * vw, y0, sh, e_t, e_t, side="bot", bracket_h=bh_br * 1.05))
 
     elif ch == "U":
         # Classical Didone U: THICK left stem sweeping into hairline bottom arch rising into THIN right stem (Image 2 QUICK/JUMPS!)
@@ -1087,7 +1088,7 @@ def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: f
 
     elif ch == "Y":
         # Classical Roman Y (Image 2 LAZY!): THICK left arm, THIN right arm, THICK vertical stem + crisp bilateral foot!
-        jy = y0 + 0.43 * H
+        jy = y0 + (join_frac if join_frac is not None else 0.43) * H
         yx0, yx1 = x0 + ext * 0.62, x1 - ext * 0.62
         yW = max(vw * 2.2, yx1 - yx0)
         stem_w = vw
@@ -1103,8 +1104,9 @@ def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: f
         in_y = min(ext_in * 0.70, max(0.0, (yx1 - wr - (yx0 + wl)) * 0.32))
         parts.append(roman_serif(yx0, yx0 + wl, y1, sh, ext * 0.62, in_y, side="top", bracket_h=0.0))
         parts.append(roman_serif(yx1 - wr, yx1, y1, sh, in_y, ext * 0.62, side="top", bracket_h=0.0))
-        e_yb = min(ext * 1.15, W * 0.22)
-        parts.append(roman_serif(MX - 0.5 * stem_w, MX + 0.5 * stem_w, y0, sh, e_yb, e_yb, side="bot", bracket_h=bh_br))
+        if not keystone:
+            e_yb = min(ext * 1.15, W * 0.22)
+            parts.append(roman_serif(MX - 0.5 * stem_w, MX + 0.5 * stem_w, y0, sh, e_yb, e_yb, side="bot", bracket_h=bh_br))
 
     elif ch == "Z":
         # Classical Roman Z (Image 2 LAZY!): hairline top & bottom bars with dramatic flared Roman beaks + THICK diagonal!

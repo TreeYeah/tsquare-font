@@ -890,7 +890,7 @@ def _horiz_slice(dx: float, dy: float, perp_w: float, max_w: float) -> float:
 # 26 TSquare Ink Calligraphic Latin Letters (ZERO Warts, Authentic Brush 捺!)
 # ---------------------------------------------------------------------------
 
-def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: float = 1.0) -> skia.Path:
+def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: float = 1.0, bar_frac: float | None = None, join_frac: float | None = None, keystone: bool = False) -> skia.Path:
     ch = ch.upper()
     x0, y0, x1, y1 = box
     bw = x1 - x0
@@ -959,8 +959,14 @@ def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: f
         )
         parts.append(_clip_box(pie_p, x0 - 20, y0 - 2, x1 + 25, y1 + ovs_p))
         parts.append(_clip_box(na_p, x0 - 20, y0 - 2, x1 + 25, y1 + ovs_p))
-        cy = y0 + 0.32 * H_tot
-        parts.append(stroke_h(x0 + 0.22 * W_tot, cy, x1 - 0.22 * W_tot, hw * 0.96, serif_right=False, slope=0.018))
+        cy = y0 + (bar_frac if bar_frac is not None else 0.32) * H_tot
+        if bar_frac is not None:
+            t_b = (cy - y0) / max(1.0, H_tot)
+            bx0 = x0 + (0.04 + 0.44 * t_b) * W_tot
+            bx1 = x1 - (0.04 + 0.44 * t_b) * W_tot
+            parts.append(stroke_h(bx0, cy, bx1, hw * 0.96, serif_right=False, slope=0.014))
+        else:
+            parts.append(stroke_h(x0 + 0.22 * W_tot, cy, x1 - 0.22 * W_tot, hw * 0.96, serif_right=False, slope=0.018))
 
     elif ch == "B":
         # Single unbroken calligraphic stem + seamless attached bowls (ZERO outer-stem cliff & ZERO inner bump!)
@@ -1252,7 +1258,7 @@ def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: f
 
     elif ch == "Y":
         # 100% spike-free calligraphic Y fork across ALL aspect ratios (including flat top slots like YOU!)
-        jy = y0 + 0.43 * H_tot
+        jy = y0 + (join_frac if join_frac is not None else 0.43) * H_tot
         stem_w = vw * 1.00
         dx_y = (MX - 0.5 * stem_w) - x0
         dy_y = y1 - jy
