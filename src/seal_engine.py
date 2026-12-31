@@ -203,7 +203,7 @@ def _capsule_radii(w_in: float, h_in: float) -> tuple[float, float]:
     return rx, ry
 
 
-def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: float = 1.0, bar_frac: float | None = None, join_frac: float | None = None, keystone: bool = False, sw_target: float | None = None) -> skia.Path:
+def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: float = 1.0, bar_frac: float | None = None, join_frac: float | None = None, keystone: bool = False, sw_target: float | None = None, ref_box: tuple[float, float, float, float] | None = None) -> skia.Path:
     ch = ch.upper()
     x0, y0, x1, y1 = box
     bw, bh = x1 - x0, y1 - y0
@@ -216,9 +216,12 @@ def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: f
     sw = calc_seal_w(x0, y0, x1, y1, role="letter", weight_boost=weight_boost)
     # Multi-chamber / 3-leg counter-safety caps (guarantees 0 / 1,211 clogged counters!)
     if ch == "I":
-        # Single-stem `I` has NO closed counter: match neighboring letter weight (via sw_target in bespoke words or height-ref in standard slots)!
+        # Single-stem `I` has NO closed counter: match neighboring letter weight (via sw_target / ref_box or height-ref in standard slots)!
         if sw_target is not None:
             sw = max(24.0, min(62.0, sw_target, W * 0.48, H * 0.210))
+        elif ref_box is not None:
+            sw_r = calc_seal_w(*ref_box, role="letter", weight_boost=weight_boost)
+            sw = max(24.0, min(62.0, sw_r, W * 0.48, H * 0.210))
         else:
             ref_md = max(min(W, H), min(H * 0.36, 310.0))
             wb_i = 1.0 + (weight_boost - 1.0) * 0.60

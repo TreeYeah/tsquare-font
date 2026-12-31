@@ -99,6 +99,8 @@ ENC_O = ["O"]
 ENC_P = ["P"]
 ENC_U = ["U"]
 TALL_LEFT = ["B", "D", "E", "I", "J", "K", "N", "P", "Q", "R", "S"]
+TALL_NO_I = ["B", "D", "E", "J", "K", "N", "Q", "R", "S"]
+NO_I = [c for c in ALPHA if c != "I"]
 TOP_CAP = ["A", "T", "V", "W", "X", "Y", "Z"]
 A4_LEAD = list(ALPHA)
 A4_DOUBLES = list("EADGLMNPRST")  # Excludes O (OO uses dedicated Twin-Window OO/Y!) & I
@@ -150,6 +152,7 @@ def build_v30_slots(engine_mode: str = "shu", weight_boost: float = 1.00):
     """
     specs = {}
     vshift_map: dict[str, int] = {}
+    slot_ref_boxes: dict[str, list[tuple[float, float, float, float]]] = {}
     is_hei = engine_mode in ("hei", "slab", "pixel", "seal")
 
     # Bold-aware ALL-CAPS damping: prevents Slab Bold / Bold 700 ALL-CAPS from clogging counters!
@@ -199,13 +202,13 @@ def build_v30_slots(engine_mode: str = "shu", weight_boost: float = 1.00):
             CAVS["f"] = ((248, -40, 932, 696), (248, -40, 1042, 696))
             CAVS["l"] = ((230, 94, 930, 816), (230, 94, 1040, 816))
         CAV_U3 = (248, 122, 752, 780)
-        CAV_P = (240, -40, 945, 514)
+        CAV_P = (184, -40, 945, 514) if engine_mode == "seal" else ((196, -40, 945, 514) if engine_mode == "hei" else (224, -40, 945, 514))
         IN1 = {
             "c": (232, 108, 882, 692),
             "f": (254, -34, 902, 690),
             "g": (232, 108, 732, 692),
             "l": (242, 100, 892, 796),
-            "p": (248, -36, 908, 514),
+            "p": (CAV_P[0] + 10, -36, 908, 514),
             "u": (256, 126, 744, 772),
         }
     else:
@@ -235,13 +238,13 @@ def build_v30_slots(engine_mode: str = "shu", weight_boost: float = 1.00):
                 "o": ((234, 100, 766, 700), (234, 100, 876, 700)),
             }
         CAV_U3 = (254, 114, 746, 774) if engine_mode == "roman" else (248, 106, 752, 780)
-        CAV_P = (250, -32, 934, 514) if engine_mode == "roman" else (238, -40, 945, 520)
+        CAV_P = (236, -32, 934, 514) if engine_mode == "roman" else (210, -40, 945, 520)
         IN1 = {
             "c": (228, 86, 882, 714),
             "f": (252, -34, 902, 710),
             "g": (228, 86, 732, 714),
             "l": (240, 82, 892, 798),
-            "p": (246, -36, 908, 520),
+            "p": (CAV_P[0] + 10, -36, 908, CAV_P[3]),
             "u": (256, 112, 744, 772),
         }
 
@@ -251,23 +254,28 @@ def build_v30_slots(engine_mode: str = "shu", weight_boost: float = 1.00):
     ENC_BOOST = DNA["enc_boost"]
     CY_CJK = 368.0
 
-    def add(name, box, adv, letters=ALPHA, kind="letter", role="std", stage=4, sx=1.0, raw_box=False, blk_adv=None):
+    def _tx_rect(box, sx=1.0, raw_box=False):
         x0, y0, x1, y1 = box
         if not raw_box:
             y0 = CY_CJK + (y0 - 400.0) * S_CJK
             y1 = CY_CJK + (y1 - 400.0) * S_CJK
             if sx != 1.0:
-                # 80.0 outer margin matches single-block words 100% (ZERO 48u left overhang!)
                 x0 = 80.0 + (x0 - 55.0) * (sx * S_CJK * SX_FAM)
                 x1 = 80.0 + (x1 - 55.0) * (sx * S_CJK * SX_FAM)
             else:
                 x0 = 500.0 + (x0 - 500.0) * (S_CJK * SX_FAM)
                 x1 = 500.0 + (x1 - 500.0) * (S_CJK * SX_FAM)
+        return (x0, y0, x1, y1)
+
+    def add(name, box, adv, letters=ALPHA, kind="letter", role="std", stage=4, sx=1.0, raw_box=False, blk_adv=None, wm_mult=1.0, ref_boxes=None):
+        rect = _tx_rect(box, sx=sx, raw_box=raw_box)
         eb = ENC_BOOST if kind == "enclosure" else 1.0
-        wm = weight_boost * CURVES[role][stage] * eb
-        specs[name] = (kind, (x0, y0, x1, y1), adv, letters, wm)
+        wm = weight_boost * CURVES[role][stage] * eb * wm_mult
+        specs[name] = (kind, rect, adv, letters, wm)
         if adv == 0 and blk_adv is not None:
             vshift_map[name] = blk_adv
+        if ref_boxes is not None:
+            slot_ref_boxes[name] = [_tx_rect(rb, sx=sx, raw_box=raw_box) for rb in ref_boxes]
 
     def register_family(sfx: str, role: str, sx: float, adv_sq: int, adv_w6: int, adv_lcr: int):
         add(f"solo{sfx}", (125, -15, 875, 815), adv_sq, role=role, stage="solo", sx=sx)
@@ -438,6 +446,91 @@ def build_v30_slots(engine_mode: str = "shu", weight_boost: float = 1.00):
         add(f"q2_bl{sfx}", (55, -45, 480, 377), 0, role=role, stage=3, sx=sx, blk_adv=adv_sq)
         add(f"q2_br{sfx}", (520, -45, 945, 377), adv_sq, role=role, stage=4, sx=sx)
 
+        # v8.2 Narrow-I Architectural Anti-Void Layouts (1A, 2B, 4, 5 across all 5 families; 6A & 6B in Roman only!):
+        is_seal_m = (engine_mode == "seal")
+        # 1A: 3-letter TALL_NO_I + I + Y -> Tri-Column X | I | Y (BIT, BIG, SIT, SIX, KID, RID, DIG, SIN)
+        # 5B: 3-letter TALL_NO_I + X + I -> Tri-Column X | Y | I (SKI, KOI, DEI)
+        if is_seal_m:
+            b1a_l = (55, -45, 358, 845)
+            add(f"i1a_l{sfx}", b1a_l, 0, letters=TALL_NO_I, role=role, stage=1, sx=sx, blk_adv=adv_sq)
+            add(f"i1a_i{sfx}", (400, -45, 600, 845), 0, letters=["I"], role=role, stage=2, sx=sx, blk_adv=adv_sq, ref_boxes=[b1a_l])
+            add(f"i1a_r{sfx}", (642, -45, 945, 845), adv_sq, role=role, stage=3, sx=sx)
+            add(f"i5b_m{sfx}", (400, -45, 703, 845), 0, letters=NO_I, role=role, stage=2, sx=sx, blk_adv=adv_sq)
+            add(f"i5b_i{sfx}", (745, -45, 945, 845), adv_sq, letters=["I"], role=role, stage=3, sx=sx, ref_boxes=[b1a_l])
+        else:
+            b1a_l = (55, -45, 366, 845)
+            add(f"i1a_l{sfx}", b1a_l, 0, letters=TALL_NO_I, role=role, stage=1, sx=sx, blk_adv=adv_sq)
+            add(f"i1a_i{sfx}", (412, -45, 588, 845), 0, letters=["I"], role=role, stage=2, sx=sx, blk_adv=adv_sq, ref_boxes=[b1a_l])
+            add(f"i1a_r{sfx}", (634, -45, 945, 845), adv_sq, role=role, stage=3, sx=sx)
+            add(f"i5b_m{sfx}", (412, -45, 723, 845), 0, letters=NO_I, role=role, stage=2, sx=sx, blk_adv=adv_sq)
+            add(f"i5b_i{sfx}", (769, -45, 945, 845), adv_sq, letters=["I"], role=role, stage=3, sx=sx, ref_boxes=[b1a_l])
+
+        # 2B: 4-letter TALL_NO_I + I + Y + Z -> 3-Column X | I | (Y / Z) (BIRD, KING, RING, SIDE, SITE, SIZE, BIKE, NICE)
+        if is_seal_m:
+            b2b_l  = (55, -45, 354, 845)
+            b2b_rt = (612, 422, 945, 845)
+            add(f"i2b_l{sfx}",  b2b_l, 0, letters=TALL_NO_I, role=role, stage=1, sx=sx, blk_adv=adv_sq)
+            add(f"i2b_i{sfx}",  (392, -45, 574, 845), 0, letters=["I"], role=role, stage=2, sx=sx, blk_adv=adv_sq, ref_boxes=[b2b_l, b2b_rt])
+            add(f"i2b_rt{sfx}", b2b_rt, 0, role=role, stage=3, sx=sx, blk_adv=adv_sq)
+            add(f"i2b_rb{sfx}", (612, -45, 945, 378), adv_sq, role=role, stage=4, sx=sx)
+        else:
+            b2b_l  = (55, -45, 352, 845)
+            b2b_rt = (602, 422, 945, 845)
+            add(f"i2b_l{sfx}",  b2b_l, 0, letters=TALL_NO_I, role=role, stage=1, sx=sx, blk_adv=adv_sq)
+            add(f"i2b_i{sfx}",  (394, -45, 560, 845), 0, letters=["I"], role=role, stage=2, sx=sx, blk_adv=adv_sq, ref_boxes=[b2b_l, b2b_rt])
+            add(f"i2b_rt{sfx}", b2b_rt, 0, role=role, stage=3, sx=sx, blk_adv=adv_sq)
+            add(f"i2b_rb{sfx}", (602, -45, 945, 378), adv_sq, role=role, stage=4, sx=sx)
+
+        # 4: I-Lead 2/3/4-letter single-radical layout (ID, IO, ICE, INK, ILL, ICON, IRON, IDLE, ISLE)
+        # 5A: 2-letter X + I weighted mirror layout (AI, BI, DI, KI, MI, SI, TI, WI)
+        if is_seal_m:
+            b4_r2  = (348, -45, 945, 845)
+            b4_rt  = (348, 424, 945, 845)
+            b4_rbl = (348, -45, 626, 380)
+            b5_l2  = (55, -45, 652, 845)
+            add(f"i4_l2{sfx}",  (55, -45, 292, 845), 0, letters=["I"], role=role, stage="2a", sx=sx, blk_adv=adv_sq, ref_boxes=[b4_r2])
+            add(f"i4_r2{sfx}",  b4_r2, adv_sq, letters=NO_I, role=role, stage="2b", sx=sx)
+            add(f"i4_l3{sfx}",  (55, -45, 292, 845), 0, letters=["I"], role=role, stage=1, sx=sx, blk_adv=adv_sq, ref_boxes=[b4_rt])
+            add(f"i4_l4{sfx}",  (55, -45, 292, 845), 0, letters=["I"], role=role, stage=1, sx=sx, blk_adv=adv_sq, ref_boxes=[b4_rt, b4_rbl])
+            add(f"i4_rt{sfx}",  b4_rt, 0, role=role, stage=2, sx=sx, blk_adv=adv_sq)
+            add(f"i4_rb{sfx}",  (348, -45, 945, 380), adv_sq, role=role, stage=3, sx=sx)
+            add(f"i4_rbl{sfx}", b4_rbl, 0, role=role, stage=3, sx=sx, blk_adv=adv_sq)
+            add(f"i4_rbr{sfx}", (666, -45, 945, 380), adv_sq, role=role, stage=4, sx=sx)
+            add(f"xi2_l{sfx}",  b5_l2, 0, letters=NO_I, role=role, stage="2a", sx=sx, blk_adv=adv_sq)
+            add(f"xi2_r{sfx}",  (706, -45, 945, 845), adv_sq, letters=["I"], role=role, stage="2b", sx=sx, ref_boxes=[b5_l2])
+        else:
+            b4_r2  = (332, -45, 945, 845)
+            b4_rt  = (332, 424, 945, 845)
+            b4_rbl = (332, -45, 618, 380)
+            b5_l2  = (55, -45, 668, 845)
+            add(f"i4_l2{sfx}",  (62, -45, 268, 845), 0, letters=["I"], role=role, stage="2a", sx=sx, blk_adv=adv_sq, ref_boxes=[b4_r2])
+            add(f"i4_r2{sfx}",  b4_r2, adv_sq, letters=NO_I, role=role, stage="2b", sx=sx)
+            add(f"i4_l3{sfx}",  (62, -45, 268, 845), 0, letters=["I"], role=role, stage=1, sx=sx, blk_adv=adv_sq, ref_boxes=[b4_rt])
+            add(f"i4_l4{sfx}",  (62, -45, 268, 845), 0, letters=["I"], role=role, stage=1, sx=sx, blk_adv=adv_sq, ref_boxes=[b4_rt, b4_rbl])
+            add(f"i4_rt{sfx}",  b4_rt, 0, role=role, stage=2, sx=sx, blk_adv=adv_sq)
+            add(f"i4_rb{sfx}",  (332, -45, 945, 380), adv_sq, role=role, stage=3, sx=sx)
+            add(f"i4_rbl{sfx}", b4_rbl, 0, role=role, stage=3, sx=sx, blk_adv=adv_sq)
+            add(f"i4_rbr{sfx}", (658, -45, 945, 380), adv_sq, role=role, stage=4, sx=sx)
+            add(f"xi2_l{sfx}",  b5_l2, 0, letters=NO_I, role=role, stage="2a", sx=sx, blk_adv=adv_sq)
+            add(f"xi2_r{sfx}",  (732, -45, 938, 845), adv_sq, letters=["I"], role=role, stage="2b", sx=sx, ref_boxes=[b5_l2])
+
+        # 6A & 6B (Tsquare Roman ONLY — haute-couture Didone high-contrast hairline serifs keep narrow I crisp next to vertical stems!)
+        if engine_mode == "roman":
+            b6a_r = (334, -45, 945, 422)
+            add(f"tb_i6a_l{sfx}", (62, -45, 274, 422), 0, letters=["I"], role=role, stage=2, sx=sx, blk_adv=adv_sq, ref_boxes=[b6a_r])
+            add(f"tb_i6a_r{sfx}", b6a_r, adv_sq, role=role, stage=3, sx=sx)
+            for pfx6, cav6b in [
+                ("c", CAVS["c"][0]), ("f", CAVS["f"][0]), ("g", CAVS["g"][0]),
+                ("l", CAVS["l"][0]), ("h", CAVS["h"][0]), ("o", CAVS["o"][0]),
+                ("p", CAV_P), ("u", CAV_U3),
+            ]:
+                cx0, cy0, cx1, cy1 = cav6b
+                cW = cx1 - cx0; cg = 34.0
+                ciw = max(136.0, cW * 0.275)
+                b6b_r = (cx0 + ciw + cg, cy0, cx1, cy1)
+                add(f"in_{pfx6}_i6l{sfx}", (cx0, cy0, cx0 + ciw, cy1), 0, letters=["I"], role=role, stage=2, sx=sx, blk_adv=adv_sq, ref_boxes=[b6b_r])
+                add(f"in_{pfx6}_i6r{sfx}", b6b_r, adv_sq, role=role, stage=3, sx=sx)
+
         w3_g = 36
         if is_sym:
             w3 = (1055 - 55 - 2 * w3_g) / 3.0
@@ -478,10 +571,10 @@ def build_v30_slots(engine_mode: str = "shu", weight_boost: float = 1.00):
     add("num_q_bl", (55, -45, 480, 374), 0, letters=DIGITS, kind="digit", role="uni", stage=2, blk_adv=ADV_SQ)
     add("num_q_br", (520, -45, 945, 374), ADV_SQ, letters=DIGITS, kind="digit", role="uni", stage=2)
 
-    return specs, vshift_map
+    return specs, vshift_map, slot_ref_boxes
 
 
-def generate_v30_fea(specs: dict, vshift_map: dict[str, int], seal_tricol: bool = False) -> str:
+def generate_v30_fea(specs: dict, vshift_map: dict[str, int], seal_tricol: bool = False, roman_g6: bool = False) -> str:
     bw_w4, bw_w3, bw_w2 = bw.get_bespoke_words("seal" if seal_tricol else "shu")
     bw_all = bw_w4 + bw_w3 + bw_w2
     lines = ["languagesystem DFLT dflt;", "languagesystem latn dflt;", ""]
@@ -507,6 +600,8 @@ def generate_v30_fea(specs: dict, vshift_map: dict[str, int], seal_tricol: bool 
         lines.append(f"@ENC_C{pfx} = [C{sfx}]; @ENC_F{pfx} = [F{sfx}]; @ENC_G{pfx} = [G{sfx}]; @ENC_L{pfx} = [L{sfx}];")
         lines.append(f"@ENC_H{pfx} = [H{sfx} M{sfx}]; @ENC_O{pfx} = [O{sfx}]; @ENC_P{pfx} = [P{sfx}]; @ENC_U{pfx} = [U{sfx}];")
         lines.append(f"@TALL_LEFT{pfx} = [{' '.join(c + sfx for c in TALL_LEFT)}];")
+        lines.append(f"@TALL_NO_I{pfx} = [{' '.join(c + sfx for c in TALL_NO_I)}];")
+        lines.append(f"@NO_I{pfx} = [{' '.join(c + sfx for c in NO_I)}];")
         lines.append(f"@TOP_CAP{pfx} = [{' '.join(c + sfx for c in TOP_CAP)}];")
         lines.append(f"@A4_LEAD{pfx} = [{' '.join(c + sfx for c in A4_LEAD)}];")
 
@@ -1041,7 +1136,7 @@ def generate_v30_fea(specs: dict, vshift_map: dict[str, int], seal_tricol: bool 
     def emit_shape(tag_name: str, cf: str, rl: str, sfx: str, allow_apos: bool = False):
         ec = f"@ENC_C{cf}"; ef = f"@ENC_F{cf}"; eg = f"@ENC_G{cf}"
         el = f"@ENC_L{cf}"; eh = f"@ENC_H{cf}"; eo = f"@ENC_O{cf}"; ep = f"@ENC_P{cf}"; eu = f"@ENC_U{cf}"
-        tl = f"@TALL_LEFT{cf}"; tc = f"@TOP_CAP{cf}"
+        tl = f"@TALL_LEFT{cf}"; tni = f"@TALL_NO_I{cf}"; noi = f"@NO_I{cf}"; tc = f"@TOP_CAP{cf}"
         fl = f"@{cf[1:]}" if cf else "@L"
         dot_tag = {"_LK1": ".lk1", "_LK2": ".lk2", "_AC": ".ac", "": ""}[cf]
         ch_l, ch_i, ch_o = f"L{dot_tag}", f"I{dot_tag}", f"O{dot_tag}"
@@ -1116,6 +1211,9 @@ def generate_v30_fea(specs: dict, vshift_map: dict[str, int], seal_tricol: bool 
         lines.append(f"  sub {eo}' lookup to_enc_o{sfx} {rl}' lookup to_in_o_t{sfx} {rl}' lookup to_in_o_bl{sfx} {rl}' lookup to_in_o_br{sfx};")
         lines.append(f"  sub {ep}' lookup to_enc_p{sfx} {rl}' lookup to_in_p_b1{sfx} {rl}' lookup to_in_p_b2{sfx} {rl}' lookup to_in_p_b3{sfx};")
         lines.append(f"  sub {eu}' lookup to_q2_tl{sfx} {rl}' lookup to_q2_tr{sfx} {rl}' lookup to_q2_bl{sfx} {rl}' lookup to_q2_br{sfx};")
+        # v8.2 Anti-Void I Rules (4C: I-lead 4-letter ICON/IRON/IDLE; 2B: TALL_NO_I + I + Y + Z -> X | I | Y/Z BIRD/KING/SIDE!)
+        lines.append(f"  sub {ch_i}' lookup to_i4_l4{sfx} {rl}' lookup to_i4_rt{sfx} {rl}' lookup to_i4_rbl{sfx} {rl}' lookup to_i4_rbr{sfx};")
+        lines.append(f"  sub {tni}' lookup to_i2b_l{sfx} {ch_i}' lookup to_i2b_i{sfx} {rl}' lookup to_i2b_rt{sfx} {rl}' lookup to_i2b_rb{sfx};")
         lines.append(f"  sub {tl}' lookup to_lr_l{sfx} {ch_o}' lookup to_lr_rtl{sfx} {ch_o}' lookup to_lr_rtr{sfx} {rl}' lookup to_lr_rb{sfx};")
         lines.append(f"  sub {tl}' lookup to_lr_l{sfx} {rl}' lookup to_lr_rt{sfx} {rl}' lookup to_lr_rbl{sfx} {rl}' lookup to_lr_rbr{sfx};")
         # v8.1 Restrained Optical Crowns (A/V/Y) paired with uniform balanced 3-column bottom!
@@ -1132,6 +1230,16 @@ def generate_v30_fea(specs: dict, vshift_map: dict[str, int], seal_tricol: bool 
         lines.append(f"}} bespoke3_{tag_name};")
 
         lines.append(f"lookup shape3_{tag_name} {{")
+        if roman_g6:
+            # Group 6B (Roman-only): Enc + I + X -> crisp Didone narrow I + wide companion (FIT/FIX/HIT/LID/MIX/PIN!)
+            lines.append(f"  sub {ec}' lookup to_enc_cfg{sfx} {ch_i}' lookup to_in_c_i6l{sfx} {rl}' lookup to_in_c_i6r{sfx};")
+            lines.append(f"  sub {ef}' lookup to_enc_cfg{sfx} {ch_i}' lookup to_in_f_i6l{sfx} {rl}' lookup to_in_f_i6r{sfx};")
+            lines.append(f"  sub {eg}' lookup to_enc_cfg{sfx} {ch_i}' lookup to_in_g_i6l{sfx} {rl}' lookup to_in_g_i6r{sfx};")
+            lines.append(f"  sub {el}' lookup to_enc_l{sfx} {ch_i}' lookup to_in_l_i6l{sfx} {rl}' lookup to_in_l_i6r{sfx};")
+            lines.append(f"  sub {eh}' lookup to_enc_h{sfx} {ch_i}' lookup to_in_h_i6l{sfx} {rl}' lookup to_in_h_i6r{sfx};")
+            lines.append(f"  sub {eo}' lookup to_enc_o{sfx} {ch_i}' lookup to_in_o_i6l{sfx} {rl}' lookup to_in_o_i6r{sfx};")
+            lines.append(f"  sub {ep}' lookup to_enc_p{sfx} {ch_i}' lookup to_in_p_i6l{sfx} {rl}' lookup to_in_p_i6r{sfx};")
+            lines.append(f"  sub {eu}' lookup to_enc_u{sfx} {ch_i}' lookup to_in_u_i6l{sfx} {rl}' lookup to_in_u_i6r{sfx};")
         lines.append(f"  sub {ec}' lookup to_enc_cfg{sfx} {rl}' lookup to_in_c_l{sfx} {rl}' lookup to_in_c_r{sfx};")
         lines.append(f"  sub {ef}' lookup to_enc_cfg{sfx} {rl}' lookup to_in_f_l{sfx} {rl}' lookup to_in_f_r{sfx};")
         lines.append(f"  sub {eg}' lookup to_enc_cfg{sfx} {rl}' lookup to_in_g_l{sfx} {rl}' lookup to_in_g_r{sfx};")
@@ -1140,7 +1248,17 @@ def generate_v30_fea(specs: dict, vshift_map: dict[str, int], seal_tricol: bool 
         lines.append(f"  sub {eo}' lookup to_enc_o{sfx} {rl}' lookup to_in_o_l{sfx} {rl}' lookup to_in_o_r{sfx};")
         lines.append(f"  sub {ep}' lookup to_enc_p{sfx} {rl}' lookup to_in_p_l{sfx} {rl}' lookup to_in_p_r{sfx};")
         lines.append(f"  sub {eu}' lookup to_enc_u{sfx} {rl}' lookup to_in_u_l{sfx} {rl}' lookup to_in_u_r{sfx};")
+        # v8.2 Anti-Void I Rules (4B: I-lead ICE/INK/ILL; 1A: BIT/BIG/SIT -> X|I|Y; 5B: SKI/KOI -> X|Y|I!)
+        lines.append(f"  sub {ch_i}' lookup to_i4_l3{sfx} {rl}' lookup to_i4_rt{sfx} {rl}' lookup to_i4_rb{sfx};")
+        lines.append(f"  sub {tni}' lookup to_i1a_l{sfx} {ch_i}' lookup to_i1a_i{sfx} {rl}' lookup to_i1a_r{sfx};")
+        lines.append(f"  sub {tni}' lookup to_i1a_l{sfx} {noi}' lookup to_i5b_m{sfx} {ch_i}' lookup to_i5b_i{sfx};")
         lines.append(f"  sub {tl}' lookup to_lr_l{sfx} {rl}' lookup to_lr_rt{sfx} {rl}' lookup to_lr_rb{sfx};")
+        if roman_g6:
+            # Group 6A (Roman-only): TOP_CAP + I + X -> narrow bottom-left I + wide right X (TIE/TIN/TIP/AIR/AIM/WIN!)
+            lines.append(f"  sub {ch_a}' lookup to_a3_top{sfx} {ch_i}' lookup to_tb_i6a_l{sfx} {rl}' lookup to_tb_i6a_r{sfx};")
+            lines.append(f"  sub {ch_v}' lookup to_v3_top{sfx} {ch_i}' lookup to_tb_i6a_l{sfx} {rl}' lookup to_tb_i6a_r{sfx};")
+            lines.append(f"  sub {ch_y}' lookup to_y3_top{sfx} {ch_i}' lookup to_tb_i6a_l{sfx} {rl}' lookup to_tb_i6a_r{sfx};")
+            lines.append(f"  sub {tc}' lookup to_tb_t{sfx} {ch_i}' lookup to_tb_i6a_l{sfx} {rl}' lookup to_tb_i6a_r{sfx};")
         # Clean proportioned non-pancake triangular crowns for A/V/Y with tight cohesive bottom pair!
         lines.append(f"  sub {ch_a}' lookup to_a3_top{sfx} {rl}' lookup to_tb_bl{sfx} {rl}' lookup to_tb_br{sfx};")
         lines.append(f"  sub {ch_v}' lookup to_v3_top{sfx} {rl}' lookup to_tb_bl{sfx} {rl}' lookup to_tb_br{sfx};")
@@ -1166,8 +1284,9 @@ def generate_v30_fea(specs: dict, vshift_map: dict[str, int], seal_tricol: bool 
         lines.append(f"  sub {el}' lookup to_enc2_l{sfx} {rl}' lookup to_in_l_1{sfx};")
         lines.append(f"  sub {ep}' lookup to_enc2_p{sfx} {rl}' lookup to_in_p_1{sfx};")
         lines.append(f"  sub {eu}' lookup to_enc2_u{sfx} {rl}' lookup to_in_u_1{sfx};")
-        # 2-letter TOP_CAP + narrow I (AI, TI, VI, WI, XI, YI, ZI) -> sharp Left-Right `A | I` instead of arrow `⇧`!
-        lines.append(f"  sub {tc}' lookup to_l2{sfx} {ch_i}' lookup to_r2{sfx};")
+        # v8.2 Anti-Void 2-letter I Rules (4A: I+X ID/IO -> narrow I + wide X; 5A: X+I AI/BI/DI/TI/WI -> wide X + narrow I!)
+        lines.append(f"  sub {ch_i}' lookup to_i4_l2{sfx} {noi}' lookup to_i4_r2{sfx};")
+        lines.append(f"  sub {noi}' lookup to_xi2_l{sfx} {ch_i}' lookup to_xi2_r{sfx};")
         lines.append(f"  sub {tc}' lookup to_t2{sfx} {rl}' lookup to_b2{sfx};")
         lines.append(f"  sub {fl}' lookup to_l2{sfx} {rl}' lookup to_r2{sfx};")
         lines.append(f"}} shape2_{tag_name};")
@@ -1229,9 +1348,13 @@ def generate_v30_fea(specs: dict, vshift_map: dict[str, int], seal_tricol: bool 
         ("enc_u",    "lr_l"),
         ("in_u_l",   "lr_rt"),
         ("in_u_r",   "lr_rb"),
+        ("in_u_i6l", "lr_rt"),
+        ("in_u_i6r", "lr_rb"),
         ("enc_o",    "lr_l"),
         ("in_o_l",   "lr_rt"),
         ("in_o_r",   "lr_rb"),
+        ("in_o_i6l", "lr_rt"),
+        ("in_o_i6r", "lr_rb"),
         ("in_o_t",   "lr_rt"),
         ("in_o_bl",  "lr_rbl"),
         ("in_o_br",  "lr_rbr"),
@@ -1475,7 +1598,7 @@ def build_font(
     else:
         eng = {"shu": shu_eng, "hei": hei_eng, "slab": slab_eng, "roman": roman_eng}[engine_mode]
 
-    specs, vshift_map = build_v30_slots(engine_mode=engine_mode, weight_boost=weight_boost)
+    specs, vshift_map, slot_ref_boxes = build_v30_slots(engine_mode=engine_mode, weight_boost=weight_boost)
 
     glyph_order = [".notdef", "space", "space.tight", "_LINK_"]
     cmap = {0x20: "space"}
@@ -1588,6 +1711,15 @@ def build_font(
                 p = eng.draw_enclosure(ch, frame=rect, weight_boost=wm)
             elif kind == "digit":
                 p = eng.draw_digit(ch, box=rect, weight_boost=wm)
+            elif ch == "I" and sname in slot_ref_boxes:
+                ref_list = slot_ref_boxes[sname]
+                if engine_mode == "seal":
+                    sw_t = sum(eng.calc_seal_w(*rb, role="letter", weight_boost=wm) for rb in ref_list) / len(ref_list)
+                    p = eng.draw_letter(ch, rect, weight_boost=wm, sw_target=sw_t)
+                else:
+                    aw = sum(rb[2] - rb[0] for rb in ref_list) / len(ref_list)
+                    ah = sum(rb[3] - rb[1] for rb in ref_list) / len(ref_list)
+                    p = eng.draw_letter(ch, rect, weight_boost=wm, ref_box=(0.0, 0.0, aw, ah))
             else:
                 p = eng.draw_letter(ch, rect, weight_boost=wm)
             glyphs[gn] = to_g(p)
@@ -1737,7 +1869,7 @@ def build_font(
     fb.font["DSIG"] = dsig
 
     t_g = time.time()
-    fea = generate_v30_fea(specs, vshift_map, seal_tricol=(engine_mode == "seal"))
+    fea = generate_v30_fea(specs, vshift_map, seal_tricol=(engine_mode == "seal"), roman_g6=(engine_mode == "roman"))
     addOpenTypeFeaturesFromString(fb.font, fea)
     t_f = time.time()
     print(f"  [timing] glyphs+composites={t_g-t0:.1f}s, feaLib={t_f-t_g:.1f}s", flush=True)

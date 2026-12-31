@@ -890,7 +890,7 @@ def _horiz_slice(dx: float, dy: float, perp_w: float, max_w: float) -> float:
 # 26 TSquare Ink Calligraphic Latin Letters (ZERO Warts, Authentic Brush 捺!)
 # ---------------------------------------------------------------------------
 
-def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: float = 1.0, bar_frac: float | None = None, join_frac: float | None = None, keystone: bool = False) -> skia.Path:
+def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: float = 1.0, bar_frac: float | None = None, join_frac: float | None = None, keystone: bool = False, ref_box: tuple[float, float, float, float] | None = None) -> skia.Path:
     ch = ch.upper()
     x0, y0, x1, y1 = box
     bw = x1 - x0
@@ -907,15 +907,21 @@ def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: f
         mid_x = 0.5 * (x0 + x1)
         x0, x1 = mid_x - 0.5 * target_w, mid_x + 0.5 * target_w
 
-    if ch == "I" and (x1 - x0) < (y1 - y0) * 0.38:
+    if ch == "I" and ref_box is not None:
+        w_ref = max(40.0, ref_box[2] - ref_box[0])
+        h_ref = max(40.0, ref_box[3] - ref_box[1])
+        hw, vw = calc_stroke_weights(ref_box[0], ref_box[1], ref_box[2], ref_box[3])
+    elif ch == "I" and (x1 - x0) < (y1 - y0) * 0.38:
         w_ref = max(x1 - x0, (y1 - y0) * 0.36)
+        h_ref = y1 - y0
         hw, vw = calc_stroke_weights(0.0, y0, w_ref, y1)
     else:
         w_ref = x1 - x0
+        h_ref = y1 - y0
         hw, vw = calc_stroke_weights(x0, y0, x1, y1)
     max_vw_ratio = 0.365 if weight_boost > 1.38 else (0.305 if weight_boost > 1.22 else 0.275)
     max_hw_ratio = 0.245 if weight_boost > 1.38 else (0.195 if weight_boost > 1.22 else 0.175)
-    hw = min(hw * weight_boost, max(16.0, (y1 - y0) * max_hw_ratio))
+    hw = min(hw * weight_boost, max(16.0, h_ref * max_hw_ratio))
     vw = min(vw * weight_boost, max(26.0, w_ref * max_vw_ratio))
     if ch == "I":
         vw = min(vw, (x1 - x0) * 0.56)

@@ -121,10 +121,19 @@ def draw_bespoke_word(
 
     parts: list[skia.Path] = []
 
-    def L(ch: str, box, stage=2, mult=1.0, bar_frac=None, join_frac=None, keystone=False, sw_target=None):
+    def L(ch: str, box, stage=2, mult=1.0, bar_frac=None, join_frac=None, keystone=False, sw_target=None, ref_boxes=None):
         wm = weight_boost * curve[stage] * mult
         rect = _tx_box(box, engine_mode, sx)
-        if is_seal and sw_target is not None:
+        if ch.upper() == "I" and ref_boxes is not None:
+            rbs = [_tx_box(rb, engine_mode, sx) for rb in ref_boxes]
+            if is_seal:
+                sw_t = sum(eng.calc_seal_w(*rb, role="letter", weight_boost=wm) for rb in rbs) / len(rbs)
+                parts.append(eng.draw_letter("I", rect, weight_boost=wm, bar_frac=bar_frac, join_frac=join_frac, keystone=keystone, sw_target=sw_t))
+            else:
+                aw = sum(rb[2] - rb[0] for rb in rbs) / len(rbs)
+                ah = sum(rb[3] - rb[1] for rb in rbs) / len(rbs)
+                parts.append(eng.draw_letter("I", rect, weight_boost=wm, bar_frac=bar_frac, join_frac=join_frac, keystone=keystone, ref_box=(0.0, 0.0, aw, ah)))
+        elif is_seal and sw_target is not None:
             parts.append(eng.draw_letter(ch, rect, weight_boost=wm, bar_frac=bar_frac, join_frac=join_frac, keystone=keystone, sw_target=sw_target))
         else:
             parts.append(eng.draw_letter(ch, rect, weight_boost=wm, bar_frac=bar_frac, join_frac=join_frac, keystone=keystone))
@@ -205,10 +214,11 @@ def draw_bespoke_word(
         if is_seal:
             w_box = (55, 446, 636, 845)
             L(w[0], w_box, stage=1)
-            L("I",  (688, 446, 945, 845), stage=2, sw_target=_seal_sw(w_box, stage=2))
+            L("I",  (688, 446, 945, 845), stage=2, ref_boxes=[w_box])
         else:
-            L(w[0], (55, 446, 646, 845), stage=1)
-            L("I",  (702, 446, 945, 845), stage=2, mult=1.10)
+            w_box = (55, 446, 646, 845)
+            L(w[0], w_box, stage=1)
+            L("I",  (702, 446, 945, 845), stage=2, ref_boxes=[w_box])
         L("L",  (55, -45, 480, 400), stage=3)
         L("L",  (520, -45, 945, 400), stage=4)
 
@@ -253,11 +263,12 @@ def draw_bespoke_word(
             if c3 == "I":
                 if is_seal:
                     t_box = (ux + 208, uy, 1000 - ux, 440)
-                    L("I", (ux, uy, ux + 170, 440), stage=3, sw_target=_seal_sw(t_box, stage=3))
+                    L("I", (ux, uy, ux + 170, 440), stage=3, ref_boxes=[t_box])
                     L(c4,  t_box, stage=4)
                 else:
-                    L("I", (ux, uy, ux + 148, 440), stage=3, mult=1.10)
-                    L(c4,  (ux + 186, uy, 1000 - ux, 440), stage=4)
+                    t_box = (ux + 186, uy, 1000 - ux, 440)
+                    L("I", (ux, uy, ux + 148, 440), stage=3, ref_boxes=[t_box])
+                    L(c4,  t_box, stage=4)
             else:
                 L(c3, (ux, uy, 482, 440), stage=3)
                 L(c4, (518, uy, 1000 - ux, 440), stage=4)
@@ -275,12 +286,14 @@ def draw_bespoke_word(
             v_box = (95, 492, 875, 845)
             a_box = (385, -45, 932, 482)
             L("V", v_box, stage=1)
-            L("I", (64, -45, 294, 512), stage=2, sw_target=0.5 * (_seal_sw(v_box, stage=2) + _seal_sw(a_box, stage=2)))
+            L("I", (64, -45, 294, 512), stage=2, ref_boxes=[v_box, a_box])
             L("A", a_box, stage=3)
         else:
-            L("V", (92, 502, 868, 845), stage=1)
-            L("I", (74, -45, 268, 496), stage=2, mult=1.10)
-            L("A", (426, -45, 942, 492), stage=3)
+            v_box = (92, 502, 868, 845)
+            a_box = (426, -45, 942, 492)
+            L("V", v_box, stage=1)
+            L("I", (74, -45, 268, 496), stage=2, ref_boxes=[v_box, a_box])
+            L("A", a_box, stage=3)
 
     elif w in ("AT", "AS", "AN"):
         ch2 = w[1]
@@ -307,13 +320,14 @@ def draw_bespoke_word(
     # =========================================================================
     elif w == "DID":
         if is_seal:
-            d1_box = (55, -45, 360, 845)
+            d1_box = (55, -45, 358, 845)
             L("D", d1_box, stage=1)
-            L("I", (400, -45, 600, 845), stage=2, sw_target=_seal_sw(d1_box, stage=2))
-            L("D", (640, -45, 945, 845), stage=3)
+            L("I", (400, -45, 600, 845), stage=2, ref_boxes=[d1_box])
+            L("D", (642, -45, 945, 845), stage=3)
         else:
-            L("D", (55, -45, 366, 845), stage=1)
-            L("I", (412, -45, 588, 845), stage=2, mult=1.12)
+            d1_box = (55, -45, 366, 845)
+            L("D", d1_box, stage=1)
+            L("I", (412, -45, 588, 845), stage=2, ref_boxes=[d1_box])
             L("D", (634, -45, 945, 845), stage=3)
 
     elif w == "EYE":
@@ -330,41 +344,46 @@ def draw_bespoke_word(
     elif w in ("IN", "IS", "IT", "IF"):
         if is_seal:
             r_box = (348, -45, 945, 845)
-            L("I", (55, -45, 292, 845), stage="2a", sw_target=_seal_sw(r_box, stage="2a"))
+            L("I", (55, -45, 292, 845), stage="2a", ref_boxes=[r_box])
             L(w[1], r_box, stage="2b")
         else:
-            L("I", (62, -45, 268, 845), stage="2a", mult=1.16)
-            L(w[1], (332, -45, 945, 845), stage="2b")
+            r_box = (332, -45, 945, 845)
+            L("I", (62, -45, 268, 845), stage="2a", ref_boxes=[r_box])
+            L(w[1], r_box, stage="2b")
 
     elif w == "ITS":
         if is_seal:
             t_box = (348, 424, 945, 845)
-            L("I", (55, -45, 292, 845), stage=1, sw_target=_seal_sw(t_box, stage=1))
+            L("I", (55, -45, 292, 845), stage=1, ref_boxes=[t_box])
             L("T", t_box, stage=2)
             L("S", (348, -45, 945, 380), stage=3)
         else:
-            L("I", (62, -45, 268, 845), stage=1, mult=1.16)
-            L("T", (332, 424, 945, 845), stage=2)
+            t_box = (332, 424, 945, 845)
+            L("I", (62, -45, 268, 845), stage=1, ref_boxes=[t_box])
+            L("T", t_box, stage=2)
             L("S", (332, -45, 945, 380), stage=3)
 
     elif w in ("INTO", "IDEA", "ITEM"):
         if is_seal:
             t_box = (348, 424, 945, 845)
-            L("I",  (55, -45, 292, 845), stage=1, sw_target=_seal_sw(t_box, stage=1))
+            b_box = (348, -45, 626, 380)
+            L("I",  (55, -45, 292, 845), stage=1, ref_boxes=[t_box, b_box])
             L(w[1], t_box, stage=2)
-            L(w[2], (348, -45, 626, 380), stage=3)
+            L(w[2], b_box, stage=3)
             L(w[3], (666, -45, 945, 380), stage=4)
         else:
-            L("I",  (62, -45, 268, 845), stage=1, mult=1.16)
-            L(w[1], (332, 424, 945, 845), stage=2)
-            L(w[2], (332, -45, 618, 380), stage=3)
+            t_box = (332, 424, 945, 845)
+            b_box = (332, -45, 618, 380)
+            L("I",  (62, -45, 268, 845), stage=1, ref_boxes=[t_box, b_box])
+            L(w[1], t_box, stage=2)
+            L(w[2], b_box, stage=3)
             L(w[3], (658, -45, 945, 380), stage=4)
 
     elif w in ("HIM", "HIS"):
         E("H", (55, -45, 945, 845), stage=1)
         if is_seal:
             m_box = (434, -38, 778, 560)
-            L("I", (222, -38, 400, 560), stage=2, sw_target=_seal_sw(m_box, stage=2))
+            L("I", (222, -38, 400, 560), stage=2, ref_boxes=[m_box])
             L(w[2], m_box, stage=3)
         else:
             if is_roman:
@@ -374,8 +393,9 @@ def draw_bespoke_word(
             else:
                 hx0, hy0, hx1, hy1 = 222, -38, 778, 560
             hi_w = max(136.0, (hx1 - hx0) * 0.285)
-            L("I", (hx0 + 4, hy0, hx0 + 4 + hi_w, hy1), stage=2, mult=1.12)
-            L(w[2], (hx0 + 4 + hi_w + 34, hy0, hx1, hy1), stage=3)
+            m_box = (hx0 + 4 + hi_w + 34, hy0, hx1, hy1)
+            L("I", (hx0 + 4, hy0, hx0 + 4 + hi_w, hy1), stage=2, ref_boxes=[m_box])
+            L(w[2], m_box, stage=3)
 
     else:
         raise ValueError(f"Unknown bespoke word: {word}")
