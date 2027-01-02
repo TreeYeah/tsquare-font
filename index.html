@@ -260,16 +260,19 @@
     }
     .stage.vertical-stage {
       flex-direction: row;
-      justify-content: flex-end;
+      justify-content: flex-start;
       align-items: stretch;
       overflow-x: auto;
       padding: 36px 8px 32px;
       min-height: 460px;
     }
+    .stage.vertical-stage .seal-frame {
+      margin: 0 auto;
+    }
     .stage.stamp-stage.vertical-stage {
       flex-direction: column;
-      justify-content: center;
-      align-items: flex-start;
+      justify-content: flex-start;
+      align-items: center;
       overflow-x: visible;
     }
     .editor {
@@ -293,6 +296,7 @@
       min-width: 120px;
       max-height: 540px;
       line-height: 1.62;
+      margin: 0 auto;
     }
     .seal-ctrl,
     .seal-shape-ctrl,
@@ -309,24 +313,26 @@
       gap: 4px;
     }
     .stage.stamp-stage {
-      align-items: flex-start;
+      align-items: center;
+      justify-content: flex-start;
       padding: 36px 0 28px;
       gap: 18px;
     }
     .stage.vertical-stage.stamp-stage {
       flex-direction: column;
-      align-items: flex-end;
+      align-items: center;
       justify-content: flex-start;
     }
     .seal-studio {
       display: none;
       flex-direction: column;
-      align-items: flex-start;
+      align-items: center;
       gap: 14px;
+      width: 100%;
       max-width: 100%;
     }
     .stage.vertical-stage .seal-studio {
-      align-items: flex-end;
+      align-items: center;
     }
     .seal-studio.visible {
       display: flex;
@@ -463,8 +469,8 @@
       .page { padding: 24px 18px 32px; }
       .stage.stamp-stage.vertical-stage {
       flex-direction: column;
-      justify-content: center;
-      align-items: flex-start;
+      justify-content: flex-start;
+      align-items: center;
       overflow-x: visible;
     }
     .editor { font-size: 42px; }
@@ -630,6 +636,7 @@
     let inkTextureOn = true;      // Toggle uneven-paper ink impression vs pure crisp vector-clean seal
     let inkSeed = 17;
     let isVert = false;
+    let preSealVert = false;      // Remember user's horiz/vert preference before switching into Seal
     let isDecay = false;
     let isTight = false;
     let isNoCaps = false;
@@ -658,13 +665,15 @@
       ctx.closePath();
     }
 
-    // Smart square-unit tokenizer: keeps English words/years (and attached punctuation) intact,
-    // and splits individual CJK characters so 9 words -> 3x3 square, 16 chars -> 4x4 square!
+    // Authentic Chinese seal tokenizer:
+    // - Omits prose punctuation (，。、；：！？,.;:!? quotes/brackets) inside red seal stamps so CJK & English
+    //   blocks stay 100% centered on their column axes with ZERO width blowout or border collision!
+    // - Preserves decimal numbers (e.g. 3.14) and splits CJK characters cleanly into 1:1 square cells.
     function tokenizeSealText(raw) {
       const cleaned = raw.replace(/\r/g, "").trim();
       if (!cleaned) return [];
       const tokens = [];
-      const re = /["'“‘「『(\[]*[A-Za-z0-9À-ÿ]+(?:['’\-][A-Za-z0-9À-ÿ]+)*[.,!?;:"'”’」』)\]]*|[\u4e00-\u9fff][，。、；：！？）】」』”’]*/g;
+      const re = /\d+(?:\.\d+)+|[A-Za-zÀ-ÿ]+(?:['’\-][A-Za-zÀ-ÿ]+)*|\d+|[\u4e00-\u9fff]|[\u3040-\u30ff\uac00-\ud7af]/g;
       let m;
       while ((m = re.exec(cleaned)) !== null) {
         tokens.push(m[0]);
@@ -675,51 +684,184 @@
       return tokens;
     }
 
-    // Split multi-block English words (7+ letters, e.g. imagination / extraordinary / tsquare) into individual
-    // Tsquare square blocks when vertical mode or single-word vertical wrap is active!
-    const SEAL_PREFIXES = ["inter", "extra", "super", "trans", "under", "micro", "multi", "over", "auto", "anti", "semi", "pre", "sub", "out", "con", "com", "dis", "non", "un", "in", "re", "ex"];
-    const SEAL_SUFFIXES = ["ation", "ition", "ment", "ness", "able", "ible", "less", "full", "tion", "sion", "ical", "ious", "eous", "ally", "ing", "ity", "ist", "ism", "ize", "ise", "ous", "ive", "ary", "ory", "ful", "est", "ent", "ant"];
+    // 100% GSUB-exact word splitter (ported verbatim from build_fangkuai_font.py emit_splits)
+    // Guarantees Seal vertical/stamp block splitting is 100% identical to Metric / Roman / Slab / Press!
+    const GSUB_EXACT = {
+      TOGETHER:2,ANOTHER:2,BECAUSE:2,BETWEEN:2,BECOMES:2,BELIEVE:2,BELIEVED:2,NOTHING:2,NOWHERE:2,
+      ANYTHING:3,ANYONE:3,ANYWHERE:3,HOWEVER:3,WHATEVER:4,WHENEVER:4,FOREVER:3,DAYLIGHT:3,SUNLIGHT:3,
+      SUNSHINE:3,OPENTYPE:4,TYPEFACE:4,SOFTWARE:4,HARDWARE:4,NETWORK:3,KEYBOARD:3,DATABASE:4,MEANWHILE:4,
+      MIDNIGHT:3,OUTSIDE:3,YOURSELF:4,THEMSELVES:4,TSQUARE:2,EVERYONE:5,EVERYTHING:5,EVERYWHERE:5,
+      EVERYDAY:5,SOMEONE:4,SOMETHING:4,SOMEWHERE:4,SOMETIMES:4,SOMEHOW:4,SOMEWHAT:4,WITHOUT:4,ALTHOUGH:2,
+      ALREADY:2,TOWARDS:2,FORWARD:3,BACKWARD:4,DOWNLOAD:4,WEBSITE:3,HOMEPAGE:4,PASSWORD:4,USERNAME:4,
+      NOTEBOOK:4,TEXTBOOK:4,HANDBOOK:4,WORKFLOW:4,TIMELINE:4,DEADLINE:4,LIFETIME:4,BIRTHDAY:5,WEEKEND:4,
+      AIRPORT:3,AIRPLANE:3,AIRLINE:3,RAINBOW:4,SUNRISE:3,BEDROOM:3,CLASSROOM:5,BATHROOM:4,FRAMEWORK:5,
+      PLAYGROUND:4,BACKGROUND:4,FOREGROUND:4,HIGHLIGHT:4,SPOTLIGHT:4,HEADLINE:4,GUIDELINE:5,FOOTPRINT:4,
+      BLUEPRINT:4,SCREENSHOT:6,SMARTPHONE:5,WATERFALL:5,LANDSCAPE:4,MASTERPIECE:6,BLOCKCHAIN:5,BENCHMARK:5,
+      STREAMLINE:6,LANGUAGE:3,ALGORITHM:4,ARCHITECT:5,DEVELOPER:5,PARAGRAPH:4,TYPOGRAPHY:4,CALLIGRAPHY:5,
+      PHOTOGRAPHY:5,SYMPHONY:3,KNOWLEDGE:4,TECHNOLOGY:4,BIOLOGY:3,STARDUST:4,INFOGRAPH:4,SUGGEST:3,
+      REQUEST:2,HARVEST:3,VEGETABLE:4,WHOEVER:3,BICYCLE:2,RECYCLE:2,EMPATHY:2,PUMPKIN:4,PHARMACY:4,
+      ORDINARY:4,NATIONAL:6
+    };
+    const GSUB_PFX6 = new Set(["CONTRA","CIRCUM","HETERO","PSEUDO","STEREO","TECHNO","CRYPTO","THERMO","PSYCHO","CARDIO","PHARMA","PHYSIO","DOUBLE","TRIPLE","SYSTEM"]);
+    const GSUB_PFX5 = new Set(["UNDER","INTER","SUPER","TRANS","MULTI","AFTER","EVERY","THERE","WHERE","WATER","WORLD","LIGHT","NIGHT","HEART","BLACK","WHITE","TEACH","MICRO","MACRO","CYBER","HYPER","ULTRA","EXTRA","INFRA","INTRA","INTRO","MILLI","CENTI","ARCHI","GRASS","RETRO","PROTO","HYDRO","ASTRO","NEURO","AUDIO","VIDEO","RADIO","PHOTO","SOCIO","QUASI","CROSS","GRAND","SOUND","CLOUD","SPACE","POWER","SHORT","SMART","FRONT","GREEN","HOUSE","PAPER","PRINT","STONE","STORY","STYLE","TABLE","THINK","TOUCH","TRACK","TRAIN","VOICE","WATCH","WHEEL","WRITE","EARTH","FIELD","FIRST","FLASH","BRAIN","COLOR","CRAFT","DREAM","FRAME","MUSIC","PAINT","PHONE","POINT","PRESS","SHAPE","SHEET","SHIFT","SIGHT","SKILL","SLEEP","SLIDE","SPARK","SPEED","SPORT","STUDY","YOUTH"]);
+    const GSUB_PFX4 = new Set(["OVER","ANTI","AUTO","SELF","SEMI","TELE","SOME","WITH","MOON","BOOK","HAND","HOME","TIME","WORK","LIFE","LOVE","MIND","FIRE","SNOW","KNOW","META","MEGA","NANO","MINI","MONO","POLY","KILO","GIGA","TERA","DECI","OMNI","PARA","PERI","POST","ANTE","ARCH","EURO","TECH","DATA","CODE","BYTE","PLAY","NEWS","LAND","BACK","DOWN","HIGH","LONG","FREE","FULL","GOOD","HALF","HARD","SOFT","HEAD","FOOT","FACE","LINE","LINK","LOCK","NOTE","OPEN","PAGE","PART","PATH","PLAN","PORT","RAIN","ROAD","ROOM","RULE","SAFE","SAND","SEED","SHIP","SHOP","SHOW","SIDE","SIGN","SITE","STEP","STOP","BLUE","GOLD","DARK","DEEP","FAST","WILD","WOOD","WORD","TYPE","FONT","TEXT","VIEW","WAVE","WIRE","ZERO","TRUE","PURE","REAL","WIDE","FLOW","GAME","GRID","MODE","NAME","NODE","TEAM","TOOL","TOWN","TREE","USER","WALL","YEAR"]);
+    const GSUB_SFX6 = new Set(["BILITY","GRAPHY","PHOBIA","SPHERE","METRIC","SCRIPT","STREAM","SCREEN","BRIDGE","MASTER","SYSTEM","ENGINE","THEORY","MENTAL","STRUCT","NATIVE"]);
+    const GSUB_SFX5 = new Set(["ATION","ITION","UTION","ALITY","FULLY","IZING","ISING","ISHED","OLOGY","GRAPH","SCOPE","PHONE","METER","PROOF","CRAFT","BOARD","LIGHT","HOUSE","SPACE","STYLE","WORLD","BOUND","WORTH","MAKER","FIELD","POINT","SCALE","SHAPE","SHEET","SOUND","STAGE","STONE","STORE","STORM","STORY","WATER","WORKS","WRITE","FRUIT","APPLE","PATHY"]);
+    const GSUB_SFX4 = new Set(["TION","SION","MENT","NESS","ABLE","IBLE","LESS","SHIP","WARD","TURE","LOGY","SURE","TAIN","CIAN","RIAN","TIAL","CIAL","SIVE","TIVE","ATOR","ITOR","ERAL","ICAL","ENCE","ANCE","LITY","HOOD","LIKE","WISE","WORK","TIME","LINE","SIDE","LAND","WEAR","WARE","BOOK","ROOM","PORT","FORM","PLAY","MARK","MADE","FREE","FULL","VIEW","WAVE","WIRE","ZONE","BASE","CODE","CORE","FLOW","GAME","GRAM","GRID","LIFE","LINK","LOAD","LOCK","MODE","NAME","NOTE","PAGE","PATH","PLAN","SAFE","SELF","SHOP","SHOW","SIGN","SITE","STAR","STEP","TECH","TEXT","TOOL","TOWN","TREE","TYPE","WALL","WIND","WOOD","WORD"]);
+    const GSUB_SFX3 = new Set(["ING","FUL","OUS","EST","ISM","IST","DOM","WAY","DAY","MAN","MEN"]);
+    const GSUB_PFX3 = new Set(["DIS","PRE","PRO","CON","COM","OUT","SUB","NON","MIS","BIO","GEO","ECO","NEO","UNI","TRI","ISO","SYN","SYM","MID","AIR","ART","DAY","EYE","KEY","NET","NEW","OFF","SKY","SUN","TOP","WEB"]);
+    const GSUB_V = new Set(..."AEIOUY");
+    const GSUB_C = new Set(..."BCDFGHJKLMNPQRSTVWXZ");
+    const GSUB_CSFX = new Set(..."BCDFGJKLMNPQRSTVWXZ");
+    const GSUB_DBL = new Set(..."BCDFGLMNPRSTZ");
+    const GSUB_ONSH = new Set(..."CSTPWG");
+    const GSUB_ONSL = new Set(..."BCFGP");
+    const GSUB_ONSR = new Set(..."BCDFGPT");
 
     function splitWordToSquareBlocks(word) {
-      const m = word.match(/^([^A-Za-z]*)([A-Za-z]+)([^A-Za-z]*)$/);
-      if (!m || m[2].length <= 6) return [word];
-      const leadP = m[1], core = m[2], trailP = m[3];
-      const out = [];
-      let rem = core;
-      while (rem.length > 6) {
-        const low = rem.toLowerCase();
-        let cut = 0;
-        // 1) Check clean leading prefix leaving >= 3 chars
-        for (const pfx of SEAL_PREFIXES) {
-          if (low.startsWith(pfx) && rem.length - pfx.length >= 3 && pfx.length >= 3 && pfx.length <= 5) {
-            cut = pfx.length;
-            break;
-          }
+      if (!/^[A-Za-zÀ-ÿ'’\-]+$/.test(word)) return [word];
+      // Preserve contractions & hyphenated pieces naturally
+      if (word.includes("-")) return word.split("-").filter(Boolean).flatMap(splitWordToSquareBlocks);
+      const norm = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+      const isOnset = (a, b) => (b === "H" && GSUB_ONSH.has(a)) || (b === "L" && GSUB_ONSL.has(a)) || (b === "R" && GSUB_ONSR.has(a)) || (a === "Q" && b === "U") || (a === "T" && b === "W");
+      const isGuard = (a, b) => isOnset(a, b) || (a === "C" && b === "K");
+      const mapChunks = (arr, fn) => { const r = []; for (const c of arr) r.push(...fn(c)); return r; };
+      const sp = (s, k) => [s.slice(0, k), s.slice(k)];
+
+      // 1. CamelCase split (GitHub, OpenType, iPhone, ChatGPT)
+      let chunks = [];
+      let cur = "";
+      for (let i = 0; i < word.length; i++) {
+        if (i > 0 && /[a-zà-ÿ]/.test(word[i - 1]) && /[A-ZÀ-Þ]/.test(word[i])) {
+          chunks.push(cur); cur = word[i];
+        } else {
+          cur += word[i];
         }
-        // 2) Or split right before a trailing suffix if remaining fits cleanly
-        if (!cut) {
-          for (const sfx of SEAL_SUFFIXES) {
-            if (low.endsWith(sfx) && rem.length - sfx.length >= 3 && rem.length - sfx.length <= 6) {
-              cut = rem.length - sfx.length;
-              break;
-            }
-          }
-        }
-        // 3) Balanced 3-to-5 letter syllable-friendly cut
-        if (!cut) {
-          if (rem.length === 7) cut = 3;
-          else if (rem.length === 8) cut = 4;
-          else if (rem.length === 9) cut = 4;
-          else if (rem.length === 10) cut = 5;
-          else cut = 4;
-        }
-        out.push(rem.slice(0, cut));
-        rem = rem.slice(cut);
       }
-      if (rem) out.push(rem);
-      if (leadP) out[0] = leadP + out[0];
-      if (trailP) out[out.length - 1] = out[out.length - 1] + trailP;
-      return out;
+      if (cur) chunks.push(cur);
+      if (chunks.every(c => norm(c).replace(/[^A-Z]/g, "").length <= 6)) return chunks;
+
+      // 2. Exact compounds + morpheme prefixes/suffixes (identical order to build_fangkuai_font.py)
+      chunks = mapChunks(chunks, s => { const k = GSUB_EXACT[norm(s)]; return k ? sp(s, k) : [s]; });
+      chunks = mapChunks(chunks, s => { const u = norm(s); return (u.length >= 8 && GSUB_PFX6.has(u.slice(0, 6)) && !(u.startsWith("CONTRA") && (u.slice(6, 8) === "CT" || u.slice(6, 8) === "RY"))) ? sp(s, 6) : [s]; });
+      chunks = mapChunks(chunks, s => { const u = norm(s); return (u.length >= 7 && GSUB_PFX5.has(u.slice(0, 5)) && !u.startsWith("EXTRACT")) ? sp(s, 5) : [s]; });
+      chunks = mapChunks(chunks, s => {
+        const u = norm(s);
+        if (u.length >= 7 && GSUB_PFX4.has(u.slice(0, 4))) {
+          if (u.startsWith("MINIST") || u.startsWith("PLANET") || u.startsWith("PORTUG") || u.startsWith("PARALL") || u.startsWith("ANTENN") || u.startsWith("ARCHAEO")) return [s];
+          return sp(s, 4);
+        }
+        return [s];
+      });
+      chunks = mapChunks(chunks, s => {
+        const u = norm(s), n = u.length;
+        if (n >= 9 && (GSUB_SFX6.has(u.slice(-6)) || (GSUB_CSFX.has(u[n - 6]) && (u.endsWith("ATION") || u.endsWith("ITION") || u.endsWith("UTION"))))) return sp(s, n - 6);
+        return [s];
+      });
+      chunks = mapChunks(chunks, s => {
+        const u = norm(s);
+        if (u.length === 8 && GSUB_CSFX.has(u[2]) && (u.endsWith("ATION") || u.endsWith("ITION") || u.endsWith("UTION")) && (GSUB_V.has(u[0]) || (GSUB_C.has(u[0]) && GSUB_V.has(u[1])))) return sp(s, 2);
+        return [s];
+      });
+      chunks = mapChunks(chunks, s => { const u = norm(s); return (u.length >= 8 && GSUB_SFX5.has(u.slice(-5))) ? sp(s, s.length - 5) : [s]; });
+      chunks = mapChunks(chunks, s => {
+        const u = norm(s);
+        if (u.length >= 7 && (GSUB_SFX4.has(u.slice(-4)) || (u.endsWith("LIST") && GSUB_C.has(u[u.length - 5])))) return sp(s, s.length - 4);
+        return [s];
+      });
+      chunks = mapChunks(chunks, s => { const u = norm(s); return (u.length >= 7 && GSUB_SFX3.has(u.slice(-3)) && u !== "HONEST") ? sp(s, s.length - 3) : [s]; });
+      chunks = mapChunks(chunks, s => { const u = norm(s); return (u.length >= 7 && GSUB_PFX3.has(u.slice(0, 3)) && !(u.startsWith("DISH") && GSUB_C.has(u[4]))) ? sp(s, 3) : [s]; });
+      chunks = mapChunks(chunks, s => { const u = norm(s); return (u.length >= 7 && u.startsWith("UN") && !u.startsWith("UNDER")) ? sp(s, 2) : [s]; });
+      chunks = mapChunks(chunks, s => { const u = norm(s); return (u === "ORDINARY" || u === "NATIONAL") ? sp(s, GSUB_EXACT[u]) : [s]; });
+
+      // 3. Orthographic syllabification stages (dbl / onset / coda / vccv / vcv / ccc)
+      const syllStage = (arr, minLen, posOrder, exactLenPos, includeCoda) => {
+        let a = arr;
+        for (const p of posOrder) {
+          if (p < 3) continue;
+          a = mapChunks(a, s => {
+            const u = norm(s);
+            if (u.length < minLen || (exactLenPos && exactLenPos[p] && u.length !== exactLenPos[p])) return [s];
+            return (GSUB_V.has(u[p - 2]) && GSUB_DBL.has(u[p - 1]) && u[p] === u[p - 1]) ? sp(s, p) : [s];
+          });
+        }
+        for (const p of posOrder) {
+          if (minLen - p < 3) continue;
+          a = mapChunks(a, s => {
+            const u = norm(s);
+            if (u.length < minLen || (exactLenPos && exactLenPos[p] && u.length !== exactLenPos[p])) return [s];
+            if ((u[p - 1] === "U" || u[p - 1] === "I") && u.slice(p, p + 2) === "GH") return [s];
+            if (isOnset(u[p], u[p + 1]) && GSUB_V.has(u[p + 2])) {
+              const ok = p === 2 ? (GSUB_V.has(u[0]) || (GSUB_C.has(u[0]) && GSUB_V.has(u[1])))
+                : (GSUB_V.has(u[p - 1]) || (GSUB_V.has(u[p - 2]) && GSUB_C.has(u[p - 1])) || (GSUB_V.has(u[p - 3]) && GSUB_C.has(u[p - 2]) && GSUB_C.has(u[p - 1])));
+              if (ok) return sp(s, p);
+            }
+            return [s];
+          });
+        }
+        if (includeCoda) {
+          const codaPs = minLen === 7 ? [4, 5, 3] : [4, 5, 6];
+          for (const p of codaPs) {
+            if (minLen - p < 2) continue;
+            a = mapChunks(a, s => {
+              const u = norm(s);
+              if (u.length < minLen) return [s];
+              if (u.slice(p - 2, p) === "CK" && GSUB_V.has(u[p])) return sp(s, p);
+              if (u.slice(p - 2, p) === "GH" && GSUB_C.has(u[p])) return sp(s, p);
+              if (p >= 3 && (u[p - 3] === "U" || u[p - 3] === "I") && u.slice(p - 2, p) === "GH" && GSUB_V.has(u[p])) return sp(s, p);
+              if (p >= 4 && u.slice(p - 3, p) === "TCH") return sp(s, p);
+              return [s];
+            });
+          }
+        }
+        for (const p of posOrder) {
+          if (minLen - p < 2) continue;
+          a = mapChunks(a, s => {
+            const u = norm(s);
+            if (u.length < minLen || (exactLenPos && exactLenPos[p] && u.length !== exactLenPos[p])) return [s];
+            if (!GSUB_C.has(u[p - 1]) || !GSUB_C.has(u[p]) || isGuard(u[p - 1], u[p])) return [s];
+            if (p + 1 < u.length && u.slice(p - 1, p + 2) === "TCH") return [s];
+            let ok = false;
+            if (p === 2) ok = GSUB_V.has(u[0]);
+            else if (p === 3) ok = GSUB_V.has(u[1]) || (GSUB_V.has(u[0]) && GSUB_C.has(u[1]));
+            else if (p === 4) ok = GSUB_V.has(u[2]) || (GSUB_V.has(u[1]) && GSUB_C.has(u[2]));
+            else ok = GSUB_V.has(u[p - 2]) || (GSUB_V.has(u[p - 3]) && GSUB_C.has(u[p - 2])) || (GSUB_V.has(u[p - 4]) && GSUB_C.has(u[p - 3]) && GSUB_C.has(u[p - 2]));
+            return ok ? sp(s, p) : [s];
+          });
+        }
+        for (const p of posOrder) {
+          if (minLen - p < 2) continue;
+          a = mapChunks(a, s => {
+            const u = norm(s);
+            if (u.length < minLen || (exactLenPos && exactLenPos[p] && u.length !== exactLenPos[p])) return [s];
+            return (GSUB_V.has(u[p - 1]) && GSUB_C.has(u[p]) && p + 1 < u.length && GSUB_V.has(u[p + 1])) ? sp(s, p) : [s];
+          });
+        }
+        return a;
+      };
+
+      let guard = 0;
+      while (chunks.some(c => c.length >= 14) && guard++ < 8) {
+        chunks = mapChunks(chunks, s => s.length >= 14 ? sp(s, 4) : [s]);
+      }
+      chunks = syllStage(chunks, 11, [4, 5, 3], null, false);
+      chunks = mapChunks(chunks, s => s.length >= 11 ? sp(s, 3) : [s]);
+      chunks = syllStage(chunks, 9, [4, 5, 3], { 3: 9 }, true);
+      chunks = syllStage(chunks, 9, [6], null, false);
+      chunks = mapChunks(chunks, s => s.length >= 9 ? sp(s, 4) : [s]);
+      chunks = syllStage(chunks, 7, [3, 4, 2], null, true);
+      chunks = mapChunks(chunks, s => {
+        const u = norm(s);
+        if (u.length >= 7 && GSUB_C.has(u[0]) && GSUB_C.has(u[1]) && GSUB_C.has(u[2]) && GSUB_V.has(u[3]) && GSUB_C.has(u[4]) && GSUB_C.has(u[5]) && !isGuard(u[4], u[5]) && u.slice(4, 7) !== "TCH") return sp(s, 5);
+        if (u.length >= 7 && u.startsWith("SQU") && GSUB_V.has(u[3]) && GSUB_C.has(u[4]) && GSUB_C.has(u[5]) && !isGuard(u[4], u[5])) return sp(s, 5);
+        return [s];
+      });
+      chunks = mapChunks(chunks, s => {
+        const u = norm(s);
+        return (u.length >= 7 && GSUB_C.has(u[0]) && GSUB_C.has(u[1]) && GSUB_C.has(u[2]) && GSUB_V.has(u[3])) ? sp(s, 4) : [s];
+      });
+      chunks = mapChunks(chunks, s => s.length >= 7 ? sp(s, 3) : [s]);
+      return chunks;
     }
 
     function expandSealTokens(tokens, ctx, fs, vert, mode) {
@@ -770,7 +912,7 @@
         } else if (mode === "rect-v") {
           perCol = Math.min(N, Math.max(2, Math.ceil(Math.sqrt(N * 2.2))));
         } else if (mode === "rect-h") {
-          const targetCols = Math.min(N, Math.max(2, Math.ceil(Math.sqrt(N * 1.95))));
+          const targetCols = N <= 5 ? N : Math.min(N, Math.max(2, Math.ceil(Math.sqrt(N * 2.1))));
           perCol = Math.max(1, Math.ceil(N / targetCols));
         } else {
           const targetCols = Math.max(1, Math.min(N, customCols || Math.max(1, Math.floor(Math.sqrt(N)))));
@@ -812,11 +954,12 @@
       const tokens = expandSealTokens(baseTokens, ctx, fs, isVert, sealShape);
       const grid = computeSealGrid(tokens, sealShape, isVert);
 
-      // Monumental full-bleed Han-seal packing (极密排 packs razor-tight 密不透风!)
+      // Exact 1:1 X/Y channel parity (Tsquare Seal ink spans 89% W x 86.6% H):
+      // Normal: ~13.5% channel X & Y | 极密排: ~5.5% dense Han-seal hairline channel (ZERO overlap!)
       const extraGapX = (sealShape === "free" && grid.cols > 1) ? Math.min(fs * 0.45, (customExtraW * fs * 0.65) / Math.max(1, grid.cols - 1)) : 0;
       const extraGapY = (sealShape === "free" && grid.rows > 1) ? Math.min(fs * 0.45, (customExtraH * fs * 0.65) / Math.max(1, grid.rows - 1)) : 0;
-      const cellGapX = (isTight ? -fs * 0.145 : -fs * 0.065) + extraGapX;
-      const rowStep  = (isTight ?  fs * 0.835 :  fs * 0.905) + extraGapY;
+      const cellGapX = (isTight ? -fs * 0.055 :  fs * 0.025) + extraGapX;
+      const rowStep  = (isTight ?  fs * 0.920 :  fs * 1.000) + extraGapY;
       const borderW  = Math.max(2.5 * pixelScale, fs * 0.056);
 
       let contentW = 0, contentH = 0;
@@ -894,11 +1037,16 @@
       ctx.font = fontSpec;
       ctx.textBaseline = "middle";
       const mRef = ctx.measureText("FLOW");
-      const inkYFix = (mRef.actualBoundingBoxAscent !== undefined && mRef.actualBoundingBoxDescent !== undefined)
+      const inkYFixSeal = (mRef.actualBoundingBoxAscent !== undefined && mRef.actualBoundingBoxDescent !== undefined)
         ? (mRef.actualBoundingBoxAscent - mRef.actualBoundingBoxDescent) * 0.5
         : 0;
+      const mCjk = ctx.measureText("国");
+      const inkYFixCjk = (mCjk.actualBoundingBoxAscent !== undefined && mCjk.actualBoundingBoxDescent !== undefined)
+        ? (mCjk.actualBoundingBoxAscent - mCjk.actualBoundingBoxDescent) * 0.5
+        : inkYFixSeal;
       const ox = outerPad + (boxW - contentW) * 0.5;
-      const oy = outerPad + (boxH - contentH) * 0.5 + inkYFix;
+      const oy = outerPad + (boxH - contentH) * 0.5;
+      const tokenYFix = (tok) => (/[\u4e00-\u9fff\u3040-\u30ff\uac00-\ud7af]/.test(tok) ? inkYFixCjk : inkYFixSeal);
 
       // 1) Crisp undistorted master geometry in authentic vivid Xiling cinnabar (#C82A1E)
       ctx.clearRect(0, 0, W, H);
@@ -922,7 +1070,7 @@
 
         ctx.fillStyle = "#000000";
         for (const j of drawJobs) {
-          ctx.fillText(j.text, ox + j.cx, oy + j.cy);
+          ctx.fillText(j.text, ox + j.cx, oy + j.cy + tokenYFix(j.text));
         }
         ctx.restore();
       } else {
@@ -933,7 +1081,7 @@
 
         ctx.fillStyle = "#CC2C1F";
         for (const j of drawJobs) {
-          ctx.fillText(j.text, ox + j.cx, oy + j.cy);
+          ctx.fillText(j.text, ox + j.cx, oy + j.cy + tokenYFix(j.text));
         }
       }
 
@@ -1234,6 +1382,15 @@
       plainMirror.textContent = txt;
     }
 
+    function setVerticalMode(vert) {
+      isVert = vert;
+      btnHoriz.classList.toggle("active", !vert);
+      btnVert.classList.toggle("active", vert);
+      editor.classList.toggle("vertical", vert);
+      stage.classList.toggle("vertical-stage", vert);
+      applyFeatures();
+    }
+
     function selectFamily(fam, btn, themeName) {
       const prevFam = activeFam;
       activeFam = fam;
@@ -1250,6 +1407,13 @@
         editor.innerText = DEFAULT_TEXT;
         sealInput.value = DEFAULT_TEXT;
         syncMirror();
+      }
+      // Authentic traditional seal defaults to vertical right-to-left; restore user's preference when leaving Seal!
+      if (fam === "Tsquare Seal" && prevFam !== "Tsquare Seal") {
+        preSealVert = isVert;
+        setVerticalMode(true);
+      } else if (prevFam === "Tsquare Seal" && fam !== "Tsquare Seal") {
+        setVerticalMode(preSealVert);
       }
       applyFont();
     }
@@ -1287,20 +1451,8 @@
       btnBold.classList.add("active"); btnReg.classList.remove("active");
     });
 
-    btnHoriz.addEventListener("click", () => {
-      isVert = false;
-      btnHoriz.classList.add("active"); btnVert.classList.remove("active");
-      editor.classList.remove("vertical");
-      stage.classList.remove("vertical-stage");
-      applyFeatures();
-    });
-    btnVert.addEventListener("click", () => {
-      isVert = true;
-      btnVert.classList.add("active"); btnHoriz.classList.remove("active");
-      editor.classList.add("vertical");
-      stage.classList.add("vertical-stage");
-      applyFeatures();
-    });
+    btnHoriz.addEventListener("click", () => setVerticalMode(false));
+    btnVert.addEventListener("click", () => setVerticalMode(true));
 
     btnDecay.addEventListener("click", () => { isDecay = !isDecay; btnDecay.classList.toggle("active", isDecay); applyFeatures(); });
     btnTight.addEventListener("click", () => { isTight = !isTight; btnTight.classList.toggle("active", isTight); applyFeatures(); });
