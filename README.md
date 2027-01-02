@@ -22,11 +22,11 @@ A playful open-source OpenType typeface that folds standard English words into s
 
 | 字族名称 | 英文名 | 字重 | 风格特征 | 推荐搭配中文字体 |
 | :--- | :--- | :--- | :--- | :--- |
-| **词方刻本** | `Tsquare Press` | Regular / Bold | 雕版书卷感，有机笔锋对比与从容木版中宫 | 思源宋体 `Noto Serif SC` / 霞鹜文楷 |
 | **词方尺规** | `Tsquare Metric` | Regular / Bold | 现代瑞士大中宫无衬线，标志性 18° / 14° 斜切终端 | 思源黑体 `Noto Sans SC` / 苹方 / 微软雅黑 |
-| **词方圆衬** | `Tsquare Slab` | Regular / Bold | 温润圆角木刻粗衬线，宽厚扎实、自带手作温度 | 幼圆 / 思源柔黑 / 苹方 |
 | **词方刊本** | `Tsquare Roman` | Regular / Bold | 极高反差现代 Didone 衬线，收中宫留白与优雅水滴终端 | 思源宋体 `Noto Serif SC` / 宋体 |
-| **词方篆印** | `Tsquare Seal` | Regular | 建筑玉箸小篆，横平竖直圆转、三列竖排线条美学与印章盘曲数字 | 思源宋体 `Noto Serif SC` / 篆书印风 |
+| **词方圆衬** | `Tsquare Slab` | Regular / Bold | 温润圆角木刻粗衬线，宽厚扎实、自带手作温度 | 幼圆 / 思源柔黑 / 苹方 |
+| **词方刻本** | `Tsquare Press` | Regular / Bold | 雕版书卷感，有机笔锋对比与从容木版中宫 | 思源宋体 `Noto Serif SC` / 霞鹜文楷 |
+| **词方篆印** | `Tsquare Seal` | Regular | 建筑玉箸小篆，横平竖直圆转、三列竖排线条美学与印章盘曲数字 | 方正小篆体 / 峄山碑篆体 / 汉仪篆书 |
 
 ![词方 Tsquare 五字族对比](./assets/specimen_5families.png)
 
@@ -34,9 +34,9 @@ A playful open-source OpenType typeface that folds standard English words into s
 
 ## 核心特性 / Features
 
-- **26,200+ 参数化独立字形 + 40 个高频常用词大师定制构形**：每个字母在不同长宽比槽位（窄长、正方、宽扁、全包围 `O`、三面包围 `U`、半包围 `C/F/G/L/H/M/P`、双层嵌套包围 `F+L[XX]` / `C+L[XX]`、`F/C/L` 内窄 `I` 单排比例槽、三栏双联槽 `X | D/D | Y` 以及 `Tsquare Seal` 专属的 `C/F/L` 三列修长竖排）均通过参数引擎实时重算笔画粗细与结构比例；`v8.2` 更新增 **40 个精选高频词专属建筑合字**（大檐 `THE`、`HE / HI / SHE / ME` 及 `Seal` 专属等距门框 `WHO / WHY / WHOM`、平行折线 `MY`、双 `L` 并排 `WILL / WELL / TILL / TELL / TALL / WALL`、单排三栏 `ALL`、宽松承托 `UPON / UNTO / USED / USER / UNIT / ELSE`、亼盖 `AT / AS / AN`、对称三栏 `DID / EYE` 与单人旁 `IN / IS / IT / IF / ITS / INTO / HIM / HIS`），同时精修了 `Tsquare Metric` 的等粗感叹号与标点比例，并全面升级 `Tsquare Seal` 的全宽平梁垂檐 `T`、双拱玉箸 `N`、底部双内钩小字 `H` 与全库等粗圆折垂檐 `I`。
+- **26,500+ 参数化独立字形 + 44 个高频常用词大师定制构形**：每个字母在不同长宽比槽位（窄长、正方、宽扁、全包围 `O`、三面包围 `U`、半包围 `C/F/G/L/H/M/P`、双层嵌套包围 `F+L[XX]` / `C+L[XX]`、`F/C/L` 内窄 `I` 单排比例槽、`G/H/M/O` 内两栏含 `I` 槽、双 `O` 叠璧三栏槽 `X | O/O | Y`、`GOOD` 专属两栏笑脸围合、`MOOD / COOL` 趣味表情围合、`LOOK` 左右舒展结构，以及 `Tsquare Seal` 专属的 `C/F/L` 三列修长竖排）均通过参数引擎实时重算笔画粗细与结构比例，并采用中文字体经典的 `1.15x–1.30x` 里外温和收敛粗细配比以统一段落灰度；内置 **44 个精选高频词专属建筑合字**（大檐 `THE`、共顶连梁 `LET / GET / YET`、`HE / HI / SHE / ME`、平行折线 `MY`、双 `L` 并排 `WILL / WELL / TILL / TELL / TALL / WALL`、全库等粗三栏 `ALL`、宽松承托 `UPON / UNTO / USED / USER / UNIT / ELSE`、亼盖 `AT / AS / AN`、对称三栏 `DID / EYE`、单人旁 `IN / IS / IT / IF / ITS / INTO / HIM / HIS`，以及 `Seal` 专属的上下等距门框 `WHO / WHY / WHOM` 与穹殿 `DO`）。
 - **原生横排与右起竖排（`vhea / vmtx / vert / vrt2`）**：内置完整垂直排版度量与竖排标点替换（`﹁﹂︵︶│⋮`），在 CSS `writing-mode: vertical-rl; text-orientation: upright` 及支持竖排的软件中即可获得真正由上至下、右起左行的方块字列排效果。
-- **五大实用风格集（`ss01` / `ss02` / `ss03` / `ss04` / `ss05`）**：默认采用清爽均衡的词内均等字重、适中词距与全大写加粗区分；支持按需自由叠加 `ss01`（词内字重递减）、`ss02`（极小词距中文密排）、`ss03`（大小写等粗）、`ss04`（O/U 不包围）与 `ss05`（2/3/4 位数字及年份如 `2026` 自动折成 1:1 方印）。
+- **六大实用风格集（`ss01`–`ss06`）**：默认采用清爽均衡的词内均等字重、适中词距与全大写加粗区分；支持按需自由叠加 `ss01`（词内字重递减）、`ss02`（极小词距中文密排）、`ss03`（大小写等粗）、`ss04`（O/U 不包围）、`ss05`（2/3/4 位数字及年份如 `2027` 自动折成 1:1 方印）与 **`ss06`（仅两面包围：取消全部 O/U/C/G/H/M 三面及全包围结构，仅保留 P/F/L 两面包围，并统一采用 O1/G1 舒展三栏）**。
 - **词根词缀 + 英语正字法音节双层分字 + 拉丁重音无损折叠**：支持**大写驼峰自动分字**（`OpenType`、`GitHub`、`iPhone`）、440+ 条词根词缀与重音辅音归并规则、`VC | CV` / `V | CV` 正字法音节切分、拉丁重音字母（`café`、`naïve`、`résumé`、`über`）自动折叠、自动省略号（`...`）与智能引号（`「」`）。
 - **更轻量的 TrueType 曲线拟合 + `.woff2` 网页字体**：通过二次贝塞尔拟合与复合字形去重显著压缩字库体积，全系列同时提供桌面 `.ttf` 与轻量化 `.woff2` / `.woff`。
 - **开箱即用**：核心折叠逻辑同时注册在 `ccmp / rclt / liga / calt` 特性中，Word 与现代浏览器无需手动开启高级排版开关即可自动生效。
@@ -100,7 +100,8 @@ A playful open-source OpenType typeface that folds standard English words into s
 - **`ss02`**：极小词距中文密排（Chinese-Grid Tight Spacing）
 - **`ss03`**：大小写等粗（Uniform Case Weight，取消全大写单词加粗）
 - **`ss04`**：O/U 不包围（Non-Enclosed O & U，改为左右结构）
-- **`ss05`**：数字成方（Squared Numerals，将独立 2/3/4 位数字及年份如 `2026` 折成方印，自动避让小数 `3.14` 与时间 `12:30`）
+- **`ss05`**：数字成方（Squared Numerals，将独立 2/3/4 位数字及年份如 `2027` 折成方印，自动避让小数 `3.14` 与时间 `12:30`）
+- **`ss06`**：仅两面包围（Two-Sided Enclosures Only，取消所有三面及以上包围 `O/U/C/G/H/M`，仅保留两面包围 `P/F/L`，双 `O` 与含 `I` 词族自动统一为 O1 / G1 舒展架构）
 
 ```css
 .tsquare-decay   { font-feature-settings: "ss01" 1; }
@@ -108,9 +109,10 @@ A playful open-source OpenType typeface that folds standard English words into s
 .tsquare-nocaps  { font-feature-settings: "ss03" 1; }
 .tsquare-no-ou   { font-feature-settings: "ss04" 1; }
 .tsquare-sqnum   { font-feature-settings: "ss05" 1; }
+.tsquare-twoside { font-feature-settings: "ss06" 1; }
 ```
 
-> 在 Microsoft Word 中可通过「字体 → 高级 → 样式集」开启样式集 1–5；在 Figma / Illustrator / Photoshop 中可在 OpenType 面板勾选对应 Stylistic Set。
+> 在 Microsoft Word 中可通过「字体 → 高级 → 样式集」开启样式集 1–6；在 Figma / Illustrator / Photoshop 中可在 OpenType 面板勾选对应 Stylistic Set。
 
 ---
 
@@ -153,4 +155,4 @@ python src/build_fangkuai_font.py --families all
 
 ## 致谢 / Credits
 
-由 **HeliFoli** 发起创意与审美指导，联合 **Gemini Neon** 共同完成参数化字形引擎、OpenType 分词规则、线上试打与篆印印章工坊。
+由 **HeliFoli** 发起创意与审美指导，联合 **Gemini 4 Neon** 共同完成参数化字形引擎、OpenType 分词规则、线上试打与篆印印章工坊。

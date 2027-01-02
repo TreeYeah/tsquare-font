@@ -19,7 +19,8 @@ OpenType Modes:
   - ss02: Optional Chinese-Grid Tight Spacing
   - ss03: Optional Uniform Case Weight (disables ALL-CAPS bold emphasis)
   - ss04: Optional Non-Enclosed O & U (left-right layout)
-  - ss05: Optional Squared Numerals (folds 2/3/4-digit numbers & years like 2026 into 1:1 square blocks)
+  - ss05: Optional Squared Numerals (folds 2/3/4-digit numbers & years like 2027 into 1:1 square blocks)
+  - ss06: Optional Two-Sided Enclosures Only (cancels all >=3-sided enclosures O/U/C/G/H/M; preserves P/F/L; uses O1 & G1)
 """
 
 import argparse
@@ -160,20 +161,22 @@ def build_v30_slots(engine_mode: str = "shu", weight_boost: float = 1.00):
     if engine_mode == "slab" and weight_boost > 1.08:
         caps_damp *= 0.94
 
-    # Distinct Family Spatial DNA (独立中宫与空间性格):
-    #   Press (shu):   Classic Ming bookblock (S=0.934, g=40, steady +3% outer frame)
-    #   Metric (hei):  Modern Swiss large-zhonggong (S=0.962, tight g=30, sturdy lx1=390)
-    #   Slab (slab):   Broad grounded woodblock (S=0.950, g=36, extra serif breathing clearance)
-    #   Roman (roman): Haute-couture editorial poise (S=0.946, sx=0.974, airy g=46, inner cavity +14u)
-    #   Seal (seal):   Pure 1:1 epigraphic square seal stamp canon (S=0.944, g=38)
+    # Distinct Family Spatial DNA (独立中宫与空间性格 + Plan-B 1.15x-1.30x Balanced Enclosure Optical Harmony):
+    #   Press (shu):   Classic Ming bookblock (S=0.934, g=40, moderated enc_boost=0.86)
+    #   Metric (hei):  Modern Swiss large-zhonggong (S=0.962, tight g=30, moderated enc_boost=0.84)
+    #   Slab (slab):   Broad grounded woodblock (S=0.950, g=36, moderated enc_boost=0.84)
+    #   Roman (roman): Haute-couture editorial poise (S=0.946, sx=0.974, airy g=46, moderated enc_boost=0.85)
+    #   Seal (seal):   Pure 1:1 epigraphic square seal stamp canon (S=0.972, g=26, moderated enc_boost=0.85)
     DNA = {
-        "shu":   {"S_CJK": 0.934, "sx_fam": 1.000, "g": 40.0, "lx_sym": 382, "enc_boost": 1.03},
-        "hei":   {"S_CJK": 0.962, "sx_fam": 1.000, "g": 30.0, "lx_sym": 390, "enc_boost": 1.00},
-        "slab":  {"S_CJK": 0.950, "sx_fam": 1.000, "g": 36.0, "lx_sym": 384, "enc_boost": 1.00},
-        "roman": {"S_CJK": 0.946, "sx_fam": 0.974, "g": 46.0, "lx_sym": 380, "enc_boost": 1.00},
+        "shu":   {"S_CJK": 0.934, "sx_fam": 1.000, "g": 40.0, "lx_sym": 382, "enc_boost": 0.86},
+        "hei":   {"S_CJK": 0.962, "sx_fam": 1.000, "g": 30.0, "lx_sym": 390, "enc_boost": 0.84},
+        "slab":  {"S_CJK": 0.950, "sx_fam": 1.000, "g": 36.0, "lx_sym": 384, "enc_boost": 0.84},
+        "roman": {"S_CJK": 0.946, "sx_fam": 0.974, "g": 46.0, "lx_sym": 380, "enc_boost": 0.85},
         "pixel": {"S_CJK": 0.944, "sx_fam": 1.000, "g": 38.0, "lx_sym": 382, "enc_boost": 1.00},
-        "seal":  {"S_CJK": 0.972, "sx_fam": 1.000, "g": 26.0, "lx_sym": 386, "enc_boost": 1.02},
+        "seal":  {"S_CJK": 0.972, "sx_fam": 1.000, "g": 26.0, "lx_sym": 386, "enc_boost": 0.85},
     }[engine_mode]
+    in_m34 = 1.06 if weight_boost <= 1.08 else 1.02
+    in_m5  = 1.04 if weight_boost <= 1.08 else 1.00
 
     if is_hei:
         CURVES = {
@@ -321,37 +324,37 @@ def build_v30_slots(engine_mode: str = "shu", weight_boost: float = 1.00):
 
         ux0, uy0, ux1, uy1 = CAV_U3
         umx_3 = 0.5 * (ux0 + ux1)
-        add(f"in_u_l{sfx}", (ux0, uy0, umx_3 - 19.0, uy1), 0, role=role, stage=2, sx=sx, blk_adv=adv_sq)
-        add(f"in_u_r{sfx}", (umx_3 + 19.0, uy0, ux1, uy1), adv_sq, role=role, stage=3, sx=sx)
+        add(f"in_u_l{sfx}", (ux0, uy0, umx_3 - 19.0, uy1), 0, role=role, stage=2, sx=sx, blk_adv=adv_sq, wm_mult=in_m34)
+        add(f"in_u_r{sfx}", (umx_3 + 19.0, uy0, ux1, uy1), adv_sq, role=role, stage=3, sx=sx, wm_mult=in_m34)
 
         px0, py0, px1, py1 = CAV_P
         pmx = 0.5 * (px0 + px1)
         gp2 = 36.0
-        add(f"in_p_l{sfx}", (px0, py0, pmx - gp2 * 0.5, py1), 0, role=role, stage=2, sx=sx, blk_adv=adv_sq)
-        add(f"in_p_r{sfx}", (pmx + gp2 * 0.5, py0, px1, py1), adv_sq, role=role, stage=3, sx=sx)
+        add(f"in_p_l{sfx}", (px0, py0, pmx - gp2 * 0.5, py1), 0, role=role, stage=2, sx=sx, blk_adv=adv_sq, wm_mult=in_m34)
+        add(f"in_p_r{sfx}", (pmx + gp2 * 0.5, py0, px1, py1), adv_sq, role=role, stage=3, sx=sx, wm_mult=in_m34)
         gp3 = 26.0
         pw3 = (px1 - px0 - 2.0 * gp3) / 3.0
-        add(f"in_p_b1{sfx}", (px0, py0, px0 + pw3, py1), 0, role=role, stage=2, sx=sx, blk_adv=adv_sq)
-        add(f"in_p_b2{sfx}", (px0 + pw3 + gp3, py0, px0 + 2.0 * pw3 + gp3, py1), 0, role=role, stage=3, sx=sx, blk_adv=adv_sq)
-        add(f"in_p_b3{sfx}", (px0 + 2.0 * pw3 + 2.0 * gp3, py0, px1, py1), adv_sq, role=role, stage=4, sx=sx)
+        add(f"in_p_b1{sfx}", (px0, py0, px0 + pw3, py1), 0, role=role, stage=2, sx=sx, blk_adv=adv_sq, wm_mult=in_m34)
+        add(f"in_p_b2{sfx}", (px0 + pw3 + gp3, py0, px0 + 2.0 * pw3 + gp3, py1), 0, role=role, stage=3, sx=sx, blk_adv=adv_sq, wm_mult=in_m34)
+        add(f"in_p_b3{sfx}", (px0 + 2.0 * pw3 + 2.0 * gp3, py0, px1, py1), adv_sq, role=role, stage=4, sx=sx, wm_mult=in_m34)
 
         fx0, fy0, fx1, fy1 = CAVS["f"][0]
         l_box_f = (fx0 + (18 if is_hei else 10), fy0, fx1, fy1)
-        add(f"in_fl_enc{sfx}", l_box_f, 0, letters=["L"], kind="enclosure", role=role, stage="nest_l", sx=sx, blk_adv=adv_sq)
+        add(f"in_fl_enc{sfx}", l_box_f, 0, letters=["L"], kind="enclosure", role=role, stage="nest_l", sx=sx, blk_adv=adv_sq, wm_mult=1.06)
         flx0, fly0 = l_box_f[0] + (146 if is_hei else 140), l_box_f[1] + (152 if is_hei else 124)
         flx1, fly1 = l_box_f[2] - 16, l_box_f[3] - 4
         flmx, flg = 0.5 * (flx0 + flx1), 30.0
-        add(f"in_fl_l{sfx}", (flx0, fly0, flmx - flg * 0.5, fly1), 0, role=role, stage=3, sx=sx, blk_adv=adv_sq)
-        add(f"in_fl_r{sfx}", (flmx + flg * 0.5, fly0, flx1, fly1), adv_sq, role=role, stage=4, sx=sx)
+        add(f"in_fl_l{sfx}", (flx0, fly0, flmx - flg * 0.5, fly1), 0, role=role, stage=3, sx=sx, blk_adv=adv_sq, wm_mult=in_m34)
+        add(f"in_fl_r{sfx}", (flmx + flg * 0.5, fly0, flx1, fly1), adv_sq, role=role, stage=4, sx=sx, wm_mult=in_m34)
 
         cx0, cy0, cx1, cy1 = CAVS["c"][0]
         l_box_c = (cx0 + (14 if is_hei else 10), cy0 + (14 if is_hei else 12), cx1, cy1 - 4)
-        add(f"in_cl_enc{sfx}", l_box_c, 0, letters=["L"], kind="enclosure", role=role, stage="nest_l", sx=sx, blk_adv=adv_sq)
+        add(f"in_cl_enc{sfx}", l_box_c, 0, letters=["L"], kind="enclosure", role=role, stage="nest_l", sx=sx, blk_adv=adv_sq, wm_mult=1.06)
         clx0, cly0 = l_box_c[0] + (146 if is_hei else 140), l_box_c[1] + (144 if is_hei else 118)
         clx1, cly1 = l_box_c[2] - 16, l_box_c[3] - 4
         clmx, clg = 0.5 * (clx0 + clx1), 30.0
-        add(f"in_cl_l{sfx}", (clx0, cly0, clmx - clg * 0.5, cly1), 0, role=role, stage=3, sx=sx, blk_adv=adv_sq)
-        add(f"in_cl_r{sfx}", (clmx + clg * 0.5, cly0, clx1, cly1), adv_sq, role=role, stage=4, sx=sx)
+        add(f"in_cl_l{sfx}", (clx0, cly0, clmx - clg * 0.5, cly1), 0, role=role, stage=3, sx=sx, blk_adv=adv_sq, wm_mult=in_m34)
+        add(f"in_cl_r{sfx}", (clmx + clg * 0.5, cly0, clx1, cly1), adv_sq, role=role, stage=4, sx=sx, wm_mult=in_m34)
 
         for ipfx in ("f", "c", "l"):
             ix0, iy0, ix1, iy1 = CAVS[ipfx][0]
@@ -359,31 +362,56 @@ def build_v30_slots(engine_mode: str = "shu", weight_boost: float = 1.00):
             ig = 28.0
             iw = max(142.0, iW * 0.215)
             iw2 = (iW - iw - 2.0 * ig) * 0.5
-            add(f"in_{ipfx}_i1{sfx}", (ix0, iy0, ix0 + iw, iy1), 0, letters=["I"], role=role, stage=2, sx=sx, blk_adv=adv_sq)
-            add(f"in_{ipfx}_i2{sfx}", (ix0 + iw + ig, iy0, ix0 + iw + ig + iw2, iy1), 0, role=role, stage=3, sx=sx, blk_adv=adv_sq)
-            add(f"in_{ipfx}_i3{sfx}", (ix0 + iw + 2.0 * ig + iw2, iy0, ix1, iy1), adv_sq, role=role, stage=4, sx=sx)
+            add(f"in_{ipfx}_i1{sfx}", (ix0, iy0, ix0 + iw, iy1), 0, letters=["I"], role=role, stage=2, sx=sx, blk_adv=adv_sq, wm_mult=in_m34)
+            add(f"in_{ipfx}_i2{sfx}", (ix0 + iw + ig, iy0, ix0 + iw + ig + iw2, iy1), 0, role=role, stage=3, sx=sx, blk_adv=adv_sq, wm_mult=in_m34)
+            add(f"in_{ipfx}_i3{sfx}", (ix0 + iw + 2.0 * ig + iw2, iy0, ix1, iy1), adv_sq, role=role, stage=4, sx=sx, wm_mult=in_m34)
             if engine_mode == "seal":
                 # FLOW-Generalized Tri-Column Vertical Stripes inside C / F / L (LOVE, LAZY, FREE, FACE, FROM, CALM, COME, CARE!)
                 tg = 24.0
                 tw3 = (iW - 2.0 * tg) / 3.0
-                add(f"in_{ipfx}_3l{sfx}", (ix0, iy0, ix0 + tw3, iy1), 0, role=role, stage=2, sx=sx, blk_adv=adv_sq)
-                add(f"in_{ipfx}_3m{sfx}", (ix0 + tw3 + tg, iy0, ix0 + 2.0 * tw3 + tg, iy1), 0, role=role, stage=3, sx=sx, blk_adv=adv_sq)
-                add(f"in_{ipfx}_3r{sfx}", (ix0 + 2.0 * tw3 + 2.0 * tg, iy0, ix1, iy1), adv_sq, role=role, stage=4, sx=sx)
+                add(f"in_{ipfx}_3l{sfx}", (ix0, iy0, ix0 + tw3, iy1), 0, role=role, stage=2, sx=sx, blk_adv=adv_sq, wm_mult=in_m34)
+                add(f"in_{ipfx}_3m{sfx}", (ix0 + tw3 + tg, iy0, ix0 + 2.0 * tw3 + tg, iy1), 0, role=role, stage=3, sx=sx, blk_adv=adv_sq, wm_mult=in_m34)
+                add(f"in_{ipfx}_3r{sfx}", (ix0 + 2.0 * tw3 + 2.0 * tg, iy0, ix1, iy1), adv_sq, role=role, stage=4, sx=sx, wm_mult=in_m34)
 
         for pfx, (cav5, cav6) in CAVS.items():
             x0, y0, x1, y1 = cav5
             mx, my = 0.5 * (x0 + x1), 0.5 * (y0 + y1)
             g = CAV_G
-            add(f"in_{pfx}_l{sfx}", (x0, y0, mx - g * 0.5, y1), 0, role=role, stage=2, sx=sx, blk_adv=adv_sq)
-            add(f"in_{pfx}_r{sfx}", (mx + g * 0.5, y0, x1, y1), adv_sq, role=role, stage=3, sx=sx)
-            add(f"in_{pfx}_t{sfx}", (x0, my + g * 0.5, x1, y1), 0, role=role, stage=2, sx=sx, blk_adv=adv_sq)
-            add(f"in_{pfx}_bl{sfx}", (x0, y0, mx - g * 0.5, my - g * 0.5), 0, role=role, stage=3, sx=sx, blk_adv=adv_sq)
-            add(f"in_{pfx}_br{sfx}", (mx + g * 0.5, y0, x1, my - g * 0.5), adv_sq, role=role, stage=4, sx=sx)
-            add(f"in_{pfx}_tl{sfx}", (x0, my + g * 0.5, mx - g * 0.5, y1), 0, role=role, stage=2, sx=sx, blk_adv=adv_sq)
-            add(f"in_{pfx}_tr{sfx}", (mx + g * 0.5, my + g * 0.5, x1, y1), 0, role=role, stage=3, sx=sx, blk_adv=adv_sq)
-            # Full-width bottom slot inside C/F/G/L/H enclosures (powers OO Twin-Window + E/M/W Wide-Base Pedestal!)
+            add(f"in_{pfx}_l{sfx}", (x0, y0, mx - g * 0.5, y1), 0, role=role, stage=2, sx=sx, blk_adv=adv_sq, wm_mult=in_m34)
+            add(f"in_{pfx}_r{sfx}", (mx + g * 0.5, y0, x1, y1), adv_sq, role=role, stage=3, sx=sx, wm_mult=in_m34)
+            add(f"in_{pfx}_t{sfx}", (x0, my + g * 0.5, x1, y1), 0, role=role, stage=2, sx=sx, blk_adv=adv_sq, wm_mult=in_m34)
+            add(f"in_{pfx}_bl{sfx}", (x0, y0, mx - g * 0.5, my - g * 0.5), 0, role=role, stage=3, sx=sx, blk_adv=adv_sq, wm_mult=in_m34)
+            add(f"in_{pfx}_br{sfx}", (mx + g * 0.5, y0, x1, my - g * 0.5), adv_sq, role=role, stage=4, sx=sx, wm_mult=in_m34)
+            add(f"in_{pfx}_tl{sfx}", (x0, my + g * 0.5, mx - g * 0.5, y1), 0, role=role, stage=2, sx=sx, blk_adv=adv_sq, wm_mult=in_m5)
+            add(f"in_{pfx}_tr{sfx}", (mx + g * 0.5, my + g * 0.5, x1, y1), 0, role=role, stage=3, sx=sx, blk_adv=adv_sq, wm_mult=in_m5)
+            # Full-width bottom slot inside C/F/G/L/H enclosures (powers COOL C[OO/L], Wide-Base Pedestal & FROM!)
             if pfx in ("c", "f", "g", "l", "h"):
-                add(f"in_{pfx}_b{sfx}", (x0, y0, x1, my - g * 0.5), adv_sq, letters=ALPHA, role=role, stage=4, sx=sx)
+                add(f"in_{pfx}_b{sfx}", (x0, y0, x1, my - g * 0.5), adv_sq, letters=ALPHA, role=role, stage=4, sx=sx, wm_mult=in_m34)
+
+            # Default O2 (`GOOD`: enclosed 2-col vertical O/O + tall D) & G2 (`GIVE`/`HIDE`/`MIND`/`OILY`: enclosed narrow I + stacked Y/Z)
+            if pfx in ("g", "h", "o"):
+                cx0, cy0, cx1, cy1 = (228, 114, 716, 686) if (engine_mode == "slab" and weight_boost > 1.08 and pfx == "g") else (x0, y0, x1, y1)
+                if pfx == "g":
+                    ow, oh = cx1 - cx0, cy1 - cy0
+                    ogx, ogy = 28.0, 64.0
+                    w_oo = (ow - ogx) * 0.485
+                    omy = 0.5 * (cy0 + cy1)
+                    add(f"in_g_ot{sfx}", (cx0, omy + ogy * 0.5, cx0 + w_oo, cy1), 0, letters=["O"], role=role, stage=2, sx=sx, blk_adv=adv_sq, wm_mult=in_m34)
+                    add(f"in_g_ob{sfx}", (cx0, cy0, cx0 + w_oo, omy - ogy * 0.5), 0, letters=["O"], role=role, stage=3, sx=sx, blk_adv=adv_sq, wm_mult=in_m34)
+                    add(f"in_g_r2{sfx}", (cx0 + w_oo + ogx, cy0, cx1, cy1), adv_sq, letters=["D"], role=role, stage=4, sx=sx, wm_mult=in_m34)
+                # G2: +14u left clearance from outer wall to prevent || clutter, narrow matched-weight I + wide stacked Y/Z!
+                gx0 = cx0 + 14.0
+                giw = cx1 - gx0
+                ggx = 28.0 if engine_mode == "seal" else 30.0
+                ggy = 34.0
+                gwi = max(128.0, giw * (0.295 if engine_mode == "seal" else 0.270))
+                gmy = 0.5 * (cy0 + cy1)
+                gb_i  = (gx0, cy0, gx0 + gwi, cy1)
+                gb_yt = (gx0 + gwi + ggx, gmy + ggy * 0.5, cx1, cy1)
+                gb_yb = (gx0 + gwi + ggx, cy0, cx1, gmy - ggy * 0.5)
+                add(f"in_{pfx}_gi{sfx}",  gb_i,  0,      letters=["I"], role=role, stage=2, sx=sx, blk_adv=adv_sq, wm_mult=in_m34, ref_boxes=[gb_yt, gb_yb])
+                add(f"in_{pfx}_gyt{sfx}", gb_yt, 0,      letters=ALPHA, role=role, stage=3, sx=sx, blk_adv=adv_sq, wm_mult=in_m34)
+                add(f"in_{pfx}_gyb{sfx}", gb_yb, adv_sq, letters=ALPHA, role=role, stage=4, sx=sx, wm_mult=in_m34)
 
             u0, v0, u1, v1 = cav6
             umx, umy = 0.5 * (u0 + u1), 0.5 * (v0 + v1)
@@ -418,10 +446,13 @@ def build_v30_slots(engine_mode: str = "shu", weight_boost: float = 1.00):
 
         lx0_lcr, lx1_lcr, lg_lcr = 55.0, 995.0, 40.0
         cw_lcr = (lx1_lcr - lx0_lcr - 2.0 * lg_lcr) / 3.0
-        add(f"lcr_l{sfx}",  (lx0_lcr, -45.0, lx0_lcr + cw_lcr, 845.0), 0, letters=A4_LEAD, role=role, stage=1, sx=sx, blk_adv=adv_lcr)
-        add(f"lcr_mt{sfx}", (lx0_lcr + cw_lcr + lg_lcr, 422.0, lx0_lcr + 2.0 * cw_lcr + lg_lcr, 845.0), 0, letters=A4_DOUBLES, role=role, stage=2, sx=sx, blk_adv=adv_lcr)
-        add(f"lcr_mb{sfx}", (lx0_lcr + cw_lcr + lg_lcr, -45.0, lx0_lcr + 2.0 * cw_lcr + lg_lcr, 378.0), 0, letters=A4_DOUBLES, role=role, stage=3, sx=sx, blk_adv=adv_lcr)
-        add(f"lcr_r{sfx}",  (lx0_lcr + 2.0 * cw_lcr + 2.0 * lg_lcr, -45.0, lx1_lcr, 845.0), adv_lcr, role=role, stage=4, sx=sx)
+        add(f"lcr_l{sfx}",   (lx0_lcr, -45.0, lx0_lcr + cw_lcr, 845.0), 0, letters=A4_LEAD, role=role, stage=1, sx=sx, blk_adv=adv_lcr)
+        add(f"lcr_mt{sfx}",  (lx0_lcr + cw_lcr + lg_lcr, 422.0, lx0_lcr + 2.0 * cw_lcr + lg_lcr, 845.0), 0, letters=A4_DOUBLES, role=role, stage=2, sx=sx, blk_adv=adv_lcr)
+        add(f"lcr_mb{sfx}",  (lx0_lcr + cw_lcr + lg_lcr, -45.0, lx0_lcr + 2.0 * cw_lcr + lg_lcr, 378.0), 0, letters=A4_DOUBLES, role=role, stage=3, sx=sx, blk_adv=adv_lcr)
+        # Dedicated O1 vertical twin-O slots with 92u raw vertical gap (~64u crisp white river after O overshoot -> zero digit-8 confusion!)
+        add(f"lcr_omt{sfx}", (lx0_lcr + cw_lcr + lg_lcr, 446.0, lx0_lcr + 2.0 * cw_lcr + lg_lcr, 845.0), 0, letters=["O"], role=role, stage=2, sx=sx, blk_adv=adv_lcr)
+        add(f"lcr_omb{sfx}", (lx0_lcr + cw_lcr + lg_lcr, -45.0, lx0_lcr + 2.0 * cw_lcr + lg_lcr, 354.0), 0, letters=["O"], role=role, stage=3, sx=sx, blk_adv=adv_lcr)
+        add(f"lcr_r{sfx}",   (lx0_lcr + 2.0 * cw_lcr + 2.0 * lg_lcr, -45.0, lx1_lcr, 845.0), adv_lcr, role=role, stage=4, sx=sx)
 
         add(f"tb_t{sfx}", (55, 468, 945, 845), 0, role=role, stage=1, sx=sx, blk_adv=adv_sq)
         add(f"tb_bl{sfx}", (55, -45, 480, 422), 0, role=role, stage=2, sx=sx, blk_adv=adv_sq)
@@ -448,35 +479,35 @@ def build_v30_slots(engine_mode: str = "shu", weight_boost: float = 1.00):
 
         # v8.2 Narrow-I Architectural Anti-Void Layouts (1A, 2B, 4, 5 across all 5 families; 6A & 6B in Roman only!):
         is_seal_m = (engine_mode == "seal")
-        # 1A: 3-letter TALL_NO_I + I + Y -> Tri-Column X | I | Y (BIT, BIG, SIT, SIX, KID, RID, DIG, SIN)
-        # 5B: 3-letter TALL_NO_I + X + I -> Tri-Column X | Y | I (SKI, KOI, DEI)
+        # 1A: 3-letter X + I + Y -> Tri-Column X | I | Y (BIT, BIG, SIT, SIX, KID; also C/G/H/M/O/U under ss06!)
+        # 5B: 3-letter X + Y + I -> Tri-Column X | Y | I (SKI, KOI, DEI; also C/G/H/M/O/U under ss06!)
         if is_seal_m:
             b1a_l = (55, -45, 358, 845)
-            add(f"i1a_l{sfx}", b1a_l, 0, letters=TALL_NO_I, role=role, stage=1, sx=sx, blk_adv=adv_sq)
+            add(f"i1a_l{sfx}", b1a_l, 0, letters=NO_I, role=role, stage=1, sx=sx, blk_adv=adv_sq)
             add(f"i1a_i{sfx}", (400, -45, 600, 845), 0, letters=["I"], role=role, stage=2, sx=sx, blk_adv=adv_sq, ref_boxes=[b1a_l])
             add(f"i1a_r{sfx}", (642, -45, 945, 845), adv_sq, role=role, stage=3, sx=sx)
             add(f"i5b_m{sfx}", (400, -45, 703, 845), 0, letters=NO_I, role=role, stage=2, sx=sx, blk_adv=adv_sq)
             add(f"i5b_i{sfx}", (745, -45, 945, 845), adv_sq, letters=["I"], role=role, stage=3, sx=sx, ref_boxes=[b1a_l])
         else:
             b1a_l = (55, -45, 366, 845)
-            add(f"i1a_l{sfx}", b1a_l, 0, letters=TALL_NO_I, role=role, stage=1, sx=sx, blk_adv=adv_sq)
+            add(f"i1a_l{sfx}", b1a_l, 0, letters=NO_I, role=role, stage=1, sx=sx, blk_adv=adv_sq)
             add(f"i1a_i{sfx}", (412, -45, 588, 845), 0, letters=["I"], role=role, stage=2, sx=sx, blk_adv=adv_sq, ref_boxes=[b1a_l])
             add(f"i1a_r{sfx}", (634, -45, 945, 845), adv_sq, role=role, stage=3, sx=sx)
             add(f"i5b_m{sfx}", (412, -45, 723, 845), 0, letters=NO_I, role=role, stage=2, sx=sx, blk_adv=adv_sq)
             add(f"i5b_i{sfx}", (769, -45, 945, 845), adv_sq, letters=["I"], role=role, stage=3, sx=sx, ref_boxes=[b1a_l])
 
-        # 2B: 4-letter TALL_NO_I + I + Y + Z -> 3-Column X | I | (Y / Z) (BIRD, KING, RING, SIDE, SITE, SIZE, BIKE, NICE)
+        # 2B / G1: 4-letter X + I + Y + Z -> 3-Column X | I | (Y / Z) (BIRD, KING, SIDE; also GIVE/HIDE/MIND/CITY/OILY under ss06/ss04!)
         if is_seal_m:
             b2b_l  = (55, -45, 354, 845)
             b2b_rt = (612, 422, 945, 845)
-            add(f"i2b_l{sfx}",  b2b_l, 0, letters=TALL_NO_I, role=role, stage=1, sx=sx, blk_adv=adv_sq)
+            add(f"i2b_l{sfx}",  b2b_l, 0, letters=NO_I, role=role, stage=1, sx=sx, blk_adv=adv_sq)
             add(f"i2b_i{sfx}",  (392, -45, 574, 845), 0, letters=["I"], role=role, stage=2, sx=sx, blk_adv=adv_sq, ref_boxes=[b2b_l, b2b_rt])
             add(f"i2b_rt{sfx}", b2b_rt, 0, role=role, stage=3, sx=sx, blk_adv=adv_sq)
             add(f"i2b_rb{sfx}", (612, -45, 945, 378), adv_sq, role=role, stage=4, sx=sx)
         else:
             b2b_l  = (55, -45, 352, 845)
             b2b_rt = (602, 422, 945, 845)
-            add(f"i2b_l{sfx}",  b2b_l, 0, letters=TALL_NO_I, role=role, stage=1, sx=sx, blk_adv=adv_sq)
+            add(f"i2b_l{sfx}",  b2b_l, 0, letters=NO_I, role=role, stage=1, sx=sx, blk_adv=adv_sq)
             add(f"i2b_i{sfx}",  (394, -45, 560, 845), 0, letters=["I"], role=role, stage=2, sx=sx, blk_adv=adv_sq, ref_boxes=[b2b_l, b2b_rt])
             add(f"i2b_rt{sfx}", b2b_rt, 0, role=role, stage=3, sx=sx, blk_adv=adv_sq)
             add(f"i2b_rb{sfx}", (602, -45, 945, 378), adv_sq, role=role, stage=4, sx=sx)
@@ -528,8 +559,8 @@ def build_v30_slots(engine_mode: str = "shu", weight_boost: float = 1.00):
                 cW = cx1 - cx0; cg = 34.0
                 ciw = max(136.0, cW * 0.275)
                 b6b_r = (cx0 + ciw + cg, cy0, cx1, cy1)
-                add(f"in_{pfx6}_i6l{sfx}", (cx0, cy0, cx0 + ciw, cy1), 0, letters=["I"], role=role, stage=2, sx=sx, blk_adv=adv_sq, ref_boxes=[b6b_r])
-                add(f"in_{pfx6}_i6r{sfx}", b6b_r, adv_sq, role=role, stage=3, sx=sx)
+                add(f"in_{pfx6}_i6l{sfx}", (cx0, cy0, cx0 + ciw, cy1), 0, letters=["I"], role=role, stage=2, sx=sx, blk_adv=adv_sq, wm_mult=in_m34, ref_boxes=[b6b_r])
+                add(f"in_{pfx6}_i6r{sfx}", b6b_r, adv_sq, role=role, stage=3, sx=sx, wm_mult=in_m34)
 
         w3_g = 36
         if is_sym:
@@ -1181,12 +1212,17 @@ def generate_v30_fea(specs: dict, vshift_map: dict[str, int], seal_tricol: bool 
         for d_ch in A4_DOUBLES:
             dc = f"{d_ch}{dot_tag}"
             lines.append(f"  sub {a4l}' lookup to_lcr_l{sfx} {dc}' lookup to_lcr_mt{sfx} {dc}' lookup to_lcr_mb{sfx} {rl}' lookup to_lcr_r{sfx};")
-        # 4-letter OO Twin-Window: twin side-by-side O O on top + wide tail below (COOL/FOOD/GOOD/LOOK/MOON/HOOD/BOOK/DOOR/ROOM/SOON!)
-        lines.append(f"  sub {ec}' lookup to_enc_cfg{sfx} {ch_o}' lookup to_in_c_tl{sfx} {ch_o}' lookup to_in_c_tr{sfx} {rl}' lookup to_in_c_b{sfx};")
-        lines.append(f"  sub {ef}' lookup to_enc_cfg{sfx} {ch_o}' lookup to_in_f_tl{sfx} {ch_o}' lookup to_in_f_tr{sfx} {rl}' lookup to_in_f_b{sfx};")
-        lines.append(f"  sub {eg}' lookup to_enc_cfg{sfx} {ch_o}' lookup to_in_g_tl{sfx} {ch_o}' lookup to_in_g_tr{sfx} {rl}' lookup to_in_g_b{sfx};")
-        lines.append(f"  sub {el}' lookup to_enc_l{sfx} {ch_o}' lookup to_in_l_tl{sfx} {ch_o}' lookup to_in_l_tr{sfx} {rl}' lookup to_in_l_b{sfx};")
-        lines.append(f"  sub {eh}' lookup to_enc_h{sfx} {ch_o}' lookup to_in_h_tl{sfx} {ch_o}' lookup to_in_h_tr{sfx} {rl}' lookup to_in_h_b{sfx};")
+        # Default 4-letter OO Architecture (eliminates terrified face while keeping playful word-meaning Easter eggs!):
+        #   - GOOD -> O2 enclosed 2-col (`G[(O/O)|D]` — happy :D smiley!)
+        #   - MOOD -> classic enclosed `M[OO/D]` (expressive mood face! Switches to O1 under ss06!)
+        #   - COOL -> classic enclosed `C[OO/L]` (cool smirk face! Switches to O1 under ss06!)
+        #   - LOOK -> O3 non-enclosed left-right (`L|OO/K` outward gaze! Switches to O1 under ss06!)
+        #   - All other C/F/G/L/H/M + O + O + Y (FOOD/HOOD/COOK/FOOL/FOOT/MOON/LOOP/HOOT...) -> O1 3-col stacked O/O!
+        lines.append(f"  sub {_c('G')}' lookup to_enc_cfg{sfx} {ch_o}' lookup to_in_g_ot{sfx} {ch_o}' lookup to_in_g_ob{sfx} {_c('D')}' lookup to_in_g_r2{sfx};")
+        lines.append(f"  sub {_c('M')}' lookup to_enc_h{sfx} {ch_o}' lookup to_in_h_tl{sfx} {ch_o}' lookup to_in_h_tr{sfx} {_c('D')}' lookup to_in_h_b{sfx};")
+        lines.append(f"  sub {_c('L')}' lookup to_lr_l{sfx} {ch_o}' lookup to_lr_rtl{sfx} {ch_o}' lookup to_lr_rtr{sfx} {_c('K')}' lookup to_lr_rb{sfx};")
+        lines.append(f"  sub {_c('C')}' lookup to_enc_cfg{sfx} {ch_o}' lookup to_in_c_tl{sfx} {ch_o}' lookup to_in_c_tr{sfx} {_c('L')}' lookup to_in_c_b{sfx};")
+        lines.append(f"  sub [{ec} {ef} {eg} {el} {eh}]' lookup to_lcr_l{sfx} {ch_o}' lookup to_lcr_omt{sfx} {ch_o}' lookup to_lcr_omb{sfx} {rl}' lookup to_lcr_r{sfx};")
 
         lines.append(f"  sub {ec}' lookup to_enc_cfg{sfx} {ch_l}' lookup to_in_cl_enc{sfx} {rl}' lookup to_in_cl_l{sfx} {rl}' lookup to_in_cl_r{sfx};")
         lines.append(f"  sub {ec}' lookup to_enc_cfg{sfx} {ch_i}' lookup to_in_c_i1{sfx} {rl}' lookup to_in_c_i2{sfx} {rl}' lookup to_in_c_i3{sfx};")
@@ -1201,13 +1237,17 @@ def generate_v30_fea(specs: dict, vshift_map: dict[str, int], seal_tricol: bool 
         else:
             lines.append(f"  sub F{dot_tag}' lookup to_enc_cfg{sfx} R{dot_tag}' lookup to_in_f_tl{sfx} O{dot_tag}' lookup to_in_f_tr{sfx} M{dot_tag}' lookup to_in_f_b{sfx};")
             lines.append(f"  sub {ef}' lookup to_enc_cfg{sfx} {rl}' lookup to_in_f_t{sfx} {rl}' lookup to_in_f_bl{sfx} {rl}' lookup to_in_f_br{sfx};")
+        # Default G2: G / H / M / O + I + Y + Z (GIVE / GIRL / GIFT / HIDE / HIGH / MIND / MINE / OILY) -> X[ I | (Y/Z) ]!
+        lines.append(f"  sub {eg}' lookup to_enc_cfg{sfx} {ch_i}' lookup to_in_g_gi{sfx} {rl}' lookup to_in_g_gyt{sfx} {rl}' lookup to_in_g_gyb{sfx};")
         lines.append(f"  sub {eg}' lookup to_enc_cfg{sfx} {rl}' lookup to_in_g_t{sfx} {rl}' lookup to_in_g_bl{sfx} {rl}' lookup to_in_g_br{sfx};")
         lines.append(f"  sub {el}' lookup to_enc_l{sfx} {ch_i}' lookup to_in_l_i1{sfx} {rl}' lookup to_in_l_i2{sfx} {rl}' lookup to_in_l_i3{sfx};")
         if seal_tricol:
             lines.append(f"  sub {el}' lookup to_enc_l{sfx} {rl}' lookup to_in_l_3l{sfx} {rl}' lookup to_in_l_3m{sfx} {rl}' lookup to_in_l_3r{sfx};")
         else:
             lines.append(f"  sub {el}' lookup to_enc_l{sfx} {rl}' lookup to_in_l_t{sfx} {rl}' lookup to_in_l_bl{sfx} {rl}' lookup to_in_l_br{sfx};")
+        lines.append(f"  sub {eh}' lookup to_enc_h{sfx} {ch_i}' lookup to_in_h_gi{sfx} {rl}' lookup to_in_h_gyt{sfx} {rl}' lookup to_in_h_gyb{sfx};")
         lines.append(f"  sub {eh}' lookup to_enc_h{sfx} {rl}' lookup to_in_h_t{sfx} {rl}' lookup to_in_h_bl{sfx} {rl}' lookup to_in_h_br{sfx};")
+        lines.append(f"  sub {eo}' lookup to_enc_o{sfx} {ch_i}' lookup to_in_o_gi{sfx} {rl}' lookup to_in_o_gyt{sfx} {rl}' lookup to_in_o_gyb{sfx};")
         lines.append(f"  sub {eo}' lookup to_enc_o{sfx} {rl}' lookup to_in_o_t{sfx} {rl}' lookup to_in_o_bl{sfx} {rl}' lookup to_in_o_br{sfx};")
         lines.append(f"  sub {ep}' lookup to_enc_p{sfx} {rl}' lookup to_in_p_b1{sfx} {rl}' lookup to_in_p_b2{sfx} {rl}' lookup to_in_p_b3{sfx};")
         lines.append(f"  sub {eu}' lookup to_q2_tl{sfx} {rl}' lookup to_q2_tr{sfx} {rl}' lookup to_q2_bl{sfx} {rl}' lookup to_q2_br{sfx};")
@@ -1328,7 +1368,9 @@ def generate_v30_fea(specs: dict, vshift_map: dict[str, int], seal_tricol: bool 
         lines.append("")
 
     # Named Stylistic Set lookups in exact execution order:
-    # 1) ss03_unbold_ac -> 2) ss04_no_ou_enc -> 3) ss01_decay -> 4) ss05_sq_nums
+    # 1) ss03_unbold_ac -> 2) ss04 (O/U non-enclosed) -> 3) ss06 (Two-Sided Enclosures Only: no O/U/C/G/H/M, uses O1 & G1!) -> 4) ss01_decay -> 5) ss05_sq_nums
+    ss06_words = bw.get_ss06_expand_words("seal" if seal_tricol else "shu")
+
     lines.append("lookup ss03_unbold_ac {")
     for sname, (kind, _, _, letters, _) in specs.items():
         if kind == "digit" or not sname.endswith("_ac"):
@@ -1340,6 +1382,110 @@ def generate_v30_fea(specs: dict, vshift_map: dict[str, int], seal_tricol: bool 
     for w in bw_all:
         lines.append(f"  sub w_{w}_ac by w_{w};")
     lines.append("} ss03_unbold_ac;")
+    lines.append("")
+
+    # Helper single-substitution target lookups shared by ss04 (O+I+YZ -> G1) and ss06 (Two-Sided Enclosures Only)!
+    for sfx in ("", "_k1", "_k2", "_ac"):
+        lines.append(f"lookup s6_to_lcr_l{sfx} {{")
+        lines.append(f"  sub G.enc_cfg{sfx} by G.lcr_l{sfx};")
+        lines.append(f"  sub M.enc_h{sfx} by M.lcr_l{sfx};")
+        lines.append(f"  sub C.enc_cfg{sfx} by C.lcr_l{sfx};")
+        lines.append(f"  sub L.lr_l{sfx} by L.lcr_l{sfx};")
+        lines.append(f"}} s6_to_lcr_l{sfx};")
+
+        lines.append(f"lookup s6_to_lcr_omt{sfx} {{")
+        lines.append(f"  sub O.in_g_ot{sfx} by O.lcr_omt{sfx};")
+        lines.append(f"  sub O.in_h_tl{sfx} by O.lcr_omt{sfx};")
+        lines.append(f"  sub O.in_c_tl{sfx} by O.lcr_omt{sfx};")
+        lines.append(f"  sub O.lr_rtl{sfx} by O.lcr_omt{sfx};")
+        lines.append(f"}} s6_to_lcr_omt{sfx};")
+
+        lines.append(f"lookup s6_to_lcr_omb{sfx} {{")
+        lines.append(f"  sub O.in_g_ob{sfx} by O.lcr_omb{sfx};")
+        lines.append(f"  sub O.in_h_tr{sfx} by O.lcr_omb{sfx};")
+        lines.append(f"  sub O.in_c_tr{sfx} by O.lcr_omb{sfx};")
+        lines.append(f"  sub O.lr_rtr{sfx} by O.lcr_omb{sfx};")
+        lines.append(f"}} s6_to_lcr_omb{sfx};")
+
+        lines.append(f"lookup s6_to_lcr_r{sfx} {{")
+        lines.append(f"  sub D.in_g_r2{sfx} by D.lcr_r{sfx};")
+        lines.append(f"  sub D.in_h_b{sfx} by D.lcr_r{sfx};")
+        lines.append(f"  sub L.in_c_b{sfx} by L.lcr_r{sfx};")
+        lines.append(f"  sub K.lr_rb{sfx} by K.lcr_r{sfx};")
+        lines.append(f"}} s6_to_lcr_r{sfx};")
+
+        lines.append(f"lookup s6_to_i2b_l{sfx} {{")
+        for ch_s, src_s in (("C", "enc_cfg"), ("G", "enc_cfg"), ("H", "enc_h"), ("M", "enc_h"), ("O", "enc_o")):
+            lines.append(f"  sub {ch_s}.{src_s}{sfx} by {ch_s}.i2b_l{sfx};")
+        lines.append(f"}} s6_to_i2b_l{sfx};")
+
+        lines.append(f"lookup s6_to_i2b_i{sfx} {{")
+        for src_s in ("in_g_gi", "in_h_gi", "in_o_gi", "in_c_i1"):
+            lines.append(f"  sub I.{src_s}{sfx} by I.i2b_i{sfx};")
+        lines.append(f"}} s6_to_i2b_i{sfx};")
+
+        lines.append(f"lookup s6_to_i2b_rt{sfx} {{")
+        for src_s in ("in_g_gyt", "in_h_gyt", "in_o_gyt", "in_c_i2"):
+            for ch in ALPHA:
+                lines.append(f"  sub {ch}.{src_s}{sfx} by {ch}.i2b_rt{sfx};")
+        lines.append(f"}} s6_to_i2b_rt{sfx};")
+
+        lines.append(f"lookup s6_to_i2b_rb{sfx} {{")
+        for src_s in ("in_g_gyb", "in_h_gyb", "in_o_gyb", "in_c_i3"):
+            for ch in ALPHA:
+                lines.append(f"  sub {ch}.{src_s}{sfx} by {ch}.i2b_rb{sfx};")
+        lines.append(f"}} s6_to_i2b_rb{sfx};")
+
+        lines.append(f"lookup s6_to_i1a_l{sfx} {{")
+        for ch_s, src_s in (("C", "enc_cfg"), ("G", "enc_cfg"), ("H", "enc_h"), ("M", "enc_h"), ("O", "enc_o"), ("U", "enc_u")):
+            lines.append(f"  sub {ch_s}.{src_s}{sfx} by {ch_s}.i1a_l{sfx};")
+        lines.append(f"}} s6_to_i1a_l{sfx};")
+
+        lines.append(f"lookup s6_to_i1a_i{sfx} {{")
+        for pfx3 in ("c", "g", "h", "o", "u"):
+            lines.append(f"  sub I.in_{pfx3}_l{sfx} by I.i1a_i{sfx};")
+            if f"in_{pfx3}_i6l{sfx}" in specs:
+                lines.append(f"  sub I.in_{pfx3}_i6l{sfx} by I.i1a_i{sfx};")
+        lines.append(f"}} s6_to_i1a_i{sfx};")
+
+        lines.append(f"lookup s6_to_i1a_r{sfx} {{")
+        for pfx3 in ("c", "g", "h", "o", "u"):
+            for ch in ALPHA:
+                lines.append(f"  sub {ch}.in_{pfx3}_r{sfx} by {ch}.i1a_r{sfx};")
+                if f"in_{pfx3}_i6r{sfx}" in specs:
+                    lines.append(f"  sub {ch}.in_{pfx3}_i6r{sfx} by {ch}.i1a_r{sfx};")
+        lines.append(f"}} s6_to_i1a_r{sfx};")
+
+        lines.append(f"lookup s6_to_i5b_m{sfx} {{")
+        for pfx3 in ("c", "g", "h", "o", "u"):
+            for ch in NO_I:
+                lines.append(f"  sub {ch}.in_{pfx3}_l{sfx} by {ch}.i5b_m{sfx};")
+        lines.append(f"}} s6_to_i5b_m{sfx};")
+
+        lines.append(f"lookup s6_to_i5b_i{sfx} {{")
+        for pfx3 in ("c", "g", "h", "o", "u"):
+            lines.append(f"  sub I.in_{pfx3}_r{sfx} by I.i5b_i{sfx};")
+        lines.append(f"}} s6_to_i5b_i{sfx};")
+
+        lines.append(f"lookup s6_to_xi2_l{sfx} {{")
+        for ch_s, src_s in (("C", "enc2_cfg"), ("G", "enc2_cfg"), ("U", "enc2_u")):
+            lines.append(f"  sub {ch_s}.{src_s}{sfx} by {ch_s}.xi2_l{sfx};")
+        lines.append(f"}} s6_to_xi2_l{sfx};")
+
+        lines.append(f"lookup s6_to_xi2_r{sfx} {{")
+        for pfx2 in ("c", "g", "u"):
+            lines.append(f"  sub I.in_{pfx2}_1{sfx} by I.xi2_r{sfx};")
+        lines.append(f"}} s6_to_xi2_r{sfx};")
+
+    lines.append("")
+
+    # ss04: Non-Enclosed O & U (contextual O+I+YZ -> G1 first, then general O/U left-right!)
+    lines.append("lookup ss04_o_i4_to_g1 {")
+    for sfx in ("", "_k1", "_k2", "_ac"):
+        cls_rt = " ".join(f"{c}.in_o_gyt{sfx}" for c in ALPHA)
+        cls_rb = " ".join(f"{c}.in_o_gyb{sfx}" for c in ALPHA)
+        lines.append(f"  sub O.enc_o{sfx}' lookup s6_to_i2b_l{sfx} I.in_o_gi{sfx}' lookup s6_to_i2b_i{sfx} [{cls_rt}]' lookup s6_to_i2b_rt{sfx} [{cls_rb}]' lookup s6_to_i2b_rb{sfx};")
+    lines.append("} ss04_o_i4_to_g1;")
     lines.append("")
 
     ou_slot_map = [
@@ -1379,6 +1525,115 @@ def generate_v30_fea(specs: dict, vshift_map: dict[str, int], seal_tricol: bool 
     lines.append("} ss04_no_ou_enc;")
     lines.append("")
 
+    # ss06: Two-Sided Enclosures Only (仅两面包围) — cancels ALL >=3-sided enclosures (O/U/C/G/H/M; preserves 2-sided P/F/L)!
+    #   1) GOOD/MOOD/COOL/LOOK -> O1 (`X | O/O | Y`)
+    #   2) G/H/M/O/C + I + Y + Z -> G1 (`X | I | Y/Z`)
+    #   3) 3-letter C/G/H/M/O/U + I + Y -> 1A (`X | I | Y`) & + X + I -> 5B (`X | Y | I`)
+    #   4) 2-letter C/G/U + I -> weighted `xi2`
+    #   5) All remaining C/G/H/M/O/U 2/3/4/5/6-letter enclosures + bespoke words -> clean non-enclosed layouts!
+    lines.append("lookup ss06_oo_to_o1 {")
+    for sfx in ("", "_k1", "_k2", "_ac"):
+        lines.append(f"  sub G.enc_cfg{sfx}' lookup s6_to_lcr_l{sfx} O.in_g_ot{sfx}' lookup s6_to_lcr_omt{sfx} O.in_g_ob{sfx}' lookup s6_to_lcr_omb{sfx} D.in_g_r2{sfx}' lookup s6_to_lcr_r{sfx};")
+        lines.append(f"  sub M.enc_h{sfx}' lookup s6_to_lcr_l{sfx} O.in_h_tl{sfx}' lookup s6_to_lcr_omt{sfx} O.in_h_tr{sfx}' lookup s6_to_lcr_omb{sfx} D.in_h_b{sfx}' lookup s6_to_lcr_r{sfx};")
+        lines.append(f"  sub C.enc_cfg{sfx}' lookup s6_to_lcr_l{sfx} O.in_c_tl{sfx}' lookup s6_to_lcr_omt{sfx} O.in_c_tr{sfx}' lookup s6_to_lcr_omb{sfx} L.in_c_b{sfx}' lookup s6_to_lcr_r{sfx};")
+        lines.append(f"  sub L.lr_l{sfx}' lookup s6_to_lcr_l{sfx} O.lr_rtl{sfx}' lookup s6_to_lcr_omt{sfx} O.lr_rtr{sfx}' lookup s6_to_lcr_omb{sfx} K.lr_rb{sfx}' lookup s6_to_lcr_r{sfx};")
+    lines.append("} ss06_oo_to_o1;")
+    lines.append("")
+
+    lines.append("lookup ss06_i4_to_g1 {")
+    for sfx in ("", "_k1", "_k2", "_ac"):
+        for lead_g, gi_s, rt_s, rb_s in (
+            (f"G.enc_cfg{sfx}", f"in_g_gi{sfx}", f"in_g_gyt{sfx}", f"in_g_gyb{sfx}"),
+            (f"[H.enc_h{sfx} M.enc_h{sfx}]", f"in_h_gi{sfx}", f"in_h_gyt{sfx}", f"in_h_gyb{sfx}"),
+            (f"O.enc_o{sfx}", f"in_o_gi{sfx}", f"in_o_gyt{sfx}", f"in_o_gyb{sfx}"),
+            (f"C.enc_cfg{sfx}", f"in_c_i1{sfx}", f"in_c_i2{sfx}", f"in_c_i3{sfx}"),
+        ):
+            cls_rt = " ".join(f"{c}.{rt_s}" for c in ALPHA)
+            cls_rb = " ".join(f"{c}.{rb_s}" for c in ALPHA)
+            lines.append(f"  sub {lead_g}' lookup s6_to_i2b_l{sfx} I.{gi_s}' lookup s6_to_i2b_i{sfx} [{cls_rt}]' lookup s6_to_i2b_rt{sfx} [{cls_rb}]' lookup s6_to_i2b_rb{sfx};")
+    lines.append("} ss06_i4_to_g1;")
+    lines.append("")
+
+    lines.append("lookup ss06_i3_to_1a5b {")
+    for sfx in ("", "_k1", "_k2", "_ac"):
+        for lead_g, pfx3 in (
+            (f"C.enc_cfg{sfx}", "c"),
+            (f"G.enc_cfg{sfx}", "g"),
+            (f"[H.enc_h{sfx} M.enc_h{sfx}]", "h"),
+            (f"O.enc_o{sfx}", "o"),
+            (f"U.enc_u{sfx}", "u"),
+        ):
+            cls_r = " ".join(f"{c}.in_{pfx3}_r{sfx}" for c in ALPHA)
+            cls_l_noi = " ".join(f"{c}.in_{pfx3}_l{sfx}" for c in NO_I)
+            lines.append(f"  sub {lead_g}' lookup s6_to_i1a_l{sfx} I.in_{pfx3}_l{sfx}' lookup s6_to_i1a_i{sfx} [{cls_r}]' lookup s6_to_i1a_r{sfx};")
+            if f"in_{pfx3}_i6l{sfx}" in specs:
+                cls_i6r = " ".join(f"{c}.in_{pfx3}_i6r{sfx}" for c in ALPHA)
+                lines.append(f"  sub {lead_g}' lookup s6_to_i1a_l{sfx} I.in_{pfx3}_i6l{sfx}' lookup s6_to_i1a_i{sfx} [{cls_i6r}]' lookup s6_to_i1a_r{sfx};")
+            lines.append(f"  sub {lead_g}' lookup s6_to_i1a_l{sfx} [{cls_l_noi}]' lookup s6_to_i5b_m{sfx} I.in_{pfx3}_r{sfx}' lookup s6_to_i5b_i{sfx};")
+    lines.append("} ss06_i3_to_1a5b;")
+    lines.append("")
+
+    lines.append("lookup ss06_i2_to_xi2 {")
+    for sfx in ("", "_k1", "_k2", "_ac"):
+        lines.append(f"  sub C.enc2_cfg{sfx}' lookup s6_to_xi2_l{sfx} I.in_c_1{sfx}' lookup s6_to_xi2_r{sfx};")
+        lines.append(f"  sub G.enc2_cfg{sfx}' lookup s6_to_xi2_l{sfx} I.in_g_1{sfx}' lookup s6_to_xi2_r{sfx};")
+        lines.append(f"  sub U.enc2_u{sfx}' lookup s6_to_xi2_l{sfx} I.in_u_1{sfx}' lookup s6_to_xi2_r{sfx};")
+    lines.append("} ss06_i2_to_xi2;")
+    lines.append("")
+
+    ss06_slot_map = [
+        # Strictly C/G/H/M/O/U ONLY — NEVER F, L, or P (2-sided enclosures preserved!)
+        ("enc2_cfg", "l2",  ("C", "G")),
+        ("enc2_u",   "l2",  ("U",)),
+        ("enc_cfg",  "lr_l", ("C", "G")),
+        ("enc_h",    "lr_l", ("H", "M")),
+        ("enc_o",    "lr_l", ("O",)),
+        ("enc_u",    "lr_l", ("U",)),
+        ("enc6_cfg", "lr_l", ("C", "G")),
+        ("enc6_h",   "lr_l", ("H", "M")),
+        ("enc6_o",   "lr_l", ("O",)),
+        ("in_cl_enc", "lr_rt",  ("L",)),
+        ("in_cl_l",   "lr_rbl", None),
+        ("in_cl_r",   "lr_rbr", None),
+        ("in_c_3l",   "lr_rt",  None),
+        ("in_c_3m",   "lr_rbl", None),
+        ("in_c_3r",   "lr_rbr", None),
+    ]
+    for pfx6 in ("c", "g", "h", "o", "u"):
+        ss06_slot_map.extend([
+            (f"in_{pfx6}_1",   "r2",      None),
+            (f"in_{pfx6}_l",   "lr_rt",   None),
+            (f"in_{pfx6}_r",   "lr_rb",   None),
+            (f"in_{pfx6}_i6l", "lr_rt",   None),
+            (f"in_{pfx6}_i6r", "lr_rb",   None),
+            (f"in_{pfx6}_t",   "lr_rt",   None),
+            (f"in_{pfx6}_bl",  "lr_rbl",  None),
+            (f"in_{pfx6}_br",  "lr_rbr",  None),
+            (f"in_{pfx6}_tl",  "lr_rtl",  None),
+            (f"in_{pfx6}_tr",  "lr_rtr",  None),
+            (f"in6_{pfx6}_tl", "lr6_rtl", None),
+            (f"in6_{pfx6}_tr", "lr6_rtr", None),
+            (f"in6_{pfx6}_b1", "lr6_rb1", None),
+            (f"in6_{pfx6}_b2", "lr6_rb2", None),
+            (f"in6_{pfx6}_b3", "lr6_rb3", None),
+        ])
+
+    lines.append("lookup ss06_general {")
+    for sfx in ("", "_k1", "_k2", "_ac"):
+        for src_base, dst_base, filt in ss06_slot_map:
+            src_s, dst_s = f"{src_base}{sfx}", f"{dst_base}{sfx}"
+            if src_s in specs and dst_s in specs:
+                chs = filt if filt is not None else specs[src_s][3]
+                for ch in chs:
+                    if ch in specs[src_s][3]:
+                        lines.append(f"  sub {ch}.{src_s} by {ch}.{dst_s};")
+        for w in sorted(bw.SS04_EXPAND_WORDS):
+            lines.append(f"  sub w_{w}{sfx} by w_{w}{sfx}.ss04;")
+        for w in sorted(ss06_words):
+            lines.append(f"  sub w_{w}{sfx} by w_{w}{sfx}.ss06;")
+    lines.append("} ss06_general;")
+    lines.append("")
+
     lines.append("lookup ss01_decay {")
     for sname, (kind, _, _, letters, _) in specs.items():
         if kind == "digit" or sname.endswith(("_d", "_dk1", "_dk2", "_ac")):
@@ -1402,6 +1657,10 @@ def generate_v30_fea(specs: dict, vshift_map: dict[str, int], seal_tricol: bool 
             lines.append(f"  sub w_{w}.ss04 by w_{w}_d.ss04;")
             lines.append(f"  sub w_{w}_k1.ss04 by w_{w}_dk1.ss04;")
             lines.append(f"  sub w_{w}_k2.ss04 by w_{w}_dk2.ss04;")
+        if w in ss06_words:
+            lines.append(f"  sub w_{w}.ss06 by w_{w}_d.ss06;")
+            lines.append(f"  sub w_{w}_k1.ss06 by w_{w}_dk1.ss06;")
+            lines.append(f"  sub w_{w}_k2.ss06 by w_{w}_dk2.ss06;")
     lines.append("} ss01_decay;")
     lines.append("")
 
@@ -1452,16 +1711,27 @@ def generate_v30_fea(specs: dict, vshift_map: dict[str, int], seal_tricol: bool 
 
     lines.append("feature ss04 {")
     lines.append('  featureNames { name 3 1 0x0409 "Non-Enclosed O & U (Left-Right Layout)"; };')
+    lines.append("  lookup ss04_o_i4_to_g1;")
     lines.append("  lookup ss04_no_ou_enc;")
     lines.append("} ss04;")
     lines.append("")
 
     lines.append("feature ss05 {")
-    lines.append('  featureNames { name 3 1 0x0409 "Squared Numerals (2026 -> 2x2 Stamp)"; };')
+    lines.append('  featureNames { name 3 1 0x0409 "Squared Numerals (2027 -> 2x2 Stamp)"; };')
     lines.append("  lookup ss05_sq4;")
     lines.append("  lookup ss05_sq3;")
     lines.append("  lookup ss05_sq2;")
     lines.append("} ss05;")
+    lines.append("")
+
+    lines.append("feature ss06 {")
+    lines.append('  featureNames { name 3 1 0x0409 "Two-Sided Enclosures Only"; };')
+    lines.append("  lookup ss06_oo_to_o1;")
+    lines.append("  lookup ss06_i4_to_g1;")
+    lines.append("  lookup ss06_i3_to_1a5b;")
+    lines.append("  lookup ss06_i2_to_xi2;")
+    lines.append("  lookup ss06_general;")
+    lines.append("} ss06;")
     lines.append("")
 
     # Native Vertical Typesetting GSUB (`vert` & `vrt2`) — authentic rotated vertical punctuation!
@@ -1725,9 +1995,10 @@ def build_font(
             glyphs[gn] = to_g(p)
             metrics[gn] = (adv, int(rect[0]))
 
-    # v8.2 Whole-Word Bespoke Architectural Glyphs (37 words in Latin families, 40 in Seal incl. WHO/WHY/WHOM!)
+    # v8.2 Whole-Word Bespoke Architectural Glyphs (40 words in Latin families, 44 in Seal incl. WHO/WHY/WHOM/DO!)
     bw_w4, bw_w3, bw_w2 = bw.get_bespoke_words(engine_mode)
     bw_all = bw_w4 + bw_w3 + bw_w2
+    ss06_words = bw.get_ss06_expand_words(engine_mode)
     bespoke_variants = [
         ("",     "uni",  1.0,  ADV_SQ),
         ("_k1",  "uni",  0.84, ADV_K),
@@ -1741,15 +2012,21 @@ def build_font(
         for sfx, role, sx_v, adv_v in bespoke_variants:
             gn = f"w_{w}{sfx}"
             glyph_order.append(gn)
-            p = bw.draw_bespoke_word(w, engine_mode, eng, weight_boost=weight_boost, role=role, sx=sx_v, ss04=False)
+            p = bw.draw_bespoke_word(w, engine_mode, eng, weight_boost=weight_boost, role=role, sx=sx_v, ss04=False, ss06=False)
             glyphs[gn] = to_g(p)
             metrics[gn] = (adv_v, 80)
             if w in bw.SS04_EXPAND_WORDS:
                 gn4 = f"w_{w}{sfx}.ss04"
                 glyph_order.append(gn4)
-                p4 = bw.draw_bespoke_word(w, engine_mode, eng, weight_boost=weight_boost, role=role, sx=sx_v, ss04=True)
+                p4 = bw.draw_bespoke_word(w, engine_mode, eng, weight_boost=weight_boost, role=role, sx=sx_v, ss04=True, ss06=False)
                 glyphs[gn4] = to_g(p4)
                 metrics[gn4] = (adv_v, 80)
+            if w in ss06_words:
+                gn6 = f"w_{w}{sfx}.ss06"
+                glyph_order.append(gn6)
+                p6 = bw.draw_bespoke_word(w, engine_mode, eng, weight_boost=weight_boost, role=role, sx=sx_v, ss04=False, ss06=True)
+                glyphs[gn6] = to_g(p6)
+                metrics[gn6] = (adv_v, 80)
 
     # Deduplicate translation-equivalent outlines into TrueType Composite Glyphs!
     simple_cnt, comp_cnt = deduplicate_composites(glyph_order, glyphs)

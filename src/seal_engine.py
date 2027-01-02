@@ -213,7 +213,10 @@ def draw_letter(ch: str, box: tuple[float, float, float, float], weight_boost: f
         x0, x1 = mx0 - 0.5 * adj_w, mx0 + 0.5 * adj_w
 
     W, H = max(20.0, x1 - x0), max(20.0, y1 - y0)
-    sw = calc_seal_w(x0, y0, x1, y1, role="letter", weight_boost=weight_boost)
+    if sw_target is not None and ch != "I":
+        sw = max(22.0, min(68.0, sw_target))
+    else:
+        sw = calc_seal_w(x0, y0, x1, y1, role="letter", weight_boost=weight_boost)
     # Multi-chamber / 3-leg counter-safety caps (guarantees 0 / 1,211 clogged counters!)
     if ch == "I":
         # Single-stem `I` has NO closed counter: match neighboring letter weight (via sw_target / ref_box or height-ref in standard slots)!
@@ -969,7 +972,8 @@ def draw_digit(ch: str, box: tuple[float, float, float, float] = (52, -10, 528, 
         strokes.append((pt, sw))
 
     elif ch == "7":
-        # Architectural seal 7: crisp vertical left `垂头` -> level top beam -> quarter-circle -> vertical-landing stem + waist bar!
+        # Architectural seal 7 (Plan 2A): crisp vertical left `垂头` -> level top beam -> quarter-circle
+        # -> disciplined S-stem landing at grounded 0.36*w_in + balanced asymmetric crossbar (0.24..1.00 @ y=0.445)!
         drop7 = min(0.11 * h_in, 0.24 * w_in)
         cr7_l = min(drop7 * 0.85, 0.22 * w_in)
         cr7_r = min(0.24 * w_in, 0.22 * h_in)
@@ -980,14 +984,13 @@ def draw_digit(ch: str, box: tuple[float, float, float, float] = (52, -10, 528, 
         p.cubicTo(L, T - cr7_l + _K * cr7_l, L + cr7_l - _K * cr7_l, T, L + cr7_l, T)
         p.lineTo(R - cr7_r, T)
         p.cubicTo(R - cr7_r + _K * cr7_r, T, R, T - cr7_r + _K * cr7_r, R, T - cr7_r)
-        # Disciplined S-curve landing VERTICALLY at bottom-center!
+        # Disciplined S-curve landing VERTICALLY at grounded 0.36 kickstand!
         x_land = L + 0.36 * w_in
         p.cubicTo(R, MY + 0.08 * h_in, x_land, B + 0.38 * h_in, x_land, B)
         strokes.append((p, sw))
         if w_in >= sw * 2.1 and h_in >= sw * 2.8:
-            mx7 = L + 0.56 * w_in
-            bw7 = min(0.24 * w_in, 0.22 * h_in)
-            strokes.append((_line_path((mx7 - bw7, MY), (mx7 + bw7, MY)), sw * 0.88))
+            bar_y = B + 0.445 * h_in
+            strokes.append((_line_path((L + 0.24 * w_in, bar_y), (R, bar_y)), sw * 0.90))
 
     elif ch == "8":
         mid = B + 0.51 * h_in
