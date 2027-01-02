@@ -904,11 +904,14 @@ def draw_digit(ch: str, box: tuple[float, float, float, float] = (52, -10, 528, 
     vw *= weight_boost
     W, H = x1 - x0, y1 - y0
     MX, MY = 0.5 * (x0 + x1), 0.5 * (y0 + y1)
-    ovs = min(13.0, H * 0.016)
+    ovs = min(9.0, H * 0.011, W * 0.030)
     parts: list[skia.Path] = []
 
     if ch == "0":
-        return draw_letter("O", box, weight_boost=weight_boost)
+        oy0, oy1 = y0 - ovs, y1 + ovs
+        oH = oy1 - oy0
+        rx, ry = min(W * 0.47, oH * 0.46), min(oH * 0.45, W * 0.48)
+        return super_ring(x0, oy0, x1, oy1, vw, hw, rx, rx, ry, ry, exp=2.36)
 
     elif ch == "1":
         sx = MX + 0.04 * W
@@ -918,51 +921,62 @@ def draw_digit(ch: str, box: tuple[float, float, float, float] = (52, -10, 528, 
         parts.append(hei_hbar(x0 + 0.06 * W, y0, x1 - 0.04 * W, y0 + hw * 0.96, flare=0.018, right_cut_deg=18.0))
 
     elif ch == "2":
-        # 100% FLUSH continuous outer-left curve-to-bar join (ZERO protruding bottom-left step!) + crisp 18° bevel!
+        # 100% FLUSH continuous outer-left curve-to-bar join + exact horizontal crown at y1 + ovs!
         L, R = x0 + 0.50 * vw, x1 - 0.50 * vw
         T = y1 + ovs - 0.50 * hw
-        # Diagonal arrives cleanly with outer-left edge hitting (x0, y0)
+        x_ent = L + 0.04 * W
+        x_c = 0.5 * (x_ent + R) + 0.02 * W
+        y_rf = T - 0.24 * H
         p_end = (x0 + 0.50 * vw, y0)
         p_ctrl = (x0 + 0.50 * vw + 0.24 * W, y0 + 0.28 * H)
-        pts = (
-            sample_cubic((L + 0.03 * W, T - 0.20 * H), (L + 0.06 * W, T + 0.03 * H), (R, T + 0.03 * H), (R, T - 0.24 * H), 16)[:-1]
-            + sample_cubic((R, T - 0.24 * H), (R, MY - 0.02 * H), p_ctrl, p_end, 18)
-        )
-        # Measure exact arriving tangent slope so bottom bar's top-left corner sits STRICTLY on the diagonal's outer-left wall!
-        tx2 = pts[-1][0] - pts[-2][0]
-        ty2 = pts[-1][1] - pts[-2][1]
+        d_probe = sample_cubic((R, y_rf), (R, MY - 0.02 * H), p_ctrl, p_end, 18)
+        tx2 = d_probe[-1][0] - d_probe[-2][0]
+        ty2 = d_probe[-1][1] - d_probe[-2][1]
         L2 = max(1e-6, math.hypot(tx2, ty2))
         w2 = math.hypot(hw * (tx2 / L2), vw * 0.96 * (ty2 / L2))
-        # Exact x where outer-left edge hits y0, and where it sits at y = y0 + hw
-        nx2, ny2 = -(ty2 / L2), (tx2 / L2)  # points RIGHT-DOWN (since tx2<0, ty2<0); outer-left is -n
+        nx2, ny2 = -(ty2 / L2), (tx2 / L2)
         x_ol_bot = p_end[0] - nx2 * (0.5 * w2) - (tx2 / ty2) * (y0 - (p_end[1] - ny2 * (0.5 * w2)))
-        slope_dx_dy = abs(tx2 / min(-1e-3, ty2))
-        # Shift curve horizontally so outer-left foot lands right at x0
-        shift_x = x0 - x_ol_bot
-        pts_s = [(px + shift_x, py) for (px, py) in pts]
-        rib2 = smooth_ribbon(pts_s, hw, vw * 0.96, cap_start="horizontal", cap_end="horizontal")
-        parts.append(clip_box(rib2, x0 - 40.0, y0, x1 + 40.0, y1 + ovs))
-        # Analytical bottom bar flush with diagonal outer-left edge at y=y0 and y=y0+hw!
+        shift_end = x0 - x_ol_bot
+        p_end_adj = (p_end[0] + shift_end, y0)
+        p_ctrl_adj = (p_ctrl[0] + shift_end * 0.65, p_ctrl[1])
+        pts = (
+            sample_cubic((x_ent, T - 0.20 * H), (x_ent, T - 0.03 * H), (x_ent + 0.42 * (x_c - x_ent), T), (x_c, T), 12)[:-1]
+            + sample_cubic((x_c, T), (x_c + 0.58 * (R - x_c), T), (R, T - 0.04 * H), (R, y_rf), 12)[:-1]
+            + sample_cubic((R, y_rf), (R, MY - 0.02 * H), p_ctrl_adj, p_end_adj, 18)
+        )
+        tx_f = pts[-1][0] - pts[-2][0]
+        ty_f = pts[-1][1] - pts[-2][1]
+        slope_dx_dy = abs(tx_f / min(-1e-3, ty_f))
+        rib2 = smooth_ribbon(pts, hw, vw * 0.96, cap_start="horizontal", cap_end="horizontal")
+        parts.append(clip_box(rib2, x0, y0, x1 + 40.0, y1 + ovs))
         x_bar_tl = x0 + slope_dx_dy * hw
         dx18 = hw * math.tan(math.radians(18.0))
         parts.append(_poly_path([(x_bar_tl, y0 + hw), (x1, y0 + hw), (x1 - dx18, y0), (x0, y0)]))
 
     elif ch == "3":
-        # 100% UNCLIPPED smooth outer-right bowls (max-x strictly R = x1 - 0.5*vw -> ZERO vertical paper-cutter slice!)
+        # Exact horizontal upper & lower crowns hitting y1 + ovs and y0 - ovs to 0.0 UPM!
         L, R = x0 + 0.50 * vw, x1 - 0.50 * vw
-        B, T = y0 - ovs + 0.50 * hw, y1 + ovs - 0.50 * hw
+        hw_u, hw_d = hw * 0.95, hw * 0.98
+        T = y1 + ovs - 0.50 * hw_u
+        B = y0 - ovs + 0.50 * hw_d
         mid_y = y0 + 0.53 * H
         Ru = R - 0.045 * W
+        x_eu = L + 0.06 * W
+        x_cu = 0.5 * (x_eu + Ru) + 0.02 * W
+        x_ed = L + 0.03 * W
+        x_cd = 0.5 * (x_ed + R) + 0.01 * W
         pts_u = (
-            sample_cubic((L + 0.05 * W, T - 0.16 * H), (L + 0.08 * W, T + 0.02 * H), (Ru, T + 0.02 * H), (Ru, y0 + 0.75 * H), 16)[:-1]
+            sample_cubic((x_eu, T - 0.16 * H), (x_eu, T - 0.025 * H), (x_eu + 0.42 * (x_cu - x_eu), T), (x_cu, T), 12)[:-1]
+            + sample_cubic((x_cu, T), (x_cu + 0.58 * (Ru - x_cu), T), (Ru, T - 0.03 * H), (Ru, y0 + 0.75 * H), 12)[:-1]
             + sample_cubic((Ru, y0 + 0.75 * H), (Ru, mid_y), (MX + 0.08 * W, mid_y), (MX - 0.10 * W, mid_y), 12)
         )
         pts_d = (
-            sample_cubic((MX - 0.10 * W, mid_y), (R, mid_y), (R, y0 + 0.30 * H), (R, y0 + 0.26 * H), 14)[:-1]
-            + sample_cubic((R, y0 + 0.26 * H), (R, B - 0.02 * H), (L + 0.06 * W, B - 0.02 * H), (L + 0.02 * W, B + 0.16 * H), 18)
+            sample_cubic((MX - 0.10 * W, mid_y), (R, mid_y), (R, y0 + 0.30 * H), (R, y0 + 0.26 * H), 12)[:-1]
+            + sample_cubic((R, y0 + 0.26 * H), (R, B + 0.035 * H), (x_cd + 0.58 * (R - x_cd), B), (x_cd, B), 12)[:-1]
+            + sample_cubic((x_cd, B), (x_ed + 0.42 * (x_cd - x_ed), B), (x_ed, B + 0.025 * H), (x_ed, B + 0.16 * H), 12)
         )
-        parts.append(clip_box(smooth_ribbon(pts_u, hw * 0.95, vw * 0.94, cap_start="horizontal", cap_end="vertical"), x0 - 40.0, y0 - ovs, x1 + 40.0, y1 + ovs))
-        parts.append(clip_box(smooth_ribbon(pts_d, hw * 0.98, vw * 0.98, cap_start="vertical", cap_end="horizontal"), x0 - 40.0, y0 - ovs, x1 + 40.0, y1 + ovs))
+        parts.append(clip_box(smooth_ribbon(pts_u, hw_u, vw * 0.94, cap_start="horizontal", cap_end="vertical"), x0 - 40.0, y0 - ovs - 1.0, x1 + 40.0, y1 + ovs + 1.0))
+        parts.append(clip_box(smooth_ribbon(pts_d, hw_d, vw * 0.98, cap_start="vertical", cap_end="horizontal"), x0 - 40.0, y0 - ovs - 1.0, x1 + 40.0, y1 + ovs + 1.0))
 
     elif ch == "4":
         # 100% FLUSH continuous outer-left diagonal down to (x0, jy) + crisp 18° bevel on right end of crossbar!
@@ -995,18 +1009,36 @@ def draw_digit(ch: str, box: tuple[float, float, float, float] = (52, -10, 528, 
         parts.append(bowl)
 
     elif ch == "6":
-        # Seamless tangent outer-left spine into super_ring bowl (ZERO flank pinch or side clipping!) + 18° bevel!
+        # Broad stadium-cap superellipse spine (matches 0 & bowl across num_d3/standalone/num_q!)
         by0 = y0 - ovs
         by1 = y0 + 0.60 * H
         rx, ry = min(W * 0.47, (by1 - by0) * 0.47), (by1 - by0) * 0.46
         parts.append(super_ring(x0, by0, x1, by1, vw, hw, rx, rx, ry, ry, exp=2.36))
-        L = x0 + 0.50 * vw
+        L, R = x0 + 0.50 * vw, x1 - 0.50 * vw
         T = y1 + ovs - 0.50 * hw
-        pts = sample_cubic((L, by0 + ry), (L, y0 + 0.78 * H), (x0 + 0.22 * W, T + 0.01 * H), (x1 - 0.08 * W, T - 0.04 * H), 20)
+        aH_sp = max(10.0, T - (by0 + ry))
+        rx_sp = min(0.46 * (R - L), aH_sp * 0.50)
+        ry_sp = min(aH_sp * 0.72, 0.48 * (R - L))
+        cx_l, cx_r = L + rx_sp, R - rx_sp
+        cy_sp = T - ry_sp
+        th_end = math.radians(32.0 if (W / H) < 0.75 else 38.0)
+        p_exp = 2.0 / 2.34
+        pts = [(L, by0 + ry)]
+        if cy_sp > by0 + ry + 1.0:
+            pts.append((L, cy_sp))
+        for i in range(1, 17):
+            th = math.pi + (math.pi * 0.5 - math.pi) * i / 16.0
+            c, s = math.cos(th), math.sin(th)
+            pts.append((cx_l + rx_sp * (1.0 if c >= 0 else -1.0) * (abs(c) ** p_exp),
+                        cy_sp + ry_sp * (1.0 if s >= 0 else -1.0) * (abs(s) ** p_exp)))
+        if cx_r > cx_l + 0.5:
+            pts.append((cx_r, T))
+        for i in range(1, 17):
+            th = math.pi * 0.5 + (th_end - math.pi * 0.5) * i / 16.0
+            c, s = math.cos(th), math.sin(th)
+            pts.append((cx_r + rx_sp * (1.0 if c >= 0 else -1.0) * (abs(c) ** p_exp),
+                        cy_sp + ry_sp * (1.0 if s >= 0 else -1.0) * (abs(s) ** p_exp)))
         sp = clip_box(smooth_ribbon(pts, hw, vw, cap_start="flat", cap_end="vertical"), x0 - 40.0, by0, x1 + 40.0, y1 + ovs)
-        dx18 = hw * math.tan(math.radians(18.0))
-        xr = x1 - 0.08 * W
-        sp = diff_path(sp, _poly_path([(xr - dx18, T - hw), (xr + 20, T - hw), (xr + 20, T + hw), (xr, T + hw)]))
         parts.append(sp)
 
     elif ch == "7":
@@ -1031,18 +1063,36 @@ def draw_digit(ch: str, box: tuple[float, float, float, float] = (52, -10, 528, 
         parts.append(super_ring(x0, y0_o, x1, l_y1, vw, hw * 0.98, min(W * 0.46, lh * 0.48), min(W * 0.46, lh * 0.48), lh * 0.48, lh * 0.48, exp=2.34))
 
     elif ch == "9":
-        # Seamless tangent outer-right spine into super_ring bowl (ZERO flank pinch or side clipping!) + 18° bevel!
+        # Exact symmetric twin of 6 — broad stadium-cap superellipse matching 0 & bowl!
         ty1 = y1 + ovs
         ty0 = y0 + 0.40 * H
         rx, ry = min(W * 0.47, (ty1 - ty0) * 0.47), (ty1 - ty0) * 0.46
         parts.append(super_ring(x0, ty0, x1, ty1, vw, hw, rx, rx, ry, ry, exp=2.36))
-        R = x1 - 0.50 * vw
+        L, R = x0 + 0.50 * vw, x1 - 0.50 * vw
         B = y0 - ovs + 0.50 * hw
-        pts = sample_cubic((R, ty1 - ry), (R, y0 + 0.22 * H), (x1 - 0.22 * W, B - 0.01 * H), (x0 + 0.08 * W, B + 0.04 * H), 20)
+        aH_sp = max(10.0, (ty1 - ry) - B)
+        rx_sp = min(0.46 * (R - L), aH_sp * 0.50)
+        ry_sp = min(aH_sp * 0.72, 0.48 * (R - L))
+        cx_l, cx_r = L + rx_sp, R - rx_sp
+        cy_sp = B + ry_sp
+        th_end = math.radians(-148.0 if (W / H) < 0.75 else -142.0)
+        p_exp = 2.0 / 2.34
+        pts = [(R, ty1 - ry)]
+        if cy_sp < ty1 - ry - 1.0:
+            pts.append((R, cy_sp))
+        for i in range(1, 17):
+            th = 0.0 + (-math.pi * 0.5 - 0.0) * i / 16.0
+            c, s = math.cos(th), math.sin(th)
+            pts.append((cx_r + rx_sp * (1.0 if c >= 0 else -1.0) * (abs(c) ** p_exp),
+                        cy_sp + ry_sp * (1.0 if s >= 0 else -1.0) * (abs(s) ** p_exp)))
+        if cx_r > cx_l + 0.5:
+            pts.append((cx_l, B))
+        for i in range(1, 17):
+            th = -math.pi * 0.5 + (th_end - (-math.pi * 0.5)) * i / 16.0
+            c, s = math.cos(th), math.sin(th)
+            pts.append((cx_l + rx_sp * (1.0 if c >= 0 else -1.0) * (abs(c) ** p_exp),
+                        cy_sp + ry_sp * (1.0 if s >= 0 else -1.0) * (abs(s) ** p_exp)))
         sp = clip_box(smooth_ribbon(pts, hw, vw, cap_start="flat", cap_end="vertical"), x0 - 40.0, y0 - ovs, x1 + 40.0, ty1)
-        dx18 = hw * math.tan(math.radians(18.0))
-        xl = x0 + 0.08 * W
-        sp = diff_path(sp, _poly_path([(xl - 20, B - hw), (xl, B - hw), (xl + dx18, B + hw), (xl - 20, B + hw)]))
         parts.append(sp)
 
     return union_paths(parts)

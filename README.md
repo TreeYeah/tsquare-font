@@ -11,14 +11,14 @@
 
 A playful open-source OpenType typeface that folds standard English words into square blocks as you type in Word, macOS, browsers, and design tools.
 
-- **一键下载字体**：前往本仓库 [Releases](https://github.com/TreeYeah/tsquare-font/releases) 下载最新 **`Tsquare-v8.2.zip`**（完整包含 5 字族 9 款桌面 `.ttf` 与网页 `.woff2` / `.woff`）。
+- **一键下载字体**：前往本仓库 [Releases](https://github.com/TreeYeah/tsquare-font/releases) 下载最新 **`Tsquare-v8.2.1.zip`**（完整包含 5 字族 9 款桌面 `.ttf` 与网页 `.woff2` / `.woff`）。
 - **在线试打与印章工坊**：直接在浏览器访问 [在线试打页 (GitHub Pages)](https://treeyeah.github.io/tsquare-font/)，支持横排与右起竖排切换、全部 OpenType 风格集实时组合，以及**篆印印章工坊**（红底白字 / 白底红字 / 方印 / 横印 / 竖印 / 自由拖拉 / 有无印痕切换 / 透明 PNG 导出）。
 
 ---
 
 ## 五大字族与字重 / Families & Weights
 
-`v8.2` 全系列包含 **5 套**风格截然不同、独立参数化绘制且拥有独立中宫与空间性格的字族（共 9 款字体）：
+`v8.2.1` 全系列包含 **5 套**风格截然不同、独立参数化绘制且拥有独立中宫与空间性格的字族（共 9 款字体）：
 
 | 字族名称 | 英文名 | 字重 | 风格特征 | 推荐搭配中文字体 |
 | :--- | :--- | :--- | :--- | :--- |
@@ -46,7 +46,7 @@ A playful open-source OpenType typeface that folds standard English words into s
 ## 安装与使用 / Installation & Usage
 
 ### 1. 桌面端安装（Windows / macOS）
-1. 下载 [Releases](https://github.com/TreeYeah/tsquare-font/releases) 中的 `Tsquare-v8.2.zip`，或进入 `fonts/ttf/` 目录获取 9 个 `.ttf` 文件。
+1. 下载 [Releases](https://github.com/TreeYeah/tsquare-font/releases) 中的 `Tsquare-v8.2.1.zip`，或进入 `fonts/ttf/` 目录获取 9 个 `.ttf` 文件。
 2. **Windows**：全选 9 个 `.ttf` 文件 → 右键 → 选择「为所有用户安装」（或「安装」）。安装后重启 Word / WPS / 设计软件即可在字体列表中找到 `Tsquare Press`、`Tsquare Metric`、`Tsquare Slab`、`Tsquare Roman` 与 `Tsquare Seal`。
 3. **macOS**：双击 `.ttf` 文件，在「字体册」中点击安装即可。
 

@@ -861,13 +861,16 @@ def draw_digit(ch: str, box: tuple[float, float, float, float] = (52, -10, 528, 
     vw *= weight_boost
     W, H = x1 - x0, y1 - y0
     MX, MY = 0.5 * (x0 + x1), 0.5 * (y0 + y1)
-    ovs = min(13.0, H * 0.016)
+    ovs = min(9.0, H * 0.011, W * 0.030)
     sh = hw * 0.90
     rc = min(vw * 0.30, hw * 0.32, 18.0)
     parts: list[skia.Path] = []
 
     if ch == "0":
-        return draw_letter("O", box, weight_boost=weight_boost)
+        oy0, oy1 = y0 - ovs, y1 + ovs
+        oH = oy1 - oy0
+        rx, ry = min(W * 0.47, oH * 0.46), min(oH * 0.45, W * 0.48)
+        return super_ring(x0, oy0, x1, oy1, vw, hw, rx, rx, ry, ry, exp=2.36)
     elif ch == "1":
         sx = MX + 0.03 * W
         parts.append(rrect(sx - 0.5 * vw, y0, sx + 0.5 * vw, y1, rc * 0.7))
@@ -877,35 +880,50 @@ def draw_digit(ch: str, box: tuple[float, float, float, float] = (52, -10, 528, 
     elif ch == "2":
         L, R = x0 + 0.50 * vw, x1 - 0.50 * vw
         T = y1 + ovs - 0.50 * hw
+        r2 = min(vw * 0.60, W * 0.17)
+        x_ent = L + 0.06 * W
+        y_ent = min(T - 0.20 * H, y1 + ovs - r2 - 2.0)
+        x_c2 = 0.5 * (x_ent + R) + 0.02 * W
         pts = (
-            sample_cubic((L + 0.06 * W, T - 0.20 * H), (L + 0.08 * W, T + 0.03 * H), (R, T + 0.03 * H), (R, T - 0.24 * H), 16)[:-1]
+            sample_cubic((x_ent, y_ent), (x_ent, T - 0.03 * H), (x_ent + 0.42 * (x_c2 - x_ent), T), (x_c2, T), 12)[:-1]
+            + sample_cubic((x_c2, T), (x_c2 + 0.58 * (R - x_c2), T), (R, T - 0.04 * H), (R, T - 0.24 * H), 12)[:-1]
             + sample_cubic((R, T - 0.24 * H), (R, MY - 0.02 * H), (L + 0.22 * W, y0 + 0.26 * H), (x0 + 0.55 * vw, y0 + 0.50 * hw), 18)
         )
-        parts.append(clip_box(rounded_ribbon(pts, hw, vw * 0.96, cap_start_round=True, cap_end_round=False), x0 - 30, y0, x1 + 30, y1 + ovs + 15))
-        # Warm Clarendon ball terminal on top-left entry of 2!
+        parts.append(clip_box(rounded_ribbon(pts, hw, vw * 0.96, cap_start_round=True, cap_end_round=False), x0 - 30, y0, x1 + 30, y1 + ovs + 1.0))
         b2 = skia.Path()
-        b2.addCircle(L + 0.075 * W, T - 0.195 * H, vw * 0.62)
+        b2.addCircle(x_ent + 0.015 * W, y_ent, r2)
         parts.append(b2)
         parts.append(rrect(x0, y0, x1, y0 + hw * 1.04, rc))
         parts.append(slab_beak(x1, y0, hw * 1.04, vw * 0.92, hw * 0.92, side="bot", align="right"))
     elif ch == "3":
         L, R = x0 + 0.50 * vw, x1 - 0.50 * vw
-        B, T = y0 - ovs + 0.50 * hw, y1 + ovs - 0.50 * hw
+        hw_u, hw_d = hw * 0.95, hw * 0.98
+        T = y1 + ovs - 0.50 * hw_u
+        B = y0 - ovs + 0.50 * hw_d
         mid_y = y0 + 0.53 * H
         Ru = R - 0.04 * W
+        r3u = min(vw * 0.57, W * 0.16)
+        r3d = min(vw * 0.60, W * 0.17)
+        x_eu = L + 0.08 * W
+        y_eu = min(T - 0.15 * H, y1 + ovs - r3u - 2.0)
+        x_ed = L + 0.05 * W
+        y_ed = max(B + 0.15 * H, y0 - ovs + r3d + 2.0)
+        x_cu = 0.5 * (x_eu + Ru) + 0.02 * W
+        x_cd = 0.5 * (x_ed + R) + 0.01 * W
         pts_u = (
-            sample_cubic((L + 0.08 * W, T - 0.15 * H), (L + 0.10 * W, T + 0.02 * H), (Ru, T + 0.02 * H), (Ru, y0 + 0.75 * H), 16)[:-1]
+            sample_cubic((x_eu, y_eu), (x_eu, T - 0.025 * H), (x_eu + 0.42 * (x_cu - x_eu), T), (x_cu, T), 12)[:-1]
+            + sample_cubic((x_cu, T), (x_cu + 0.58 * (Ru - x_cu), T), (Ru, T - 0.03 * H), (Ru, y0 + 0.75 * H), 12)[:-1]
             + sample_cubic((Ru, y0 + 0.75 * H), (Ru, mid_y), (MX + 0.06 * W, mid_y), (MX - 0.08 * W, mid_y), 12)
         )
         pts_d = (
-            sample_cubic((MX - 0.08 * W, mid_y), (R, mid_y), (R, y0 + 0.30 * H), (R, y0 + 0.26 * H), 14)[:-1]
-            + sample_cubic((R, y0 + 0.26 * H), (R, B - 0.02 * H), (L + 0.08 * W, B - 0.02 * H), (L + 0.05 * W, B + 0.15 * H), 18)
+            sample_cubic((MX - 0.08 * W, mid_y), (R, mid_y), (R, y0 + 0.30 * H), (R, y0 + 0.26 * H), 12)[:-1]
+            + sample_cubic((R, y0 + 0.26 * H), (R, B + 0.035 * H), (x_cd + 0.58 * (R - x_cd), B), (x_cd, B), 12)[:-1]
+            + sample_cubic((x_cd, B), (x_ed + 0.42 * (x_cd - x_ed), B), (x_ed, B + 0.025 * H), (x_ed, y_ed), 12)
         )
-        parts.append(rounded_ribbon(pts_u, hw * 0.95, vw * 0.94, cap_start_round=True, cap_end_round=True))
-        parts.append(rounded_ribbon(pts_d, hw * 0.98, vw * 0.98, cap_start_round=True, cap_end_round=True))
-        # Iconic Clarendon teardrop ball terminals on upper & lower left tips of 3!
-        b3u = skia.Path(); b3u.addCircle(L + 0.095 * W, T - 0.145 * H, vw * 0.59)
-        b3d = skia.Path(); b3d.addCircle(L + 0.075 * W, B + 0.145 * H, vw * 0.62)
+        parts.append(rounded_ribbon(pts_u, hw_u, vw * 0.94, cap_start_round=True, cap_end_round=True))
+        parts.append(rounded_ribbon(pts_d, hw_d, vw * 0.98, cap_start_round=True, cap_end_round=True))
+        b3u = skia.Path(); b3u.addCircle(x_eu + 0.015 * W, y_eu, r3u)
+        b3d = skia.Path(); b3d.addCircle(x_ed + 0.015 * W, y_ed, r3d)
         parts.extend([b3u, b3d])
     elif ch == "4":
         sx = x0 + 0.62 * W
@@ -933,30 +951,54 @@ def draw_digit(ch: str, box: tuple[float, float, float, float] = (52, -10, 528, 
         parts.append(slab_beak(x1 - 0.04 * W, y1, hw * 1.04, vw * 0.88, hw * 0.82, side="top", align="right"))
         parts.append(rrect(x_st, cut_y_top, x_st + vw * 0.96, y1, rc * 0.7))
         parts.append(bowl)
-        # Warm Clarendon ball terminal on bottom-left tip of 5!
+        r5 = min(0.59 * vw, cut_y_bot + 0.08 * hw - by0 - 1.0)
         c5 = skia.Path()
-        c5.addCircle(x0 + 0.60 * vw, cut_y_bot + 0.08 * hw, 0.59 * vw)
+        c5.addCircle(x0 + 0.60 * vw, cut_y_bot + 0.08 * hw, r5)
         parts.append(c5)
     elif ch == "6":
+        # Broad stadium-cap superellipse spine (matches 0 & bowl across num_d3/standalone/num_q!) + Clarendon pearl!
         by0 = y0 - ovs
         by1 = y0 + 0.60 * H
         rx, ry = min(W * 0.47, (by1 - by0) * 0.47), (by1 - by0) * 0.46
         parts.append(super_ring(x0, by0, x1, by1, vw, hw, rx, rx, ry, ry, exp=2.36))
-        L = x0 + 0.50 * vw
+        L, R = x0 + 0.50 * vw, x1 - 0.50 * vw
         T = y1 + ovs - 0.50 * hw
-        pts = sample_cubic((L, by0 + ry), (L, y0 + 0.78 * H), (x0 + 0.22 * W, T + 0.01 * H), (x1 - 0.12 * W, T - 0.06 * H), 20)
-        parts.append(rounded_ribbon(pts, hw, vw, cap_start_round=False, cap_end_round=True))
+        aH_sp = max(10.0, T - (by0 + ry))
+        rx_sp = min(0.46 * (R - L), aH_sp * 0.50)
+        ry_sp = min(aH_sp * 0.70, 0.48 * (R - L))
+        cx_l, cx_r = L + rx_sp, R - rx_sp
+        cy_sp = T - ry_sp
+        th_end = math.radians(28.0 if (W / H) < 0.75 else 36.0)
+        p_exp = 2.0 / 2.34
+        pts = [(L, by0 + ry)]
+        if cy_sp > by0 + ry + 1.0:
+            pts.append((L, cy_sp))
+        for i in range(1, 17):
+            th = math.pi + (math.pi * 0.5 - math.pi) * i / 16.0
+            c, s = math.cos(th), math.sin(th)
+            pts.append((cx_l + rx_sp * (1.0 if c >= 0 else -1.0) * (abs(c) ** p_exp),
+                        cy_sp + ry_sp * (1.0 if s >= 0 else -1.0) * (abs(s) ** p_exp)))
+        if cx_r > cx_l + 0.5:
+            pts.append((cx_r, T))
+        for i in range(1, 17):
+            th = math.pi * 0.5 + (th_end - math.pi * 0.5) * i / 16.0
+            c, s = math.cos(th), math.sin(th)
+            pts.append((cx_r + rx_sp * (1.0 if c >= 0 else -1.0) * (abs(c) ** p_exp),
+                        cy_sp + ry_sp * (1.0 if s >= 0 else -1.0) * (abs(s) ** p_exp)))
+        parts.append(clip_box(rounded_ribbon(pts, hw, vw, cap_start_round=False, cap_end_round=True), x0 - 40.0, by0, x1 + 40.0, y1 + ovs))
+        r6 = min(vw * 0.54, hw * 0.60, W * 0.145, max(2.0, (y1 + ovs) - pts[-1][1] - 0.5))
         b6 = skia.Path()
-        b6.addCircle(x1 - 0.14 * W, T - 0.075 * H, vw * 0.60)
+        b6.addCircle(pts[-1][0], pts[-1][1], r6)
         parts.append(b6)
     elif ch == "7":
         x_foot = x0 + 0.18 * W
+        r7 = min(vw * 0.56, W * 0.18)
         parts.append(rrect(x0, y1 - hw * 1.04, x1, y1, rc))
         parts.append(slab_beak(x0, y1, hw * 1.04, vw * 0.92, hw * 0.96, side="top", align="left"))
-        pts_7 = [(x1 - 0.50 * vw, y1 - 0.50 * hw), (x_foot + 0.45 * vw, y0 + 0.46 * vw)]
+        pts_7 = [(x1 - 0.50 * vw, y1 - 0.50 * hw), (x_foot + 0.45 * vw, y0 + r7)]
         parts.append(rounded_ribbon(pts_7, vw * 0.94, vw * 0.94, cap_start_round=False, cap_end_round=True))
         b7 = skia.Path()
-        b7.addCircle(x_foot + 0.45 * vw, y0 + 0.54 * vw, vw * 0.58)
+        b7.addCircle(x_foot + 0.45 * vw, y0 + r7, r7)
         parts.append(b7)
     elif ch == "8":
         y0_o, y1_o = y0 - ovs, y1 + ovs
@@ -968,16 +1010,39 @@ def draw_digit(ch: str, box: tuple[float, float, float, float] = (52, -10, 528, 
         parts.append(super_ring(ux0, u_y0, ux1, y1_o, vw * 0.96, hw * 0.95, min((ux1 - ux0) * 0.46, uh * 0.48), min((ux1 - ux0) * 0.46, uh * 0.48), uh * 0.48, uh * 0.48, exp=2.34))
         parts.append(super_ring(x0, y0_o, x1, l_y1, vw, hw * 0.98, min(W * 0.46, lh * 0.48), min(W * 0.46, lh * 0.48), lh * 0.48, lh * 0.48, exp=2.34))
     elif ch == "9":
+        # Exact symmetric twin of 6 — broad stadium-cap superellipse matching 0 & bowl + Clarendon pearl!
         ty1 = y1 + ovs
         ty0 = y0 + 0.40 * H
         rx, ry = min(W * 0.47, (ty1 - ty0) * 0.47), (ty1 - ty0) * 0.46
         parts.append(super_ring(x0, ty0, x1, ty1, vw, hw, rx, rx, ry, ry, exp=2.36))
-        R = x1 - 0.50 * vw
+        L, R = x0 + 0.50 * vw, x1 - 0.50 * vw
         B = y0 - ovs + 0.50 * hw
-        pts = sample_cubic((R, ty1 - ry), (R, y0 + 0.22 * H), (x1 - 0.22 * W, B - 0.01 * H), (x0 + 0.12 * W, B + 0.06 * H), 20)
-        parts.append(rounded_ribbon(pts, hw, vw, cap_start_round=False, cap_end_round=True))
+        aH_sp = max(10.0, (ty1 - ry) - B)
+        rx_sp = min(0.46 * (R - L), aH_sp * 0.50)
+        ry_sp = min(aH_sp * 0.70, 0.48 * (R - L))
+        cx_l, cx_r = L + rx_sp, R - rx_sp
+        cy_sp = B + ry_sp
+        th_end = math.radians(-152.0 if (W / H) < 0.75 else -144.0)
+        p_exp = 2.0 / 2.34
+        pts = [(R, ty1 - ry)]
+        if cy_sp < ty1 - ry - 1.0:
+            pts.append((R, cy_sp))
+        for i in range(1, 17):
+            th = 0.0 + (-math.pi * 0.5 - 0.0) * i / 16.0
+            c, s = math.cos(th), math.sin(th)
+            pts.append((cx_r + rx_sp * (1.0 if c >= 0 else -1.0) * (abs(c) ** p_exp),
+                        cy_sp + ry_sp * (1.0 if s >= 0 else -1.0) * (abs(s) ** p_exp)))
+        if cx_r > cx_l + 0.5:
+            pts.append((cx_l, B))
+        for i in range(1, 17):
+            th = -math.pi * 0.5 + (th_end - (-math.pi * 0.5)) * i / 16.0
+            c, s = math.cos(th), math.sin(th)
+            pts.append((cx_l + rx_sp * (1.0 if c >= 0 else -1.0) * (abs(c) ** p_exp),
+                        cy_sp + ry_sp * (1.0 if s >= 0 else -1.0) * (abs(s) ** p_exp)))
+        parts.append(clip_box(rounded_ribbon(pts, hw, vw, cap_start_round=False, cap_end_round=True), x0 - 40.0, y0 - ovs, x1 + 40.0, ty1))
+        r9 = min(vw * 0.54, hw * 0.60, W * 0.145, max(2.0, pts[-1][1] - (y0 - ovs) - 0.5))
         b9 = skia.Path()
-        b9.addCircle(x0 + 0.14 * W, B + 0.075 * H, vw * 0.60)
+        b9.addCircle(pts[-1][0], pts[-1][1], r9)
         parts.append(b9)
     return union_paths(parts)
 

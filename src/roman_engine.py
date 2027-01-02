@@ -349,54 +349,135 @@ def _didone_J_hook(x0: float, jy0: float, sx: float, vw: float, y1: float, hw: f
     return _poly_path(poly)
 
 
-def _didone_6_arch(x0: float, x1: float, y_join: float, y_top: float, vw: float, hw: float, ball_r: float) -> skia.Path:
-    """Single continuous closed-contour Didone sweeping upper arch + C1-tangent teardrop ball for digit 6!"""
+def _super_pt_r(cx: float, cy: float, a: float, b: float, th: float, exp: float) -> tuple[float, float]:
+    c, s = math.cos(th), math.sin(th)
+    p = 2.0 / exp
+    x = cx + a * (1.0 if c >= 0 else -1.0) * (abs(c) ** p)
+    y = cy + b * (1.0 if s >= 0 else -1.0) * (abs(s) ** p)
+    return x, y
+
+
+def _super_tan_cw_r(a: float, b: float, th: float, exp: float) -> tuple[float, float]:
+    c, s = math.cos(th), math.sin(th)
+    p = 2.0 / exp
+    dx = a * p * (max(1e-7, abs(c)) ** (p - 1.0)) * s
+    dy = -b * p * (max(1e-7, abs(s)) ** (p - 1.0)) * c
+    L = max(1e-7, math.hypot(dx, dy))
+    return dx / L, dy / L
+
+
+def _didone_6_arch(x0: float, x1: float, y_join: float, y_top: float, vw: float, hw: float, ball_r: float, by1_bowl: float = 0.0, style: str = "ball_slim") -> skia.Path:
+    """
+    Broad Stadium-Cap Concentric Didone Arch for Digit 6 (mirrored 180° for 9):
+    - Uses exact roman_ring geometry: left superellipse quadrant (rx, ry) + horizontal crown bridge [x0+rx, x1-rx]
+      + right superellipse quadrant (rx, ry) -> 100% matched fullness to digit 0, 8, and 6/9's own bowl!
+    - ZERO pointy hump in wide num_q (1969), ZERO pointy tip in narrow num_d3 (909), ZERO crookedness!
+    - True concentric Didone inner contour -> 100% natural smooth thick->thin->thick stroke modulation!
+    """
     W = x1 - x0
     aH = y_top - y_join
-    r_b = min(ball_r * 0.88, W * 0.145, aH * 0.24)
-    bx_right = x1 - 0.055 * W
-    ball_cx = bx_right - r_b
-    drop = max(r_b * 1.48, min(aH * 0.34, W * 0.26))
-    ball_cy = y_top - drop
-    x_crown = x0 + 0.54 * W
-    hw_top = max(hw * 1.04, min(hw * 1.15, drop - r_b * 0.85))
+    ar = W / max(1.0, aH / 0.72)
 
-    # Outer contour: left outer stem (x0, y_join) -> crown (x_crown, y_top) -> right equator tangent (bx_right, ball_cy)
-    c_out1 = sample_cubic(
-        (x0, y_join),
-        (x0, y_join + 0.68 * aH),
-        (x0 + 0.20 * W, y_top),
-        (x_crown, y_top),
-        16,
-    )
-    c_out2 = sample_cubic(
-        (x_crown, y_top),
-        (bx_right - 0.34 * (bx_right - x_crown), y_top),
-        (bx_right, y_top - 0.34 * drop),
-        (bx_right, ball_cy),
-        14,
-    )
-    # Clockwise arc around bottom of ball: 0 deg -> -90 -> -180 -> -204 deg (+156 deg)
-    th_in = math.radians(-204.0)
-    arc_ball = _arc_pts(ball_cx, ball_cy, r_b, 0.0, th_in, steps=20)
-    p_in = arc_ball[-1]
-    dy_neck = max(4.0, (y_top - hw_top) - p_in[1])
-    # Clockwise tangent at th_in is (sin(th_in), -cos(th_in)) -> heads UP-RIGHT into inner crown!
-    c_in1 = sample_cubic(
-        p_in,
-        (p_in[0] + math.sin(th_in) * (0.40 * dy_neck), p_in[1] - math.cos(th_in) * (0.40 * dy_neck)),
-        (ball_cx - r_b - 0.14 * max(4.0, (ball_cx - r_b) - x_crown), y_top - hw_top),
-        (x_crown, y_top - hw_top),
-        14,
-    )
-    c_in2 = sample_cubic(
-        (x_crown, y_top - hw_top),
-        (x0 + vw + 0.16 * W, y_top - hw_top),
-        (x0 + vw, y_join + 0.62 * (aH - hw_top)),
-        (x0 + vw, y_join),
-        16,
-    )
-    poly = c_out1 + c_out2[1:] + arc_ball[1:] + c_in1[1:] + c_in2[1:]
+    rx_o = min(W * 0.45, aH * 0.50)
+    ry_o = min(aH * 0.70, W * 0.48)
+    cx_l = x0 + rx_o
+    cx_r = x1 - rx_o
+    cy_c = y_top - ry_o
+
+    exp_o, exp_i = 2.12, 2.00
+    hw_top = hw * 1.06
+    rx_il = max(2.0, rx_o - vw * 0.88)
+    ry_i = max(2.0, ry_o - hw_top)
+    ix_l = x0 + vw
+
+    if style == "open_concentric":
+        th_end = math.radians(26.0 if ar < 0.38 else (32.0 if ar < 0.78 else 36.0))
+        outer = [(x0, y_join)]
+        if cy_c > y_join + 1.0:
+            outer.append((x0, cy_c))
+        for i in range(1, 19):
+            th = math.pi + (math.pi * 0.5 - math.pi) * i / 18.0
+            outer.append(_super_pt_r(cx_l, cy_c, rx_o, ry_o, th, exp_o))
+        if cx_r > cx_l + 0.5:
+            outer.append((cx_r, y_top))
+        for i in range(1, 19):
+            th = math.pi * 0.5 + (th_end - math.pi * 0.5) * i / 18.0
+            outer.append(_super_pt_r(cx_r, cy_c, rx_o, ry_o, th, exp_o))
+
+        vw_r = min(vw * 0.76, rx_o * 0.75)
+        rx_ir = max(2.0, rx_o - vw_r * 0.88)
+        ix_r_center = (x1 - vw_r) - rx_ir
+        inner_r = [_super_pt_r(ix_r_center, cy_c, rx_ir, ry_i, th_end + (math.pi * 0.5 - th_end) * i / 18.0, exp_i) for i in range(19)]
+        ix_l_center = ix_l + rx_il
+        inner_l = [_super_pt_r(ix_l_center, cy_c, rx_il, ry_i, math.pi * 0.5 + (math.pi - math.pi * 0.5) * i / 18.0, exp_i) for i in range(19)]
+
+        poly = outer + inner_r + inner_l
+        if cy_c > y_join + 1.0:
+            poly.append((ix_l, y_join))
+        return _poly_path(poly)
+
+    ball_scale = 1.00 if style == "ball_full" else 0.78
+    deg_end = 18.0 if ar < 0.38 else (24.0 if ar < 0.78 else 28.0)
+    th_end = math.radians(deg_end)
+    r_b = max(hw * 0.82, min(ball_r * 0.74 * ball_scale, W * 0.125 * ball_scale, ry_o * 0.28))
+
+    if by1_bowl > 0.0:
+        min_gap = max(22.0, aH * 0.15)
+        for d in range(int(deg_end), 52):
+            th_try = math.radians(float(d))
+            px, py = _super_pt_r(cx_r, cy_c, rx_o, ry_o, th_try, exp_o)
+            tx, ty = _super_tan_cw_r(rx_o, ry_o, th_try, exp_o)
+            cy_try = py - tx * r_b
+            if cy_try - r_b >= by1_bowl + min_gap:
+                th_end = th_try
+                break
+
+    outer = [(x0, y_join)]
+    if cy_c > y_join + 1.0:
+        outer.append((x0, cy_c))
+    for i in range(1, 19):
+        th = math.pi + (math.pi * 0.5 - math.pi) * i / 18.0
+        outer.append(_super_pt_r(cx_l, cy_c, rx_o, ry_o, th, exp_o))
+    if cx_r > cx_l + 0.5:
+        outer.append((cx_r, y_top))
+    for i in range(1, 19):
+        th = math.pi * 0.5 + (th_end - math.pi * 0.5) * i / 18.0
+        outer.append(_super_pt_r(cx_r, cy_c, rx_o, ry_o, th, exp_o))
+
+    p_t = outer[-1]
+    tx, ty = _super_tan_cw_r(rx_o, ry_o, th_end, exp_o)
+    nx, ny = ty, -tx
+    cx_b = p_t[0] + nx * r_b
+    cy_b = p_t[1] + ny * r_b
+
+    ang0 = math.atan2(p_t[1] - cy_b, p_t[0] - cx_b)
+    wrap = 182.0 if style == "ball_full" else 180.0
+    ang1 = ang0 - math.radians(wrap)
+    arc_b = [
+        (cx_b + r_b * math.cos(ang0 + (ang1 - ang0) * i / 20),
+         cy_b + r_b * math.sin(ang0 + (ang1 - ang0) * i / 20))
+        for i in range(21)
+    ]
+    p_in = arc_b[-1]
+    tx_in, ty_in = math.sin(ang1), -math.cos(ang1)
+
+    y_ic = y_top - hw_top
+    ix_l_center = ix_l + rx_il
+    x_ir_top = max(ix_l_center, min(cx_r, p_in[0] - max(8.0, 0.35 * (p_in[0] - ix_l_center))))
+    p_ic_r = (x_ir_top, y_ic)
+
+    dx_n = max(4.0, p_in[0] - p_ic_r[0])
+    dy_n = max(3.0, p_ic_r[1] - p_in[1])
+    t_step = min((0.56 * dy_n) / max(0.35, ty_in), 0.72 * dx_n / max(0.25, abs(tx_in)) if abs(tx_in) > 0.1 else 9999.0)
+    cp1 = (max(p_ic_r[0] + 0.15 * dx_n, p_in[0] + tx_in * t_step), min(y_ic, p_in[1] + ty_in * t_step))
+    cp2 = (p_ic_r[0] + 0.56 * dx_n, y_ic)
+
+    inner_r = sample_cubic(p_in, cp1, cp2, p_ic_r, 18)
+    inner_l = [_super_pt_r(ix_l_center, cy_c, rx_il, ry_i, math.pi * 0.5 + (math.pi - math.pi * 0.5) * i / 18.0, exp_i) for i in range(19)]
+
+    poly = outer + arc_b[1:] + inner_r[1:] + inner_l
+    if cy_c > y_join + 1.0:
+        poly.append((ix_l, y_join))
     return _poly_path(poly)
 
 
@@ -1267,14 +1348,17 @@ def draw_digit(ch: str, box: tuple[float, float, float, float] = (52, -10, 528, 
     vw *= weight_boost
     W, H = x1 - x0, y1 - y0
     MX, MY = 0.5 * (x0 + x1), 0.5 * (y0 + y1)
-    ovs = min(14.0, H * 0.018)
+    ovs = min(10.0, H * 0.012, W * 0.034)
     sh = hw * 0.92
     bh_br = sh * 1.25
     ball_r = max(hw * 1.15, vw * 0.48)
     parts: list[skia.Path] = []
 
     if ch == "0":
-        return draw_letter("O", box, weight_boost=weight_boost)
+        oy0, oy1 = y0 - ovs, y1 + ovs
+        oH = oy1 - oy0
+        rx, ry = min(W * 0.48, oH * 0.47), min(oH * 0.47, W * 0.48)
+        return roman_ring(x0, oy0, x1, oy1, vw * 1.04, vw * 1.04, hw * 1.06, hw * 1.06, rx, rx, ry, ry, exp=2.04)
     elif ch == "1":
         sx = MX + 0.04 * W
         parts.append(rect_path(sx - 0.5 * vw, y0, sx + 0.5 * vw, y1))
@@ -1282,41 +1366,50 @@ def draw_digit(ch: str, box: tuple[float, float, float, float] = (52, -10, 528, 
         pts_1 = sample_quad((sx, y1 - 0.35 * hw), (x0 + 0.28 * W, y1 - 0.14 * H), (x0 + 0.10 * W, y1 - 0.20 * H), 10)
         parts.append(clip_box(smooth_ribbon(pts_1, hw * 1.05, hw * 1.25, cap_start="flat", cap_end="horizontal"), x0, y0, sx + 0.5 * vw, y1))
     elif ch == "2":
-        r2 = min(ball_r * 0.88, vw * 0.48)
+        hw2 = hw * 1.06
+        r2 = min(ball_r * 0.88, vw * 0.48, W * 0.16)
         b2_cx = x0 + 0.05 * W + r2
-        b2_cy = y1 + ovs - 0.20 * H
+        b2_cy = min(y1 + ovs - 0.20 * H, y1 + ovs - r2 - 2.0)
         R = x1 - 0.50 * vw
-        T = y1 + ovs - 0.50 * hw
+        T = y1 + ovs - 0.50 * hw2
+        x_c2 = 0.5 * (b2_cx + R) + 0.03 * W
         pts = (
-            sample_cubic((b2_cx, b2_cy), (b2_cx, T + 0.02 * H), (R, T + 0.03 * H), (R, T - 0.24 * H), 16)[:-1]
+            sample_cubic((b2_cx, b2_cy), (b2_cx, T - 0.03 * H), (b2_cx + 0.42 * (x_c2 - b2_cx), T), (x_c2, T), 12)[:-1]
+            + sample_cubic((x_c2, T), (x_c2 + 0.58 * (R - x_c2), T), (R, T - 0.04 * H), (R, T - 0.24 * H), 12)[:-1]
             + sample_cubic((R, T - 0.24 * H), (R, MY - 0.02 * H), (x0 + 0.28 * W, y0 + 0.24 * H), (x0 + 0.32 * vw, y0), 18)
         )
         scales_2 = [0.96 if i < 4 else 1.0 for i in range(len(pts))]
-        parts.append(clip_box(smooth_ribbon(pts, hw * 1.06, vw * 0.98, width_scales=scales_2, cap_start="flat", cap_end="horizontal"), x0, y0, x1 + 30, y1 + ovs + 15))
+        parts.append(clip_box(smooth_ribbon(pts, hw2, vw * 0.98, width_scales=scales_2, cap_start="flat", cap_end="horizontal"), x0, y0, x1 + 30, y1 + ovs))
         parts.append(_circle_poly(b2_cx, b2_cy, r2, 22))
         parts.append(rect_path(x0, y0, x1, y0 + hw * 1.15))
         parts.append(roman_beak(x1, y0, hw * 1.15, vw * 0.88, hw * 2.50, side="bot", align="right"))
     elif ch == "3":
-        r3u = min(ball_r * 0.84, vw * 0.45)
-        r3d = min(ball_r * 0.92, vw * 0.49)
+        hw_u, hw_d = hw * 1.04, hw * 1.06
+        r3u = min(ball_r * 0.84, vw * 0.45, W * 0.15)
+        r3d = min(ball_r * 0.92, vw * 0.49, W * 0.16)
         b3u_cx = x0 + 0.08 * W + r3u
-        b3u_cy = y1 + ovs - 0.165 * H
+        b3u_cy = min(y1 + ovs - 0.165 * H, y1 + ovs - r3u - 2.0)
         b3d_cx = x0 + 0.04 * W + r3d
-        b3d_cy = y0 - ovs + 0.175 * H
+        b3d_cy = max(y0 - ovs + 0.175 * H, y0 - ovs + r3d + 2.0)
         R = x1 - 0.50 * vw
-        B, T = y0 - ovs + 0.50 * hw, y1 + ovs - 0.50 * hw
+        T = y1 + ovs - 0.50 * hw_u
+        B = y0 - ovs + 0.50 * hw_d
         mid_y = y0 + 0.53 * H
         Ru = R - 0.045 * W
+        x_cu = 0.5 * (b3u_cx + Ru) + 0.03 * W
+        x_cd = 0.5 * (b3d_cx + R) + 0.02 * W
         pts_u = (
-            sample_cubic((b3u_cx, b3u_cy), (b3u_cx, T + 0.01 * H), (Ru, T + 0.02 * H), (Ru, y0 + 0.75 * H), 16)[:-1]
+            sample_cubic((b3u_cx, b3u_cy), (b3u_cx, T - 0.025 * H), (b3u_cx + 0.42 * (x_cu - b3u_cx), T), (x_cu, T), 12)[:-1]
+            + sample_cubic((x_cu, T), (x_cu + 0.58 * (Ru - x_cu), T), (Ru, T - 0.03 * H), (Ru, y0 + 0.75 * H), 12)[:-1]
             + sample_cubic((Ru, y0 + 0.75 * H), (Ru, mid_y), (MX + 0.06 * W, mid_y), (MX - 0.10 * W, mid_y), 12)
         )
         pts_d = (
-            sample_cubic((MX - 0.10 * W, mid_y), (R, mid_y), (R, y0 + 0.28 * H), (R, y0 + 0.25 * H), 14)[:-1]
-            + sample_cubic((R, y0 + 0.25 * H), (R, B - 0.02 * H), (b3d_cx, B - 0.02 * H), (b3d_cx, b3d_cy), 18)
+            sample_cubic((MX - 0.10 * W, mid_y), (R, mid_y), (R, y0 + 0.28 * H), (R, y0 + 0.25 * H), 12)[:-1]
+            + sample_cubic((R, y0 + 0.25 * H), (R, B + 0.035 * H), (x_cd + 0.58 * (R - x_cd), B), (x_cd, B), 12)[:-1]
+            + sample_cubic((x_cd, B), (b3d_cx + 0.42 * (x_cd - b3d_cx), B), (b3d_cx, B + 0.025 * H), (b3d_cx, b3d_cy), 12)
         )
-        parts.append(smooth_ribbon(pts_u, hw * 1.04, vw * 0.90, cap_start="flat", cap_end="vertical"))
-        parts.append(smooth_ribbon(pts_d, hw * 1.06, vw * 0.98, cap_start="vertical", cap_end="flat"))
+        parts.append(clip_box(smooth_ribbon(pts_u, hw_u, vw * 0.90, cap_start="flat", cap_end="vertical"), x0 - 20, y0 - ovs, x1 + 20, y1 + ovs))
+        parts.append(clip_box(smooth_ribbon(pts_d, hw_d, vw * 0.98, cap_start="vertical", cap_end="flat"), x0 - 20, y0 - ovs, x1 + 20, y1 + ovs))
         parts.append(_circle_poly(b3u_cx, b3u_cy, r3u, 20))
         parts.append(_circle_poly(b3d_cx, b3d_cy, r3d, 22))
     elif ch == "4":
@@ -1329,30 +1422,33 @@ def draw_digit(ch: str, box: tuple[float, float, float, float] = (52, -10, 528, 
         parts.append(clip_box(diag, x0, jy, sx + vw, y1))
         parts.append(rect_path(x0, jy, x1, jy + hw * 1.06))
     elif ch == "5":
+        hw5 = hw * 1.06
         x_st = x0 + 0.08 * W
         mid_top = y0 + 0.58 * H
         by0 = y0 - ovs
-        B = by0 + 0.50 * hw
+        B = by0 + 0.50 * hw5
         R = x1 - 0.50 * vw
-        r5 = min(ball_r * 0.90, vw * 0.47)
+        r5 = min(ball_r * 0.90, vw * 0.47, W * 0.16)
         b5_cx = x0 + 0.04 * W + r5
-        b5_cy = by0 + 0.185 * H
+        b5_cy = max(by0 + 0.185 * H, by0 + r5 + 2.0)
         top_y = mid_top - 0.50 * hw
+        x_c5 = 0.5 * (b5_cx + R) + 0.02 * W
         pts_5 = (
-            sample_cubic((x_st + 0.50 * hw, top_y - 0.02 * H), (MX - 0.06 * W, top_y + 0.04 * H), (R, top_y + 0.03 * H), (R, y0 + 0.27 * H), 16)[:-1]
-            + sample_cubic((R, y0 + 0.27 * H), (R, B - 0.02 * H), (b5_cx, B - 0.02 * H), (b5_cx, b5_cy), 18)
+            sample_cubic((x_st + 0.50 * hw, top_y - 0.02 * H), (MX - 0.06 * W, top_y + 0.04 * H), (R, top_y + 0.03 * H), (R, y0 + 0.27 * H), 14)[:-1]
+            + sample_cubic((R, y0 + 0.27 * H), (R, B + 0.035 * H), (x_c5 + 0.58 * (R - x_c5), B), (x_c5, B), 12)[:-1]
+            + sample_cubic((x_c5, B), (b5_cx + 0.42 * (x_c5 - b5_cx), B), (b5_cx, B + 0.025 * H), (b5_cx, b5_cy), 12)
         )
         parts.append(rect_path(x_st, y1 - hw * 1.35, x1 - 0.04 * W, y1))
         parts.append(roman_beak(x1 - 0.04 * W, y1, hw * 1.35, vw * 0.72, hw * 1.95, side="top", align="right"))
         parts.append(rect_path(x_st, top_y - 0.55 * hw, x_st + hw * 1.35, y1))
-        parts.append(smooth_ribbon(pts_5, hw * 1.06, vw * 0.98, cap_start="vertical", cap_end="flat"))
+        parts.append(clip_box(smooth_ribbon(pts_5, hw5, vw * 0.98, cap_start="vertical", cap_end="flat"), x0 - 20, y0 - ovs, x1 + 20, y1 + ovs))
         parts.append(_circle_poly(b5_cx, b5_cy, r5, 22))
     elif ch == "6":
         by0 = y0 - ovs
         by1 = y0 + 0.60 * H
         rx, ry = min(W * 0.47, (by1 - by0) * 0.47), (by1 - by0) * 0.46
         parts.append(roman_ring(x0, by0, x1, by1, vw * 1.00, vw * 0.98, hw * 1.06, hw * 1.04, rx, rx, ry, ry, exp=2.08))
-        parts.append(_didone_6_arch(x0, x1, by0 + ry, y1 + ovs, vw * 1.00, hw, ball_r))
+        parts.append(_didone_6_arch(x0, x1, by0 + ry, y1 + ovs, vw * 1.00, hw, ball_r, by1_bowl=by1))
     elif ch == "7":
         x_foot = x0 + 0.18 * W
         parts.append(rect_path(x0, y1 - hw * 1.25, x1, y1))

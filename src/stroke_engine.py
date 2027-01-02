@@ -1449,7 +1449,7 @@ def draw_digit(ch: str, box: tuple[float, float, float, float] = (52, -10, 528, 
     hw = min(hw * weight_boost, max(16.0, (y1 - y0) * max_hw_ratio))
     vw = min(vw * weight_boost, max(26.0, (x1 - x0) * max_vw_ratio))
     W_tot, H_tot = x1 - x0, y1 - y0
-    ovs = min(14.0, H_tot * 0.018)
+    ovs = min(10.0, H_tot * 0.012, W_tot * 0.034)
     L, R = x0 + 0.50 * vw, x1 - 0.50 * vw
     B, T = y0 + 0.52 * hw, y1 - 0.52 * hw
     W, H = R - L, T - B
@@ -1457,67 +1457,121 @@ def draw_digit(ch: str, box: tuple[float, float, float, float] = (52, -10, 528, 
     parts = []
 
     if ch == "0":
-        return draw_letter("O", box, weight_boost=weight_boost)
+        oy0, oy1 = y0 - ovs, y1 + ovs
+        oH = oy1 - oy0
+        rx = min(W_tot * 0.48, oH * 0.47)
+        ry = min(oH * 0.47, W_tot * 0.48)
+        return cal_ring(x0, oy0, x1, oy1, vw * 1.04, vw * 1.00, hw * 1.05, hw * 1.05, rx, rx, ry, ry, exp=2.12)
     elif ch == "1":
-        parts.append(stroke_v(MX + 0.04 * W, T, B, vw * 1.04, top_serif=False, bot_style="flat"))
-        parts.append(stroke_pie((MX + 0.04 * W, T), (L + 0.25 * W, T - 0.14 * H), (L + 0.08 * W, T - 0.22 * H), hw, vw * 0.78))
-        parts.append(stroke_h(L + 0.12 * W, B, R - 0.08 * W, hw * 1.05, serif_right=True, slope=0.018))
+        parts.append(_clip_box(stroke_v(MX + 0.04 * W, y1, y0 + 0.25 * hw, vw * 1.04, top_serif=False, bot_style="flat"), x0, y0, x1, y1))
+        flag = stroke_pie((MX + 0.04 * W, y1 - 0.10 * hw), (L + 0.25 * W, y1 - 0.16 * H_tot), (L + 0.08 * W, y1 - 0.24 * H_tot), hw, vw * 0.78)
+        parts.append(_clip_box(flag, x0, y0, x1, y1))
+        bar1 = stroke_h(L + 0.12 * W, y0 + 0.54 * hw, R - 0.08 * W, hw * 1.04, serif_right=True, slope=0.008)
+        parts.append(_clip_box(bar1, x0 - 20.0, y0, x1 + 25.0, y1))
     elif ch == "2":
-        # 100% FLUSH continuous outer-left diagonal-to-bar join (ZERO protruding diagonal tooth!)
+        # Flush outer-left diagonal-to-bar join + exact horizontal crown at y1 + ovs!
+        hw2 = hw * 1.12
+        T2 = y1 + ovs - 0.50 * hw2
+        x_e2 = L + 0.05 * W
+        x_c2 = 0.5 * (x_e2 + R) + 0.02 * W
         p_end = (x0 + 0.56 * vw, y0)
         pts = (
-            sample_cubic((L + 0.05 * W, T + ovs - 0.18 * H), (L + 0.14 * W, T + ovs + 0.04 * H), (R, T + ovs + 0.04 * H), (R, T - 0.24 * H), 16)[:-1]
+            sample_cubic((x_e2, T2 - 0.19 * H), (x_e2, T2 - 0.03 * H), (x_e2 + 0.42 * (x_c2 - x_e2), T2), (x_c2, T2), 12)[:-1]
+            + sample_cubic((x_c2, T2), (x_c2 + 0.58 * (R - x_c2), T2), (R, T2 - 0.04 * H), (R, T - 0.24 * H), 12)[:-1]
             + sample_cubic((R, T - 0.24 * H), (R, MY - 0.02 * H), (L + 0.24 * W, B + 0.22 * H), p_end, 18)
         )
-        rib2 = stroke_ribbon(pts, hw=hw * 1.14, vw=vw * 0.96, cap_start="horizontal", cap_end="horizontal")
-        parts.append(_clip_box(rib2, x0 - 40.0, y0, x1 + 40.0, y1 + ovs + 20.0))
-        parts.append(stroke_h(x0 + 0.22 * vw, B, R, hw * 1.10, serif_right=True, slope=0.016))
+        rib2 = stroke_ribbon(pts, hw=hw2, vw=vw * 0.96, cap_start="horizontal", cap_end="horizontal")
+        parts.append(_clip_box(rib2, x0 - 40.0, y0, x1 + 40.0, y1 + ovs + 1.0))
+        bar2 = stroke_h(x0 + 0.22 * vw, y0 + 0.56 * hw, R, hw * 1.08, serif_right=True, slope=0.010)
+        parts.append(_clip_box(bar2, x0 - 20.0, y0, x1 + 25.0, y1))
     elif ch == "3":
+        hw3 = hw * 1.06
+        T3 = y1 + ovs - 0.50 * hw3
+        B3 = y0 - ovs + 0.50 * hw3
         mid_y = B + 0.53 * H
         Ru = R - 0.045 * W
+        x_eu = L + 0.07 * W
+        x_cu = 0.5 * (x_eu + Ru) + 0.02 * W
+        x_ed = L + 0.04 * W
+        x_cd = 0.5 * (x_ed + R) + 0.01 * W
         pts1 = (
-            sample_cubic((L + 0.08 * W, T + ovs - 0.14 * H), (L + 0.18 * W, T + ovs + 0.03 * H), (Ru, T + ovs + 0.03 * H), (Ru, B + 0.75 * H), 16)[:-1]
+            sample_cubic((x_eu, T3 - 0.15 * H), (x_eu, T3 - 0.025 * H), (x_eu + 0.42 * (x_cu - x_eu), T3), (x_cu, T3), 12)[:-1]
+            + sample_cubic((x_cu, T3), (x_cu + 0.58 * (Ru - x_cu), T3), (Ru, T3 - 0.03 * H), (Ru, B + 0.75 * H), 12)[:-1]
             + sample_cubic((Ru, B + 0.75 * H), (Ru, mid_y), (MX + 0.06 * W, mid_y), (MX - 0.08 * W, mid_y), 10)
         )
         pts2 = (
             sample_cubic((MX - 0.08 * W, mid_y), (R, mid_y), (R, B + 0.28 * H), (R, B + 0.25 * H), 12)[:-1]
-            + sample_cubic((R, B + 0.25 * H), (R, B - ovs - 0.03 * H), (L + 0.14 * W, B - ovs - 0.03 * H), (L + 0.04 * W, B - ovs + 0.12 * H), 18)
+            + sample_cubic((R, B + 0.25 * H), (R, B3 + 0.035 * H), (x_cd + 0.58 * (R - x_cd), B3), (x_cd, B3), 12)[:-1]
+            + sample_cubic((x_cd, B3), (x_ed + 0.42 * (x_cd - x_ed), B3), (x_ed, B3 + 0.025 * H), (x_ed, B3 + 0.14 * H), 12)
         )
-        parts.append(stroke_ribbon(pts1, hw=hw * 1.06, vw=vw * 0.92, cap_start="flat", cap_end="flat"))
-        parts.append(stroke_ribbon(pts2, hw=hw * 1.06, vw=vw * 0.98, cap_start="flat", cap_end="flat"))
+        parts.append(stroke_ribbon(pts1, hw=hw3, vw=vw * 0.92, cap_start="flat", cap_end="flat"))
+        parts.append(stroke_ribbon(pts2, hw=hw3, vw=vw * 0.98, cap_start="flat", cap_end="flat"))
     elif ch == "4":
-        # Clean flush top & bottom-left joins (ZERO top-right notch or left nose in Regular OR Bold!)
+        # Clean flush top & bottom-left joins clipped cleanly to [y0, y1]!
         jy = B + 0.30 * H
         sx = L + 0.67 * W
-        parts.append(stroke_v(sx, y1, y0 + 0.06 * vw, vw, top_serif=False, bot_style="flat"))
+        parts.append(_clip_box(stroke_v(sx, y1, y0, vw, top_serif=False, bot_style="flat"), x0, y0, x1, y1))
         d4 = stroke_brush_diag((sx + 0.02 * vw, y1), (x0 + 0.42 * vw, jy - 0.34 * hw), vw * 0.94, vw * 0.86, bow=0.018, top_press=False)
         parts.append(_clip_box(d4, x0, jy - 0.45 * hw, sx + 0.48 * vw, y1))
         parts.append(stroke_h(x0 + 0.26 * vw, jy, R, hw * 1.05, serif_right=True, slope=0.016))
     elif ch == "5":
-        # Seamless left-waist join & clean brush-lifted bottom tip (ZERO bottom-left whisker!)
+        # Flush calligraphic top bar at y1 + generous 2-segment lower belly hitting exact y0 - ovs!
         x_st = L + 0.10 * W
-        parts.append(stroke_h(x_st - 0.44 * vw, T, R - 0.04 * W, hw * 1.06, serif_right=True, slope=0.018))
-        parts.append(stroke_v(x_st, T + 0.42 * hw, B + 0.50 * H, vw * 0.90, top_serif=False, bot_style="flat"))
+        hw5 = hw * 1.08
+        B5 = y0 - ovs + 0.50 * hw5
+        top5 = stroke_h(x_st - 0.44 * vw, y1 - 0.53 * hw, R - 0.04 * W, hw * 1.06, serif_right=False, slope=0.006)
+        parts.append(_clip_box(top5, x0 - 20.0, y0, x1 + 20.0, y1))
+        parts.append(_clip_box(stroke_v(x_st, y1, y0 + 0.51 * H_tot, vw * 0.90, top_serif=False, bot_style="flat"), x0, y0, x1, y1))
+        y_sh = y0 + 0.545 * H_tot
+        y_sh_top = y0 + 0.575 * H_tot
+        x_e5 = L + 0.04 * W
+        x_c5 = 0.5 * (x_e5 + R) + 0.02 * W
         pts = (
-            [(x_st - 0.38 * vw, B + 0.54 * H)]
-            + sample_cubic((x_st + 0.02 * W, B + 0.54 * H), (R + 0.02 * W, B + 0.62 * H), (R + 0.02 * W, B - ovs - 0.04 * H), (L + 0.02 * W, B - ovs + 0.08 * H), 20)
+            sample_cubic((x_st - 0.36 * vw, y_sh), (x_st + 0.26 * W, y_sh_top + 0.02 * H_tot), (R, y_sh_top), (R, y0 + 0.27 * H_tot), 14)[:-1]
+            + sample_cubic((R, y0 + 0.27 * H_tot), (R, B5 + 0.04 * H_tot), (x_c5 + 0.58 * (R - x_c5), B5), (x_c5, B5), 12)[:-1]
+            + sample_cubic((x_c5, B5), (x_e5 + 0.42 * (x_c5 - x_e5), B5), (x_e5, B5 + 0.025 * H_tot), (x_e5, B5 + 0.14 * H_tot), 12)
         )
-        parts.append(stroke_ribbon(pts, hw=hw * 1.08, vw=vw * 0.96, cap_start="flat", cap_end="flat"))
+        parts.append(stroke_ribbon(pts, hw=hw5, vw=vw * 0.96, cap_start="flat", cap_end="flat"))
     elif ch == "6":
-        # Seamless continuous calligraphic cal_ring bowl + tangent outer-left spine (ZERO outer-flank notch!)
+        # Continuous cal_ring bowl + broad stadium-cap spine (matches 0 & bowl across num_d3/standalone/num_q!)
         by0 = y0 - ovs
         by1 = y0 + 0.60 * H_tot
         rx = min(W_tot * 0.47, (by1 - by0) * 0.47)
         ry = (by1 - by0) * 0.46
         parts.append(cal_ring(x0, by0, x1, by1, vw * 0.98, vw * 0.96, hw * 1.06, hw * 1.04, rx, rx, ry, ry, exp=2.14))
+        hw6 = hw * 1.08
+        T6 = y1 + ovs - 0.50 * hw6
         sp_L = x0 + 0.49 * vw
-        pts_sp = sample_cubic((sp_L, by0 + ry), (sp_L, y0 + 0.78 * H_tot), (x0 + 0.22 * W_tot, T + ovs + 0.02 * H), (R - 0.06 * W, T + ovs - 0.03 * H), 20)
-        parts.append(stroke_ribbon(pts_sp, hw=hw * 1.08, vw=vw * 0.98, cap_start="flat", cap_end="flat"))
+        sp_R = x1 - 0.49 * vw
+        aH_sp = max(10.0, T6 - (by0 + ry))
+        rx_sp = min(0.46 * (sp_R - sp_L), aH_sp * 0.50)
+        ry_sp = min(aH_sp * 0.72, 0.48 * (sp_R - sp_L))
+        cx_l, cx_r = sp_L + rx_sp, sp_R - rx_sp
+        cy_sp = T6 - ry_sp
+        th_end = math.radians(32.0 if (W_tot / H_tot) < 0.75 else 38.0)
+        p_exp = 2.0 / 2.14
+        pts_sp = [(sp_L, by0 + ry)]
+        if cy_sp > by0 + ry + 1.0:
+            pts_sp.append((sp_L, cy_sp))
+        for i in range(1, 17):
+            th = math.pi + (math.pi * 0.5 - math.pi) * i / 16.0
+            c, s = math.cos(th), math.sin(th)
+            pts_sp.append((cx_l + rx_sp * (1.0 if c >= 0 else -1.0) * (abs(c) ** p_exp),
+                           cy_sp + ry_sp * (1.0 if s >= 0 else -1.0) * (abs(s) ** p_exp)))
+        if cx_r > cx_l + 0.5:
+            pts_sp.append((cx_r, T6))
+        for i in range(1, 17):
+            th = math.pi * 0.5 + (th_end - math.pi * 0.5) * i / 16.0
+            c, s = math.cos(th), math.sin(th)
+            pts_sp.append((cx_r + rx_sp * (1.0 if c >= 0 else -1.0) * (abs(c) ** p_exp),
+                           cy_sp + ry_sp * (1.0 if s >= 0 else -1.0) * (abs(s) ** p_exp)))
+        parts.append(_clip_box(stroke_ribbon(pts_sp, hw=hw6, vw=vw * 0.98, cap_start="flat", cap_end="flat"), x0 - 40.0, by0, x1 + 40.0, y1 + ovs))
     elif ch == "7":
-        # Clean flush top-right corner + graceful brushed diagonal to y0 (ZERO bottom-left pinch/wiggle!)
-        parts.append(stroke_h(L, T, x1 - 0.24 * vw, hw * 1.08, serif_right=False, slope=0.018))
+        # Clean flush top-right corner strictly at y1 + graceful brushed diagonal to y0!
+        top7 = stroke_h(L, y1 - 0.54 * hw, x1 - 0.24 * vw, hw * 1.08, serif_right=False, slope=0.006)
+        parts.append(_clip_box(top7, x0 - 20.0, y0, x1 + 20.0, y1))
         d7 = stroke_brush_diag((x1 - 0.50 * vw, y1), (L + 0.22 * W, y0), vw * 1.04, vw * 0.72, bow=0.024, top_press=False)
-        parts.append(_clip_box(d7, x0 - 20, y0, x1, y1))
+        parts.append(_clip_box(d7, x0 - 20.0, y0, x1, y1))
     elif ch == "8":
         # Continuous dual-contour calligraphic 8 with exact optical waist!
         y0_o, y1_o = y0 - ovs, y1 + ovs
@@ -1536,15 +1590,39 @@ def draw_digit(ch: str, box: tuple[float, float, float, float] = (52, -10, 528, 
             min(W_tot * 0.47, lh * 0.48), min(W_tot * 0.47, lh * 0.48), lh * 0.48, lh * 0.48, exp=2.12,
         ))
     elif ch == "9":
-        # Seamless continuous calligraphic cal_ring bowl + tangent outer-right spine (ZERO outer-flank notch!)
+        # Exact symmetric twin of 6 — broad stadium-cap calligraphic spine matching 0 & bowl!
         ty1 = y1 + ovs
         ty0 = y0 + 0.40 * H_tot
         rx = min(W_tot * 0.47, (ty1 - ty0) * 0.47)
         ry = (ty1 - ty0) * 0.46
         parts.append(cal_ring(x0, ty0, x1, ty1, vw * 0.96, vw * 0.98, hw * 1.04, hw * 1.06, rx, rx, ry, ry, exp=2.14))
+        hw9 = hw * 1.08
+        B9 = y0 - ovs + 0.50 * hw9
+        sp_L = x0 + 0.49 * vw
         sp_R = x1 - 0.49 * vw
-        pts_sp = sample_cubic((sp_R, ty1 - ry), (sp_R, y0 + 0.22 * H_tot), (x1 - 0.22 * W_tot, B - ovs - 0.02 * H), (L + 0.06 * W, B - ovs + 0.03 * H), 20)
-        parts.append(stroke_ribbon(pts_sp, hw=hw * 1.08, vw=vw * 0.98, cap_start="flat", cap_end="flat"))
+        aH_sp = max(10.0, (ty1 - ry) - B9)
+        rx_sp = min(0.46 * (sp_R - sp_L), aH_sp * 0.50)
+        ry_sp = min(aH_sp * 0.72, 0.48 * (sp_R - sp_L))
+        cx_l, cx_r = sp_L + rx_sp, sp_R - rx_sp
+        cy_sp = B9 + ry_sp
+        th_end = math.radians(-148.0 if (W_tot / H_tot) < 0.75 else -142.0)
+        p_exp = 2.0 / 2.14
+        pts_sp = [(sp_R, ty1 - ry)]
+        if cy_sp < ty1 - ry - 1.0:
+            pts_sp.append((sp_R, cy_sp))
+        for i in range(1, 17):
+            th = 0.0 + (-math.pi * 0.5 - 0.0) * i / 16.0
+            c, s = math.cos(th), math.sin(th)
+            pts_sp.append((cx_r + rx_sp * (1.0 if c >= 0 else -1.0) * (abs(c) ** p_exp),
+                           cy_sp + ry_sp * (1.0 if s >= 0 else -1.0) * (abs(s) ** p_exp)))
+        if cx_r > cx_l + 0.5:
+            pts_sp.append((cx_l, B9))
+        for i in range(1, 17):
+            th = -math.pi * 0.5 + (th_end - (-math.pi * 0.5)) * i / 16.0
+            c, s = math.cos(th), math.sin(th)
+            pts_sp.append((cx_l + rx_sp * (1.0 if c >= 0 else -1.0) * (abs(c) ** p_exp),
+                           cy_sp + ry_sp * (1.0 if s >= 0 else -1.0) * (abs(s) ** p_exp)))
+        parts.append(_clip_box(stroke_ribbon(pts_sp, hw=hw9, vw=vw * 0.98, cap_start="flat", cap_end="flat"), x0 - 40.0, y0 - ovs, x1 + 40.0, ty1))
     return union_paths(parts)
 
 
