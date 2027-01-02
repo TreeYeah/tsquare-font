@@ -1254,7 +1254,8 @@ def generate_v30_fea(specs: dict, vshift_map: dict[str, int], seal_tricol: bool 
         # v8.2 Anti-Void I Rules (4C: I-lead 4-letter ICON/IRON/IDLE; 2B: TALL_NO_I + I + Y + Z -> X | I | Y/Z BIRD/KING/SIDE!)
         lines.append(f"  sub {ch_i}' lookup to_i4_l4{sfx} {rl}' lookup to_i4_rt{sfx} {rl}' lookup to_i4_rbl{sfx} {rl}' lookup to_i4_rbr{sfx};")
         lines.append(f"  sub {tni}' lookup to_i2b_l{sfx} {ch_i}' lookup to_i2b_i{sfx} {rl}' lookup to_i2b_rt{sfx} {rl}' lookup to_i2b_rb{sfx};")
-        lines.append(f"  sub {tl}' lookup to_lr_l{sfx} {ch_o}' lookup to_lr_rtl{sfx} {ch_o}' lookup to_lr_rtr{sfx} {rl}' lookup to_lr_rb{sfx};")
+        # Unify all TALL_LEFT + O + O + Y (BOOL, BOOT, BOOK, DOOR, ROOM, SOON, ROOT, ROOF, NOON, DOOM, BOOM) to O1 `X | O/O | Y`!
+        lines.append(f"  sub {tl}' lookup to_lcr_l{sfx} {ch_o}' lookup to_lcr_omt{sfx} {ch_o}' lookup to_lcr_omb{sfx} {rl}' lookup to_lcr_r{sfx};")
         lines.append(f"  sub {tl}' lookup to_lr_l{sfx} {rl}' lookup to_lr_rt{sfx} {rl}' lookup to_lr_rbl{sfx} {rl}' lookup to_lr_rbr{sfx};")
         # v8.1 Restrained Optical Crowns (A/V/Y) paired with uniform balanced 3-column bottom!
         ch_a, ch_y, ch_v = f"A{dot_tag}", f"Y{dot_tag}", f"V{dot_tag}"
